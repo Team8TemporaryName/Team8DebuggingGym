@@ -88,25 +88,27 @@ Work deferred from the SPRINT-06 increment: the expanded TOS-05 operator–teach
 
 ### SPRINT-07
 
-The in-environment guide coaches a stuck learner without solving the exercise, per the "coach, do not solve" constraint. *(Provisional.)*
+UT-01 usability testing is fully designed and prepared for execution: tasks, surveys, protocol, instrumentation, participant recruitment plan, consent, data handling, and quality requirement testing are ready for customer review. No usability results are claimed in this sprint.
 
-- **Due:** 2026-11-14
+- **Due:** 2026-11-15
 - **Sprint Backlog:** [the issues scheduled into SPRINT-07](https://github.com/Team8TemporaryName/Team8DebuggingGym/milestone/5)
+- **Planned Velocity:** 0
 
 #### REL-07
 
 ### SPRINT-08
 
-The onboarding and first-session flow are usability-tested, so a complete beginner can follow them without frustration. *(Provisional.)*
+UT-01 usability sessions are conducted with representative participants, and the collected data is analyzed to evaluate onboarding usability, identify findings, and assess the usability quality requirement. *(Provisional.)*
 
 - **Due:** 2026-11-21
 - **Sprint Backlog:** [the issues scheduled into SPRINT-08](https://github.com/Team8TemporaryName/Team8DebuggingGym/milestone/6)
+- **Planned Velocity:** 0
 
 #### REL-08
 
 ### SPRINT-09
 
-The repository is finalised, the pitch is ready, and every supported story is released and documented. *(Provisional.)*
+The repository is finalized, remaining supported requirements and documentation are completed, and the final presentation and submission are prepared. *(Provisional.)*
 
 - **Due:** 2026-11-28
 - **Sprint Backlog:** [the issues scheduled into SPRINT-09](https://github.com/Team8TemporaryName/Team8DebuggingGym/milestone/7)
