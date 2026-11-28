@@ -87,8 +87,7 @@ Work deferred from the SPRINT-06 increment: the expanded TOS-05 operator–teach
   See the [Quality Requirement Testing Plan](#quality-requirement-testing-plan) for each test's result, last check, and evidence.
 
 ### SPRINT-07
-
-The in-environment guide coaches a stuck learner without solving the exercise, per the "coach, do not solve" constraint. *(Provisional.)*
+The in-environment guide coaches a stuck learner without solving the exercise, per the "coach, do not solve" constraint. The sprint also prepares UT-01 usability testing, including the test tasks, protocol, surveys, instrumentation, participant recruitment, consent, data handling, and quality requirements, ready for customer review before testing begins in SPRINT-08.
 
 - **Due:** 2026-11-14
 - **Sprint Backlog:** [the issues scheduled into SPRINT-07](https://github.com/Team8TemporaryName/Team8DebuggingGym/milestone/5)
@@ -97,7 +96,7 @@ The in-environment guide coaches a stuck learner without solving the exercise, p
 
 ### SPRINT-08
 
-The onboarding and first-session flow are usability-tested, so a complete beginner can follow them without frustration. *(Provisional.)*
+UT-01 usability testing is conducted with recruited participants to evaluate the onboarding and first-session experience. Test sessions are documented, usability data is collected and analyzed, findings are prioritized, and the team evaluates the onboarding experience against the defined quality requirements.
 
 - **Due:** 2026-11-21
 - **Sprint Backlog:** [the issues scheduled into SPRINT-08](https://github.com/Team8TemporaryName/Team8DebuggingGym/milestone/6)
@@ -106,7 +105,7 @@ The onboarding and first-session flow are usability-tested, so a complete beginn
 
 ### SPRINT-09
 
-The repository is finalised, the pitch is ready, and every supported story is released and documented. *(Provisional.)*
+The usability findings are addressed or documented for future work, the repository and project documentation are finalized, the final release is prepared, and the presentation and submission materials are ready.
 
 - **Due:** 2026-11-28
 - **Sprint Backlog:** [the issues scheduled into SPRINT-09](https://github.com/Team8TemporaryName/Team8DebuggingGym/milestone/7)
