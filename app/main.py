@@ -263,6 +263,55 @@ async def launch(request: Request, exercise_id: str) -> JSONResponse:
 # ---------------------------------------------------------------------------
 
 
+# @app.post("/api/exercises/{exercise_id}/verify")
+# async def verify(request: Request, exercise_id: str) -> JSONResponse:
+#     """Verify a learner's fix against the stored exercise harness."""
+#     exercise = store.get_exercise(exercise_id)
+
+#     if exercise is None:
+#         raise HTTPException(status_code=404, detail="exercise not found")
+
+#     body = await request.json()
+#     source = body.get("source")
+
+#     if not source:
+#         raise HTTPException(status_code=400, detail="missing source")
+
+#     start = _time.monotonic()
+#     result = verify_fix(exercise_id, source, exercise["harness"])
+#     duration_ms = (_time.monotonic() - start) * 1000
+
+#     telemetry.emit_verification_duration(duration_ms)
+
+#     learner_id = request.state.learner_id
+#     learner = request.headers.get("x-learner") or learner_id
+
+#     await track_event(
+#         "verification_run",
+#         learner_id,
+#         {
+#             "exercise_id": exercise_id,
+#             "passed": result["passed"],
+#             "source": "web",
+#         },
+#     )
+
+#     if result["passed"]:
+#         store.mark_completed(exercise_id, learner)
+#         result["completed"] = True
+
+#         await track_event(
+#             "exercise_completed",
+#             learner_id,
+#             {
+#                 "exercise_id": exercise_id,
+#                 "source": "web",
+#             },
+#         )
+
+#     return JSONResponse(result)
+
+
 @app.post("/api/exercises/{exercise_id}/verify")
 async def verify(request: Request, exercise_id: str) -> JSONResponse:
     """Verify a learner's fix against the stored exercise harness."""
@@ -273,9 +322,24 @@ async def verify(request: Request, exercise_id: str) -> JSONResponse:
 
     body = await request.json()
     source = body.get("source")
+    task_id = body.get("task_id", "task_1")
+
+    participant_code = os.getenv("USABILITY_PARTICIPANT_CODE") or body.get("participant_code")
+    is_usability_test = participant_code is not None
 
     if not source:
         raise HTTPException(status_code=400, detail="missing source")
+
+    if is_usability_test:
+        await track_event(
+            "usability_task_started",
+            request.state.learner_id,
+            {
+                "task_id": task_id,
+                "source": "usability-test",
+                "participant_code": participant_code,
+            },
+        )
 
     start = _time.monotonic()
     result = verify_fix(exercise_id, source, exercise["harness"])
@@ -292,7 +356,8 @@ async def verify(request: Request, exercise_id: str) -> JSONResponse:
         {
             "exercise_id": exercise_id,
             "passed": result["passed"],
-            "source": "web",
+            "source": "web" if not is_usability_test else "usability-test",
+            "participant_code": participant_code,
         },
     )
 
@@ -300,12 +365,23 @@ async def verify(request: Request, exercise_id: str) -> JSONResponse:
         store.mark_completed(exercise_id, learner)
         result["completed"] = True
 
+        if is_usability_test:
+            await track_event(
+                "usability_task_completed",
+                learner_id,
+                {
+                    "task_id": task_id,
+                    "source": "usability-test",
+                    "participant_code": participant_code,
+                },
+            )
+
         await track_event(
             "exercise_completed",
             learner_id,
             {
                 "exercise_id": exercise_id,
-                "source": "web",
+                "source": "web" if not is_usability_test else "usability-test",
             },
         )
 

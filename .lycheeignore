@@ -8,3 +8,6 @@
 
 # Localhost hosted app, not a resource that needs to be accessible.
 ^http://127.0.0.1:8000/
+
+https://github.com/Team8TemporaryName/Team8DebuggingGym-usability-data
+https://drive.google.com/drive/folders/15jI9EAHsgmFUmr0gnh1GZ9TbXtMSwXNH
