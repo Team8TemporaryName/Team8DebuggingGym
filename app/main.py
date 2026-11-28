@@ -322,7 +322,7 @@ async def verify(request: Request, exercise_id: str) -> JSONResponse:
 
     body = await request.json()
     source = body.get("source")
-   
+
     participant_code = body.get("participant_code")
     task_id = body.get("task_id", "task_1")
 
@@ -353,7 +353,7 @@ async def verify(request: Request, exercise_id: str) -> JSONResponse:
             "exercise_id": exercise_id,
             "passed": result["passed"],
             "source": "web",
-            "participant_code": participant_code, 
+            "participant_code": participant_code,
         },
     )
 
@@ -361,12 +361,15 @@ async def verify(request: Request, exercise_id: str) -> JSONResponse:
         store.mark_completed(exercise_id, learner)
         result["completed"] = True
 
-
         if participant_code:
             await track_event(
                 "usability_task_completed",
                 learner_id,
-                {"task_id": task_id, "source": "usability-test", "participant_code": participant_code}
+                {
+                    "task_id": task_id,
+                    "source": "usability-test",
+                    "participant_code": participant_code,
+                },
             )
 
         await track_event(

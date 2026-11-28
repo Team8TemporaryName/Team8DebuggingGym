@@ -40,7 +40,6 @@ EVENT_SCHEMAS = {
     "exercise_generated": {"exercise_id", "generator"},
     "verification_run": {"exercise_id", "passed"},
     "exercise_completed": {"exercise_id"},
-
     "usability_task_started": {"task_id"},
     "usability_task_completed": {"task_id"},
     "usability_help_requested": {"task_id"},
