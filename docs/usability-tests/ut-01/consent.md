@@ -5,6 +5,7 @@
 **What you will do:** You will be asked to complete a few debugging tasks using the extension. The session will be recorded (screen and audio) for analysis.
 
 **Data handling:**
+
 - Your identity will be kept confidential.
 - The recording is required but will be stored securely in a private repository/cloud folder.
 - Anonymized quotes and sanitized results may be made public for the course report.
