@@ -120,3 +120,53 @@ During each session, record:
 ## Results
 
 See [results.md](results.md).
+
+## Participant Profile
+
+We are looking for participants who are **18 or older** and have **basic Python programming knowledge** and experience using a code editor (like VS Code). They must have **no prior experience** with Debugging Gym.
+
+- **Recruitment target:** At least 3 participants (5 is our design target).
+- **Recruitment plan:** We will reach out to classmates who are not on the team and match the profile.
+
+## Schedule
+
+- **Dates:** Sessions will be arranged in SPRINT-08.
+- **Location:** In person, on the university network.
+- **Session plan:** If sessions straddle SPRINT-07 and SPRINT-08, the first session will be in SPRINT-08.
+
+## Environment
+
+- **Deployment:** Staging deployment on the university network.
+- **Data:** The seed will be reset to synthetic data before each session.
+- **Payment:** No real payment is made.
+- **Instrumentation:** Verified before the first counted session.
+
+## Analysis Plan
+
+- **Per-participant table:** Columns for each task's outcome (Unaided/Assisted/Failed), time, and SEQ.
+- **Aggregate:** Main task completion rate and median time.
+- **SEQ:** Median SEQ for each task.
+- **SUS:** Mean and median (`n=<count>` caveat).
+- **Thematic analysis:** Coding of open-ended post-test answers.
+- **Severity rating:** For each finding.
+- **Instrumentation comparison:** Compare our manual notes with the analytics events.
+- **Limitations:** Small sample size, single location.
+
+## Consent And Data
+
+See [consent.md](consent.md).
+
+**Private Repository:** [Team8DebuggingGym-usability-data](https://github.com/Team8TemporaryName/Team8DebuggingGym-usability-data) (Private, team and instructors as readers).
+
+**Recordings Folder:** [UT-01 Recordings](https://drive.google.com/drive/folders/15jI9EAHsgmFUmr0gnh1GZ9TbXtMSwXNH?usp=sharing) (Shared with team and instructors).
+
+## Evidence Map
+
+- **Public record:** This file (`docs/usability-tests/ut-01/README.md`).
+- **Private text repository:** `Team8DebuggingGym-usability-data` (consent records, identity mapping, working analysis).
+- **Telemetry export:** The test's telemetry export (from the analytics store).
+- **Cloud recordings folder:** The team-owned cloud folder.
+- **Moodle wrapper:** The submission PDF.
+- **Week 8 report:** `reports/week-08/README.md`.
+
+No item is in two places, and no raw participant data is in the product repository.
