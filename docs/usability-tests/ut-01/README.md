@@ -36,22 +36,22 @@ All participants receive the same three tasks in the same order. Scenario text m
 - **Time limit:** 15 minutes.
 - **Help rule:** The facilitator may repeat the scenario or clarify unfamiliar words, but may not suggest interface actions or explain how to complete the task. Any other help is recorded as Assisted.
 
-### Task 2 — Find and open another exercise
+### Task 2 — Find and open another saved exercise
 
-**Scenario:** You want to practice a different debugging problem. Find another available exercise and open it so you can begin working on it.
+**Scenario:** You want to practice a different debugging problem. Find another exercise in the product's saved exercise library and open it to inspect what you need to work on.
 
-- **Start point:** Task 1 is complete; participant is in the existing product environment.
-- **End state:** A different exercise is opened and its source is available in the workspace.
+- **Start point:** Task 1 is complete; participant has access to the staging product.
+- **End state:** A different saved exercise is opened and its task/source is visible.
 - **Success criterion:** Unaided, Assisted, or Failed.
 - **Time limit:** 5 minutes.
 - **Help rule:** Same rule as Task 1.
 
-### Task 3 — Check your progress
+### Task 3 — Check your completion status
 
-**Scenario:** You want to confirm which exercise you have completed and what the product recorded about your progress.
+**Scenario:** You want to confirm that the product recorded your successful work and identify which exercise you completed.
 
-- **Start point:** Tasks 1 and 2 have been attempted; participant remains in the product environment.
-- **End state:** Participant locates the completion/progress information for the exercise completed in Task 1 and correctly explains what it indicates.
+- **Start point:** Task 1 is complete and Task 2 has been attempted; participant can access the product's exercise library.
+- **End state:** Participant locates the completion indicator for Task 1's exercise and explains what it means.
 - **Success criterion:** Unaided, Assisted, or Failed.
 - **Time limit:** 3 minutes.
 - **Help rule:** Same rule as Task 1.
