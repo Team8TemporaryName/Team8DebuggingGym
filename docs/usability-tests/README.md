@@ -1,5 +1,3 @@
-
-
 # Usability Tests
 
 - **UT-01:** [Core Learner Workflow Usability](ut-01/README.md)

@@ -1,9 +1,7 @@
-
-
 # UT-01: Core Learner Workflow Usability
 
-**Status:** Planned  
-**Design sprint:** SPRINT-07  
+**Status:** Planned
+**Design sprint:** SPRINT-07
 **Run sprint:** SPRINT-08
 
 **Goal:** Evaluate whether learners can complete the core debugging workflow using the VS Code extension.
@@ -20,7 +18,6 @@
 
 - **Sub-characteristic:** Usability — effectiveness
 - **Measure:** Task completion, errors, and assistance required.
-
 
 ## Consent And Data
 
@@ -78,7 +75,6 @@ Run the local test harness to check the solution.
 Submit the solution for verification using the extension.
 
 **Success criteria:** The participant receives the verification result and understands whether the solution passes.
-
 
 ## Data Collection
 
