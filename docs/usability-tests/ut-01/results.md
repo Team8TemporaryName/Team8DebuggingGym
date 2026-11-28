@@ -1,30 +1,17 @@
-
 # UT-01 Results
 
-**Status:** Pending
+## Results Table
 
-Usability testing has not yet been conducted.
+*(To be filled after the sessions.)*
 
-## Summary
+## Findings
 
-_To be completed after testing._
+*(To be filled after the sessions.)*
 
-## Task Completion
+## Limitations
 
-- **Open an exercise:** Successful / Partial / Unsuccessful
-- **Understand the task:** Successful / Partial / Unsuccessful
-- **Debug and fix the bug:** Successful / Partial / Unsuccessful
-- **Run tests locally:** Successful / Partial / Unsuccessful
-- **Verify the solution:** Successful / Partial / Unsuccessful
-
-## Observed Usability Issues
-
-_To be completed after testing. Record difficulties, errors, confusion, and unexpected user behavior._
-
-## Recommendations
-
-_To be completed based on the observed usability issues._
+*(To be filled after the sessions.)*
 
 ## Conclusion
 
-_To be completed after analyzing the testing results._
+*(To be filled after the sessions.)*
