@@ -30,13 +30,11 @@ See [consent.md](consent.md).
 
 ## Evidence Map
 
-| Evidence | Location |
-|---|---|
-| Session records | [sessions/](sessions/) |
-| Screenshots | [images/](images/) |
-| Questionnaire | [surveys.md](surveys.md) |
-| Consent records | [consent.md](consent.md) |
-| Results | [results.md](results.md) |
+- **Session records:** [sessions/](sessions/)
+- **Screenshots:** [images/](images/)
+- **Questionnaire:** [surveys.md](surveys.md)
+- **Consent records:** [consent.md](consent.md)
+- **Results:** [results.md](results.md)
 
 ## Participants
 
