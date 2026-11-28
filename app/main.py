@@ -324,14 +324,12 @@ async def verify(request: Request, exercise_id: str) -> JSONResponse:
     source = body.get("source")
     task_id = body.get("task_id", "task_1")
 
-   
     participant_code = os.getenv("USABILITY_PARTICIPANT_CODE") or body.get("participant_code")
     is_usability_test = participant_code is not None
 
     if not source:
         raise HTTPException(status_code=400, detail="missing source")
 
-   
     if is_usability_test:
         await track_event(
             "usability_task_started",
@@ -352,7 +350,6 @@ async def verify(request: Request, exercise_id: str) -> JSONResponse:
     learner_id = request.state.learner_id
     learner = request.headers.get("x-learner") or learner_id
 
-   
     await track_event(
         "verification_run",
         learner_id,
@@ -360,7 +357,7 @@ async def verify(request: Request, exercise_id: str) -> JSONResponse:
             "exercise_id": exercise_id,
             "passed": result["passed"],
             "source": "web" if not is_usability_test else "usability-test",
-            "participant_code": participant_code, 
+            "participant_code": participant_code,
         },
     )
 
@@ -368,7 +365,6 @@ async def verify(request: Request, exercise_id: str) -> JSONResponse:
         store.mark_completed(exercise_id, learner)
         result["completed"] = True
 
-        
         if is_usability_test:
             await track_event(
                 "usability_task_completed",
