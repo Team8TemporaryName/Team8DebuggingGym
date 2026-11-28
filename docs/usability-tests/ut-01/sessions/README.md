@@ -1,11 +1,13 @@
 # UT-01 Session Protocol
 
 ## Roles
-- **Facilitator:** Runs the session, reads the script, and enforces the help rule.
-- **Observer:** Records the participant's actions, errors, and assistance on the observation sheet.
-- **Recorder:** Manages the recording equipment and takes notes.
+
+- **Facilitator:** @Magel0n
+- **Observer:** @NikitaRUniverse
+- **Recorder:** @Tedor49
 
 ## Session Template
+
 1. **Welcome:** Greet the participant and make them feel comfortable.
 2. **Consent and Recording Check:** Read the consent form, get the signature, and confirm the recording is running.
 3. **Pre-Test:** Administer the pre-test survey.

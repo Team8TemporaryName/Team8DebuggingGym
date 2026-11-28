@@ -77,6 +77,7 @@ Participants should have basic Python programming knowledge and experience using
 - **Help rule:** No help unless they are completely stuck for more than 2 minutes (counts as `Assisted`).
 
 ## Protocol
+
 The session follows the steps in sessions/README.md. The facilitator reads the pre-test, gives the think-aloud instruction, reads the scenario, enforces the no-help rule, collects SEQ, SUS, and post-test, and debriefs the participant.
 
 ## Measures
@@ -88,14 +89,20 @@ The session follows the steps in sessions/README.md. The facilitator reads the p
 
 ## Instrumentation
 
-**What we must observe:** We need to track task completion, where users get stuck, and whether they use the verification flow. 
+**What we must observe:** We need to track task completion, where users get stuck, and whether they use the verification flow.
+
 **Week 6 events reused:** `code_run_started`, `exercise_loaded`, `verification_requested`.
+
 **Events added:** `usability_task_started`, `usability_task_completed`, `usability_help_requested`.
+
 **Environment and store:** Staging deployment, writing to the standard PostHog/analytics store.
+
 **Session linking:** We will use the participant code (`P-nn`) passed as a property in the event payload (staging test only).
+
 **Cannot cover:** We cannot automatically measure the SEQ or SUS scores, as those are collected manually on paper.
 
 ## Roles
+
 - **Facilitator:** @Magel0n
 - **Observer:** @NikitaRUniverse
 - **Recorder:** @Tedor49

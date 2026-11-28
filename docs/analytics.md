@@ -123,11 +123,11 @@ Allowed sources:
 | `app_opened` | `first_visit`, `source` | Learner opens the application. |
 | `exercise_generated` | `exercise_id`, `kind`, `generator`, `source` | An exercise is generated. |
 | `exercise_started` | `exercise_id`, `kind`, `source` | Learner requests the launch configuration. |
-| `verification_run` | `exercise_id`, `passed`, `source` | Learner submits a fix for verification. |
+| `verification_run` | `exercise_id`, `passed`, `source`, `participant_code` (optional, staging only) | Learner submits a fix for verification. |
 | `exercise_completed` | `exercise_id`, `kind`, `source` | Learner successfully passes verification. |
-| usability_task_started | string | The ID of the task (e.g., "task_1") | Emitted when the user starts a task | source=usability-test |
-| usability_task_completed | string | The ID of the task | Emitted when the task is completed | source=usability-test |
-| usability_help_requested | string | The ID of the task | Emitted when the user clicks a hint button | source=usability-test |
+| `usability_task_started` | `task_id`, `source` | Emitted when the user starts a task (source=usability-test). |
+| `usability_task_completed` | `task_id`, `source` | Emitted when the task is completed (source=usability-test). |
+| `usability_help_requested` | `task_id`, `source` | Emitted when the user clicks a hint button (source=usability-test). |
 
 The `source` property is required for every event and identifies the origin of the activity.
 
