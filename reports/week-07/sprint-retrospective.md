@@ -21,7 +21,7 @@
 
 ## Carried Actions
 
-*(From SPRINT-06)*
+From SPRINT-06:
 
 - **Action:** "Set up analytics dashboard."
   - **Outcome:** Done
