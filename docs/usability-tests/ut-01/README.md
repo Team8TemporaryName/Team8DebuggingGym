@@ -47,7 +47,7 @@ Participants should have basic Python programming knowledge and experience using
 - A prepared exercise available to participants.
 - Each participant starts with the original, unmodified exercise.
 
-##  Usability Test Tasks
+## Usability Test Tasks
 
 ### Task 1: Open an Exercise
 
@@ -93,6 +93,3 @@ During each session, record:
 ## Results
 
 See [results.md](results.md).
-
-
-
