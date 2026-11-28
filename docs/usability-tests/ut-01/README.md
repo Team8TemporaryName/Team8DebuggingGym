@@ -44,37 +44,68 @@ Participants should have basic Python programming knowledge and experience using
 - A prepared exercise available to participants.
 - Each participant starts with the original, unmodified exercise.
 
-## Usability Test Tasks
+## The Tasks
 
-### Task 1: Open an Exercise
+### Task 1: Debug and Verify a Basic Function (Main Task)
 
-Find and open the available debugging exercise.
+**Scenario:** You are a learner trying to complete a basic Python debugging exercise. Open the Debugging Gym extension, find the available exercise, understand what the code is supposed to do, fix the bug, and use the verification tool to confirm your solution is correct.
 
-**Success criteria:** The participant successfully opens the exercise and accesses its task description.
+- **Start point:** The VS Code workspace is open to the Debugging Gym extension.
+- **End state:** The participant has fixed the code and sees a verification success message.
+- **Success criterion:** `Unaided` if completed alone. `Assisted` if they needed a hint. `Failed` if not completed.
+- **Time limit:** 10 minutes.
+- **Help rule:** If the participant asks a direct question, the facilitator may answer with "What do you think is happening here?" (This counts as `Assisted`). No direct answers are given.
 
-### Task 2: Understand the Problem
+### Task 2: Run Tests Locally
 
-Read the task description and explain what the program is expected to do.
+**Scenario:** You have made some changes to the code. Now, run the local test harness to see if your changes pass the tests.
 
-**Success criteria:** The participant correctly understands the expected behavior.
+- **Start point:** The participant is looking at the modified code in the editor.
+- **End state:** The participant sees the local test results output.
+- **Success criterion:** `Unaided` if completed alone. `Assisted` if they needed help finding the command. `Failed` if not completed.
+- **Time limit:** 5 minutes.
+- **Help rule:** Point to the terminal if they are lost (counts as `Assisted`).
 
-### Task 3: Debug the Program
+### Task 3: Explore the Gallery
 
-Investigate the code and attempt to fix the identified bug.
+**Scenario:** Explore the public gallery to see what other exercises are available. Find an exercise category that interests you.
 
-**Success criteria:** The participant makes an appropriate code change that addresses the problem.
+- **Start point:** The participant is at the main Debugging Gym interface.
+- **End state:** The participant navigates to the gallery and identifies an exercise category.
+- **Success criterion:** `Unaided` if completed alone. `Assisted` if they needed help navigating. `Failed` if not completed.
+- **Time limit:** 5 minutes.
+- **Help rule:** No help unless they are completely stuck for more than 2 minutes (counts as `Assisted`).
 
-### Task 4: Run Tests
+## Protocol
 
-Run the local test harness to check the solution.
+The session follows the steps in sessions/README.md. The facilitator reads the pre-test, gives the think-aloud instruction, reads the scenario, enforces the no-help rule, collects SEQ, SUS, and post-test, and debriefs the participant.
 
-**Success criteria:** The participant successfully runs the tests and understands the output.
+## Measures
 
-### Task 5: Verify the Solution
+- **Task completion and assistance:** Recorded as `Unaided`, `Assisted`, or `Failed` per task.
+- **Time on task:** The time taken for each task (up to the time limit).
+- **SEQ:** The participant's rating (1-7) after each task.
+- **SUS:** The participant's final usability score (0-100).
 
-Submit the solution for verification using the extension.
+## Instrumentation
 
-**Success criteria:** The participant receives the verification result and understands whether the solution passes.
+**What we must observe:** We need to track task completion, where users get stuck, and whether they use the verification flow.
+
+**Week 6 events reused:** `code_run_started`, `exercise_loaded`, `verification_requested`.
+
+**Events added:** `usability_task_started`, `usability_task_completed`, `usability_help_requested`.
+
+**Environment and store:** Staging deployment, writing to the standard PostHog/analytics store.
+
+**Session linking:** We will use the participant code (`P-nn`) passed as a property in the event payload (staging test only).
+
+**Cannot cover:** We cannot automatically measure the SEQ or SUS scores, as those are collected manually on paper.
+
+## Roles
+
+- **Facilitator:** @Magel0n
+- **Observer:** @NikitaRUniverse
+- **Recorder:** @Tedor49
 
 ## Data Collection
 
