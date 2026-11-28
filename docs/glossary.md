@@ -75,3 +75,33 @@ A guardrail metric that reveals whether improving the focus metric is causing ha
 A nested map of the focus metric, its counter-metric, and the input metrics that contribute to it. The levels show the relationship between outcomes and the actions or measures beneath them.
 
 **Defined by:** [the analytics plan](analytics.md#supporting-usage-metric-tree).
+
+### Usability Test
+A test where representative users attempt tasks on a product while observers record their actions and feedback to evaluate usability.
+
+### Participant
+A representative user who takes part in a usability test.
+
+### Usability Session
+A single instance of a participant completing the usability test tasks with a facilitator, observer, and recorder.
+
+### Consent
+The agreement a participant gives before taking part, confirming they understand the recording, data use, and their right to withdraw.
+
+### Recording
+The audio and/or video capture of a usability session, stored privately for analysis.
+
+### Measure
+The specific behavior or outcome a test observes (e.g., task completion, time on task, SEQ rating).
+
+### Metric
+The numeric aggregation of a measure across participants (e.g., median time on task, SUS mean).
+
+### Statistic
+A calculated value describing a sample (e.g., mean, median) used to summarize the metric.
+
+### SUS (System Usability Scale)
+A 10-item questionnaire scored 0–100 that measures perceived usability.
+
+### SEQ (Single Ease Question)
+A 7-point question asked after each task to rate perceived difficulty.
