@@ -8,7 +8,6 @@
 4. **Expectations for this tool:**
 5. **18+ Declaration:** I confirm that I am 18 years of age or older. (Yes / No)
 
-
 Note: No name, email, phone, or free-text identification is collected.
 
 ## SEQ (After Each Task)
