@@ -322,20 +322,26 @@ async def verify(request: Request, exercise_id: str) -> JSONResponse:
 
     body = await request.json()
     source = body.get("source")
-
-    participant_code = body.get("participant_code")
     task_id = body.get("task_id", "task_1")
+
+   
+    participant_code = os.getenv("USABILITY_PARTICIPANT_CODE") or body.get("participant_code")
+    is_usability_test = participant_code is not None
 
     if not source:
         raise HTTPException(status_code=400, detail="missing source")
 
-    properties = {
-        "task_id": task_id,
-        "source": "usability-test" if participant_code else "web",
-    }
-    if participant_code:
-        properties["participant_code"] = participant_code
-    await track_event("usability_task_started", request.state.learner_id, properties)
+   
+    if is_usability_test:
+        await track_event(
+            "usability_task_started",
+            request.state.learner_id,
+            {
+                "task_id": task_id,
+                "source": "usability-test",
+                "participant_code": participant_code,
+            },
+        )
 
     start = _time.monotonic()
     result = verify_fix(exercise_id, source, exercise["harness"])
@@ -346,14 +352,15 @@ async def verify(request: Request, exercise_id: str) -> JSONResponse:
     learner_id = request.state.learner_id
     learner = request.headers.get("x-learner") or learner_id
 
+   
     await track_event(
         "verification_run",
         learner_id,
         {
             "exercise_id": exercise_id,
             "passed": result["passed"],
-            "source": "web",
-            "participant_code": participant_code,
+            "source": "web" if not is_usability_test else "usability-test",
+            "participant_code": participant_code, 
         },
     )
 
@@ -361,7 +368,8 @@ async def verify(request: Request, exercise_id: str) -> JSONResponse:
         store.mark_completed(exercise_id, learner)
         result["completed"] = True
 
-        if participant_code:
+        
+        if is_usability_test:
             await track_event(
                 "usability_task_completed",
                 learner_id,
@@ -377,7 +385,7 @@ async def verify(request: Request, exercise_id: str) -> JSONResponse:
             learner_id,
             {
                 "exercise_id": exercise_id,
-                "source": "web",
+                "source": "web" if not is_usability_test else "usability-test",
             },
         )
 
