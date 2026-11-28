@@ -88,7 +88,7 @@ Work deferred from the SPRINT-06 increment: the expanded TOS-05 operator–teach
 
 ### SPRINT-07
 
-The in-environment guide coaches a stuck learner without solving the exercise, per the "coach, do not solve" constraint. The sprint also prepares UT-01 usability testing, including the test tasks, protocol, surveys, instrumentation, participant recruitment, consent, data handling, and quality requirements, ready for customer review before testing begins in SPRINT-08.
+Expand exercise management to meet the customer's expectations, including support for multi-file exercises, editing, copying, folders, and sharing.
 
 - **Due:** 2026-11-14
 - **Sprint Backlog:** [the issues scheduled into SPRINT-07](https://github.com/Team8TemporaryName/Team8DebuggingGym/milestone/5)
