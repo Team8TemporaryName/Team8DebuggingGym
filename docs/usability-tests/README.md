@@ -1,5 +1,10 @@
+
+
 # Usability Tests
 
-| UT | Goal | Status | Results | Sprints |
-|---|---|---|---|---|
-| [UT-01](ut-01/README.md) | Evaluate the core learner debugging workflow | Planned | Pending | [SPRINT-07](../project-plan.md#sprint-07) / [SPRINT-08](../project-plan.md#sprint-08) |
+- **UT-01:** [Core Learner Workflow Usability](ut-01/README.md)
+  - **Goal:** Evaluate the core learner debugging workflow.
+  - **Status:** Planned
+  - **Results:** Pending
+  - **Design:** [SPRINT-07](../project-plan.md#sprint-07)
+  - **Testing:** [SPRINT-08](../project-plan.md#sprint-08)
