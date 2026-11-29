@@ -18,6 +18,7 @@
 
 - **Sub-characteristic:** Usability — effectiveness
 - **Measure:** Task completion, errors, and assistance required.
+- **Quality Requirement:** [QR-06](../../quality-requirements/qr/QR-06.md)
 
 ## Consent And Data
 
