@@ -92,6 +92,8 @@ Expand exercise management to meet the customer's expectations, including suppor
 
 - **Due:** 2026-11-14
 - **Sprint Backlog:** [the issues scheduled into SPRINT-07](https://github.com/Team8TemporaryName/Team8DebuggingGym/milestone/5)
+- **Planned Velocity:** 0
+- **Actual Velocity:** 0
 
 #### REL-07
 
