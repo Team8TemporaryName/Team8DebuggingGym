@@ -13,7 +13,7 @@
 
 **18+ Declaration:** I confirm that I am 18 years of age or older.
 
-**Retention:** The private repository, its history, and the recordings will be deleted after the course is graded. The sanitized public record will remain.
+**Retention:** The private repository, its history, and the recordings will be deleted by the assignment deadline (the date specified in the assignment). The sanitized public record will remain.
 
 By signing below, you agree to participate and be recorded.
 

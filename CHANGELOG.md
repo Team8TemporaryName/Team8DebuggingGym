@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+### Changed
+
+- Record the Week 7 design review: UT-01 stays focused on the VS Code extension, private data is deleted by the assignment deadline, a VS Code onboarding step is added before the timed tasks, and Task 3 ends by selecting an exercise.
+
 ## [0.6.0](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.6.0) - 2026-11-20
 
 ### Added

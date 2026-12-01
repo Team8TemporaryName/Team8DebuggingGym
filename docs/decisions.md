@@ -452,3 +452,53 @@ Use neutral “product user” wording for the documentation-access threshold.
 - **Made by:** Customer
 - **Source:** [the Week 6 customer Sprint Review](../reports/week-06/meeting-report.md)
 - **Why:** The customer noted that setup and deployment documentation may be used by an operator rather than a learner, and suggested replacing “learner” with the neutral term “product user” in TOS-04.
+
+## DEC-038
+
+Keep UT-01 usability testing focused on the VS Code extension; cover the web site in the user-acceptance test instead.
+
+- **Status:** Active
+- **Date:** 2026-11-30
+- **Made by:** Customer
+- **Source:** [the Week 7 design review](../reports/week-07/meeting-report.md)
+- **Why:** During the Week 7 design review the customer confirmed the usability test should stay on the extension — "let's not focus on the site. I confirm this" — because the extension is the primary learner surface, while asking that at least one test covering the web site be introduced into the later user-acceptance testing rather than the usability test.
+
+## DEC-039
+
+Delete private participant data and the private repository by the assignment deadline (a fixed date), not after the course is graded.
+
+- **Status:** Active
+- **Date:** 2026-11-30
+- **Made by:** Customer
+- **Source:** [the Week 7 design review](../reports/week-07/meeting-report.md)
+- **Why:** The customer pointed out that "after the course is graded" could be as late as a year later, so the consent form should instead commit to removing personal data and the private repository by the assignment deadline, a specific date written in the assignment, to avoid an accidental privacy leak.
+
+## DEC-040
+
+Add a short VS Code onboarding step (opening the sidebar and the terminal) to the UT-01 pre-test briefing so it is not counted as assistance.
+
+- **Status:** Active
+- **Date:** 2026-11-30
+- **Made by:** Customer
+- **Source:** [the Week 7 design review](../reports/week-07/meeting-report.md)
+- **Why:** The customer observed that not every participant knows how to open the VS Code sidebar or terminal, and asked for a short tutorial on that specific editor before the timed tasks begin, so it becomes onboarding rather than in-task assistance.
+
+## DEC-041
+
+Change UT-01 Task 3's end state so the participant finishes by selecting an exercise, not merely identifying a category.
+
+- **Status:** Active
+- **Date:** 2026-11-30
+- **Made by:** Customer
+- **Source:** [the Week 7 design review](../reports/week-07/meeting-report.md)
+- **Why:** The customer noted the original end state ("identify an exercise category") finished without an observable action, so the task should end with the participant actually picking and opening an exercise, which is a more complete scenario and produces an event in the system.
+
+## DEC-042
+
+Report explicit target numbers for the usability measures (for example, a target median SEQ) alongside completion and time.
+
+- **Status:** Active
+- **Date:** 2026-11-30
+- **Made by:** Customer
+- **Source:** [the Week 7 design review](../reports/week-07/meeting-report.md)
+- **Why:** When asked whether the planned results would answer what the customer needed to decide, the customer said the report was mostly fine but was "lacking... which numbers you target" — for example which median SEQ the team targets — so the team agreed to add explicit target values to the reported measures.

@@ -6,6 +6,8 @@
 
 **Goal:** Evaluate whether learners can complete the core debugging workflow using the VS Code extension.
 
+*Scope per [DEC-038](../../../docs/decisions.md#dec-038): UT-01 stays focused on the VS Code extension; the web site is covered by at least one task in the later user-acceptance testing, not in this usability test.*
+
 ## Research Questions
 
 - Can users find and open an exercise?
@@ -68,17 +70,19 @@ Participants should have basic Python programming knowledge and experience using
 
 ### Task 3: Explore the Gallery
 
-**Scenario:** Explore the public gallery to see what other exercises are available. Find an exercise category that interests you.
+**Scenario:** Explore the public gallery to see what other exercises are available. Find an exercise category that interests you and open an exercise from it.
 
 - **Start point:** The participant is at the main Debugging Gym interface.
-- **End state:** The participant navigates to the gallery and identifies an exercise category.
+- **End state:** The participant navigates to the gallery, identifies an exercise category, and selects an exercise.
 - **Success criterion:** `Unaided` if completed alone. `Assisted` if they needed help navigating. `Failed` if not completed.
 - **Time limit:** 5 minutes.
 - **Help rule:** No help unless they are completely stuck for more than 2 minutes (counts as `Assisted`).
 
+*Changed per [DEC-041](../../../docs/decisions.md#dec-041): the task ends by selecting an exercise so it finishes with an observable action that produces an event in the system.*
+
 ## Protocol
 
-The session follows the steps in sessions/README.md. The facilitator reads the pre-test, gives the think-aloud instruction, reads the scenario, enforces the no-help rule, collects SEQ, SUS, and post-test, and debriefs the participant.
+The session follows the steps in sessions/README.md. Before the timed tasks begin, the facilitator runs a short onboarding walkthrough of the VS Code editor — opening the sidebar and the terminal — so that not knowing those basic editor actions is not counted as in-task assistance. *Added per [DEC-040](../../../docs/decisions.md#dec-040).* The facilitator then reads the pre-test, gives the think-aloud instruction, reads the scenario, enforces the no-help rule, collects SEQ, SUS, and post-test, and debriefs the participant.
 
 ## Measures
 
