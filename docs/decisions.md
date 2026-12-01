@@ -281,9 +281,7 @@ The exercise workspace uses one top-level git repository rather than a repositor
 - **Date:** 2026-10-30
 - **Made by:** Customer
 - **Source:** [the Week 5 validation meeting](../reports/week-05/meeting-report.md)
-- **Why:** the customer preferred one repository at the top level so history
-  survives deleting an exercise folder and is easy to back up; per-file history
-  and per-exercise commit naming cover the clutter.
+- **Why:** the customer preferred one repository at the top level so history survives deleting an exercise folder and is easy to back up; per-file history and per-exercise commit naming cover the clutter.
 
 ## DEC-021
 
@@ -293,9 +291,7 @@ Exercises are grouped visually into packages without changing the physical layou
 - **Date:** 2026-10-30
 - **Made by:** Customer
 - **Source:** [the Week 5 validation meeting](../reports/week-05/meeting-report.md)
-- **Why:** the customer agreed to a packages concept for grouping exercises by
-  name without moving files, and to run dependencies with `uv` for now; local
-  container running is a later "should have".
+- **Why:** the customer agreed to a packages concept for grouping exercises by name without moving files, and to run dependencies with `uv` for now; local container running is a later "should have".
 
 ## DEC-022
 
@@ -305,9 +301,7 @@ Hidden tests on the server are protected so the learner cannot read them, and th
 - **Date:** 2026-10-30
 - **Made by:** Customer
 - **Source:** [the Week 5 validation meeting](../reports/week-05/meeting-report.md)
-- **Why:** the customer asked to protect hidden tests via server file
-  permissions so printing the harness does not reveal them, and to use `uv` for
-  dependencies rather than sandboxing immediately.
+- **Why:** the customer asked to protect hidden tests via server file permissions so printing the harness does not reveal them, and to use `uv` for dependencies rather than sandboxing immediately.
 
 ## DEC-023
 
@@ -317,10 +311,7 @@ Students and teachers have separate access and interfaces, a teacher interface i
 - **Date:** 2026-10-30
 - **Made by:** Customer
 - **Source:** [the Week 5 validation meeting](../reports/week-05/meeting-report.md)
-- **Why:** the customer confirmed separate student/teacher access and a teacher
-  interface, assignment of exercises to students, and a public (instructor-
-  curated) library as confirmed scope for later sprints. Only instructors
-  generate; students browse and solve.
+- **Why:** the customer confirmed separate student/teacher access and a teacher interface, assignment of exercises to students, and a public (instructor-curated) library as confirmed scope for later sprints. Only instructors generate; students browse and solve. The access-key interface and teacher exercise creation are delivered as the first slice; assigning exercise sets to students is explicitly deferred to a separately refined future story and is not part of Issue #78.
 
 ## DEC-024
 
@@ -330,8 +321,7 @@ Support at least two languages (Python and one more), and one exercise and one p
 - **Date:** 2026-10-30
 - **Made by:** Customer
 - **Source:** [the Week 5 validation meeting](../reports/week-05/meeting-report.md)
-- **Why:** the customer asked for at least two supported languages in the
-  exercise format, with each exercise and package tied to one language.
+- **Why:** the customer asked for at least two supported languages in the exercise format, with each exercise and package tied to one language.
 
 ## DEC-025
 
@@ -341,118 +331,17 @@ After the MUP, run user-acceptance tests with real students, then hand the proje
 - **Date:** 2026-10-30
 - **Made by:** Customer
 - **Source:** [the Week 5 validation meeting](../reports/week-05/meeting-report.md)
-- **Why:** the customer requested user-acceptance testing with real students
-  after the minimum usable product, and handover at the end of the course.
+- **Why:** the customer requested user-acceptance testing with real students after the minimum usable product, and handover at the end of the course.
 
 ## DEC-026
 
-The core task is re-scoped to the current knowledge: a student receives or opens an exercise, solves it in their own VS Code against a sandboxed, reproducible environment, and receives a pass/fail verdict from the server, without reading the setup guide for the common case.
+Use OpenPanel for privacy-conscious product analytics, with separate staging and production scopes and best-effort event delivery.
 
 - **Status:** Active
-- **Date:** 2026-11-09
-- **Made by:** Customer
-- **Source:** [the Week 6 validation meeting](../reports/week-06/meeting-report.md)
-- **Why:** the customer said the original core-task wording was "a bit more complicated at the time" and should be reformulated completely now that the VS Code extension and server-side verification are known. The clean-checkout requirement and the extension belong in the measure.
-
-## DEC-027
-
-The end-to-end scenario is split by role — learner, teacher, and administrator — and a success threshold is set on the whole scenario.
-
-- **Status:** Active
-- **Date:** 2026-11-09
-- **Made by:** Customer
-- **Source:** [the Week 6 validation meeting](../reports/week-06/meeting-report.md)
-- **Why:** the customer described a full scenario the product should pass: the operator deploys from a clean checkout, creates teacher and student accounts, the teacher creates an exercise and assigns an exercise set to a group, students solve and submit, the teacher pulls changes, and exports a results CSV that passes validation. This must be split into learner, teacher, and administrator perspectives.
-
-## DEC-028
-
-The focus metric moves toward user satisfaction measured by surveys, and its exact measure is set once the usability test supplies metrics.
-
-- **Status:** Active
-- **Date:** 2026-11-09
-- **Made by:** Customer
-- **Source:** [the Week 6 validation meeting](../reports/week-06/meeting-report.md)
-- **Why:** the proposed "completed exercises per active learner per week" metric depends on real learner traffic that the team cannot produce or sustain after the course, and on weekly submissions that may drop to zero once the course ends. The customer suggested satisfaction surveys (e.g. "four out of five users are satisfied") as the long-term goal, to be specified when the usability-test metrics are available.
-
-## DEC-029
-
-Groups of exercises are modelled as an exercise set, and the same exercise can belong to several sets without being duplicated.
-
-- **Status:** Active
-- **Date:** 2026-11-09
-- **Made by:** Customer
-- **Source:** [the Week 6 validation meeting](../reports/week-06/meeting-report.md)
-- **Why:** the customer wanted a teacher to assemble several exercises for a lab and assign them to a group, and to share an exercise between sets (two groups receiving overlapping exercises). Storing links rather than literal folders avoids duplication and supports both "one exercise assigned to many groups" and "several exercises in one set".
-
-## DEC-030
-
-Whether a teacher's local edits to an exercise affect only that copy or every copy of it is chosen by the teacher; a non-author editing a public-gallery exercise creates a new exercise.
-
-- **Status:** Active
-- **Date:** 2026-11-09
-- **Made by:** Customer
-- **Source:** [the Week 6 validation meeting](../reports/week-06/meeting-report.md)
-- **Why:** the customer said the team cannot decide for the teacher whether they want to edit one copy or all copies in other exercise sets, so the extension should let the teacher choose (e.g. "edit only this one" or "edit everywhere"). A teacher who downloads someone else's gallery exercise and edits it becomes its author and uploads their own version; they cannot edit the original.
-
-## DEC-031
-
-Students see an indicator when an exercise is updated on the server and reconcile their local changes manually, using git stash to preserve their work.
-
-- **Status:** Active
-- **Date:** 2026-11-09
-- **Made by:** Customer
-- **Source:** [the Week 6 validation meeting](../reports/week-06/meeting-report.md)
-- **Why:** automatic propagation of teacher updates can cause merge conflicts the student must resolve; the customer preferred a visible update indicator and a manual re-download, with git stash (already used for per-exercise versioning) preserving the student's changes and moving them to the new version.
-
-## DEC-032
-
-Deleting exercises on the server is intentionally hard to trigger to avoid accidental deletion, but a teacher can delete their own exercises.
-
-- **Status:** Active
-- **Date:** 2026-11-09
-- **Made by:** Customer
-- **Source:** [the Week 6 validation meeting](../reports/week-06/meeting-report.md)
-- **Why:** the customer saw deleting as generally dangerous (accidental loss), but described a case where a teacher copies a contest and wants to remove simpler exercises. Deleting is therefore possible but not prominent.
-
-## DEC-033
-
-Learner and teacher code runs in a sandbox (container) to be reproducible and to prevent code from modifying the machine, with a refresh action to restart the sandbox; the team researches the sandboxing options.
-
-- **Status:** Active
-- **Date:** 2026-11-09
-- **Made by:** Customer
-- **Source:** [the Week 6 validation meeting](../reports/week-06/meeting-report.md)
-- **Why:** the customer's biggest concern was agent-generated code running on a machine without sandboxing, and code intentionally writing files outside the exercise directory. Containers give reproducibility and isolation, a refresh action lets a learner restart a sandbox, and a second VS Code window can connect to the sandbox. This is lower priority than the assignment/set features but should not be pushed to the very end.
-
-## DEC-034
-
-Exercise dependencies live in the exercise's own environment (a virtual environment or container), and the teacher can edit them; the exercise is exposed as scaffolding (language, harness files, settings) including a Dockerfile for the check.
-
-- **Status:** Active
-- **Date:** 2026-11-09
-- **Made by:** Customer
-- **Source:** [the Week 6 validation meeting](../reports/week-06/meeting-report.md)
-- **Why:** different exercises need different dependency versions, so a single root manifest cannot satisfy all; dependencies belong beside the exercise and are editable by the teacher. The customer wanted teacher-facing scaffolding when creating an exercise — language, harness (public and private), and settings files, plus a Dockerfile for building the check environment.
-
-## DEC-035
-
-The ground-truth (oracle) solution is generated alongside the buggy version and the harness is built against it; a generated exercise has a correct version the server keeps private.
-
-- **Status:** Active
-- **Date:** 2026-11-09
-- **Made by:** Customer
-- **Source:** [the Week 6 validation meeting](../reports/week-06/meeting-report.md)
-- **Why:** the customer asked whether the correct version exists or only the buggy one; a ground-truth solution is needed so the harness can be verified against it and the private harness is not exposed to students.
-
-## DEC-036
-
-Student submissions are stored on the server and audited after the deadline by an agent for hacks and bypasses, so the server no longer needs to prevent tampering at run time.
-
-- **Status:** Active
-- **Date:** 2026-11-09
-- **Made by:** Customer
-- **Source:** [the Week 6 validation meeting](../reports/week-06/meeting-report.md)
-- **Why:** the customer argued students cannot be trusted and that preventing tampering at run time (restricting editable lines, banning imports) is impractical in Python. Instead, submissions are tracked in git and on the server, and a single post-deadline agent pass flags bypasses; this is why the "tamper" wording in the threshold can be dropped.
+- **Date:** 2026-11-12
+- **Made by:** Development Team
+- **Source:** Issue [#79](https://github.com/Team8TemporaryName/Team8DebuggingGym/issues/79)
+- **Why:** The team needs reliable product metrics to understand learner engagement and exercise outcomes. OpenPanel provides event collection, while separate environment scopes prevent staging and smoke-test traffic from contaminating production metrics. Analytics failures must not interrupt core application functionality.
 
 ## DEC-027
 

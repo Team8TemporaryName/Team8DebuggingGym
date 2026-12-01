@@ -21,7 +21,7 @@ OpenPanel and OpenObserve are self-hosted external systems on the university VM.
 
 | Container | Responsibilities |
 | --------- | ---------------- |
-| `webapp` | Serves the catalogue and exercise generation; returns the attach configuration; accepts verification requests and coordinates official server-side verification; owns gallery requests and the session lifecycle; emits the analytics events and the per-request observability signal |
+| `webapp` | Serves the catalogue and exercise generation; returns the attach configuration; accepts verification requests and coordinates official server-side verification; owns gallery requests and the session lifecycle |
 | `debug-runtime` | Runs learner-submitted code and authoritative server-side verification tests in an isolated, resource-limited container; exposes a Debug Adapter Protocol server the learner's VS Code attaches to; owns uploaded source for the session lifetime |
 | `database` | Stores the instructor-curated gallery and the results each learner records; owns problem metadata, authors, and result history |
 | `vscode-extension` | Brings the choose, generate, task, and verify flow into VS Code; displays task instructions and verification feedback; manages the local exercise workspace and learner-accessible harness; calls the web application API for official verification |
@@ -30,7 +30,6 @@ OpenPanel and OpenObserve are self-hosted external systems on the university VM.
 
 Solid boxes are the product's containers and dashed boxes are external actors or systems; an arrow is one exchange, labelled with the protocol or event that crosses it. The dashed OpenPanel and OpenObserve systems are self-hosted by the team, not built by the team.
 The image is [`container.svg`](./container.svg), and its Mermaid source is [`container.mmd`](./container.mmd), generated to match the diagram's containers and arrows.
-The analytics and observability backends are dashed (external) because the team self-hosts them but does not build them: the product only sends telemetry to them and does not need them to run.
 
 ## Architectural Decisions
 
