@@ -116,6 +116,26 @@ function makeFrontend(verificationResult) {
     "auth-logged-in",
     "role-label",
     "teacher-panel",
+    "nav-exercises",
+    "nav-manage",
+    "page-exercises",
+    "page-manage",
+    "grp-name",
+    "grp-list",
+    "grp-result",
+    "stu-username",
+    "stu-password",
+    "stu-group",
+    "stu-result",
+    "asn-exercise",
+    "asn-target-type",
+    "asn-target",
+    "asn-current",
+    "asn-result",
+    "t-visibility",
+    "library-assigned",
+    "library-public",
+    "public-block",
   ];
   const elements = new Map(ids.map((id) => [id, new FakeElement(id)]));
   const tabs = ["Program", "Harness", "VS Code"].map((label) => {
@@ -167,6 +187,21 @@ function makeFrontend(verificationResult) {
         json: async () => ({ id: "ex-test", name: "Draft name", description: "Draft description" }),
       };
     }
+    if (url.startsWith("/api/exercises?view=assigned")) {
+      // loadLibrary() assigned view: stored exercises for the teacher.
+      return jsonResponse([
+        {
+          id: "ex-test",
+          name: "Off-by-one exercise",
+          description: null,
+          completed: false,
+        },
+      ]);
+    }
+    if (url.startsWith("/api/exercises?view=public")) {
+      // loadLibrary() public view for a student.
+      return jsonResponse([]);
+    }
     if (url === "/api/exercises" && !options.method) {
       // loadLibrary(): the stored-exercise list.
       return jsonResponse([
@@ -177,6 +212,24 @@ function makeFrontend(verificationResult) {
           completed: false,
         },
       ]);
+    }
+    if (url === "/api/groups" && !options.method) {
+      return jsonResponse([]);
+    }
+    if (url === "/api/groups" && options.method === "POST") {
+      return { ok: true, json: async () => ({ id: 7, name: "Lab A", created_by: "teacher" }) };
+    }
+    if (url === "/api/students" && !options.method) {
+      return jsonResponse([]);
+    }
+    if (url === "/api/students" && options.method === "POST") {
+      return { ok: true, json: async () => ({ ok: true, username: "bob" }) };
+    }
+    if (url === "/api/exercises/ex-test/assignments" && options.method === "POST") {
+      return { ok: true, json: async () => ({ ok: true }) };
+    }
+    if (url === "/api/exercises/ex-test/assignments" && !options.method) {
+      return jsonResponse([]);
     }
     if (url === "/api/exercises/ex-test/verify" && options.method === "POST") {
       return jsonResponse(verificationResult);
@@ -303,4 +356,51 @@ test("multi-file exercise prompts for the extension instead of the editor", asyn
 
   assert.match(app.elements.get("result").textContent, /VS Code extension/);
   assert.ok(app.elements.get("result").classList.contains("fail"));
+});
+
+test("teacher creates a student group", async () => {
+  const app = makeFrontend({ passed: true, output: "PASS" });
+  await app.context.login("teacher", "teacher123");
+  app.elements.get("grp-name").value = "Lab A";
+
+  await app.context.createGroup();
+
+  const request = app.requests.find(
+    (r) => r.url === "/api/groups" && r.options.method === "POST"
+  );
+  assert.ok(request, "group-create API must be called");
+  assert.equal(JSON.parse(request.options.body).name, "Lab A");
+});
+
+test("teacher provisions a student account", async () => {
+  const app = makeFrontend({ passed: true, output: "PASS" });
+  await app.context.login("teacher", "teacher123");
+  app.elements.get("stu-username").value = "bob";
+  app.elements.get("stu-password").value = "pass1234";
+
+  await app.context.createStudent();
+
+  const request = app.requests.find(
+    (r) => r.url === "/api/students" && r.options.method === "POST"
+  );
+  assert.ok(request, "create-student API must be called");
+  assert.equal(JSON.parse(request.options.body).username, "bob");
+});
+
+test("teacher assigns an exercise to a group", async () => {
+  const app = makeFrontend({ passed: true, output: "PASS" });
+  await app.context.login("teacher", "teacher123");
+  app.elements.get("asn-exercise").value = "ex-test";
+  app.elements.get("asn-target-type").value = "group";
+  app.elements.get("asn-target").value = "7";
+
+  await app.context.assignExercise();
+
+  const request = app.requests.find(
+    (r) => r.url === "/api/exercises/ex-test/assignments" && r.options.method === "POST"
+  );
+  assert.ok(request, "assign API must be called");
+  const body = JSON.parse(request.options.body);
+  assert.equal(body.target_type, "group");
+  assert.equal(body.target, "7");
 });

@@ -1,6 +1,18 @@
 "use strict";
 
-const state = { exercise: null, session: null, role: null, user: null, draft: false, editingId: null };
+const state = {
+  exercise: null,
+  session: null,
+  role: null,
+  user: null,
+  draft: false,
+  editingId: null,
+  page: "exercises",
+  groups: [],
+  students: [],
+  exercises: [],
+  asnAssignments: [],
+};
 
 // ---- A small, dependency-free Python syntax highlighter ---------------------
 function highlightPython(code) {
@@ -46,8 +58,19 @@ function setRole(role) {
   document.getElementById("auth-logged-in").classList.toggle("hidden", !loggedIn);
   document.getElementById("role-label").textContent =
     role === "teacher" ? "Teacher view" : role === "student" ? "Student view" : "";
-  // Only teachers can generate and upload exercises; students browse and solve.
-  document.getElementById("teacher-panel").classList.toggle("hidden", role !== "teacher");
+  // Only teachers manage exercises; students browse and solve. The Manage tab
+  // is teacher-only so it never wastes space for students.
+  document.getElementById("nav-manage").classList.toggle("hidden", role !== "teacher");
+  showPage("exercises");
+}
+
+function showPage(page) {
+  state.page = page;
+  document.getElementById("nav-exercises").classList.toggle("active", page === "exercises");
+  document.getElementById("nav-manage").classList.toggle("active", page === "manage");
+  document.getElementById("page-exercises").classList.toggle("hidden", page !== "exercises");
+  document.getElementById("page-manage").classList.toggle("hidden", page !== "manage");
+  if (page === "manage") loadManage();
 }
 
 function ownsExercise(ex) {
@@ -60,7 +83,7 @@ function refreshTeacherActions() {
 }
 
 async function openExercise(id) {
-  const res = await fetch(`/api/exercises/${id}`);
+  const res = await fetch(`/api/exercises/${id}`, { headers: headers() });
   const ex = await res.json();
   if (ex.files && Object.keys(ex.files).length > 0) {
     // Multi-file exercises cannot be edited here; direct the learner to the
@@ -82,11 +105,13 @@ async function openExercise(id) {
   show("verify");
   setTab("source");
   // When a teacher opens one of their own exercises, populate the editable
-  // name/description fields so they can edit the exercise and update the server.
+  // name/description/visibility fields so they can edit and update the server.
   if (ownsExercise(ex)) {
     state.editingId = ex.id;
     document.getElementById("t-name").value = ex.name || "";
     document.getElementById("t-desc").value = ex.description || "";
+    document.getElementById("t-visibility").value =
+      ex.visibility === "public" ? "public" : "private";
   } else {
     state.editingId = null;
   }
@@ -96,13 +121,11 @@ async function openExercise(id) {
 
 // ---- Load the server's exercise library ------------------------------------
 
-async function loadLibrary() {
-  const res = await fetch("/api/exercises", { headers: headers() });
-  const items = await res.json();
-  const box = document.getElementById("library");
+function renderLibrary(boxId, items) {
+  const box = document.getElementById(boxId);
   box.innerHTML = "";
   if (!items.length) {
-    box.innerHTML = '<p class="hint">No exercises on the server yet.</p>';
+    box.innerHTML = '<p class="hint">Nothing here yet.</p>';
     return;
   }
   for (const item of items) {
@@ -114,6 +137,20 @@ async function loadLibrary() {
     btn.addEventListener("click", () => openExercise(item.id));
     box.appendChild(btn);
   }
+}
+
+async function loadLibrary() {
+  const assigned = await (await fetch("/api/exercises?view=assigned", { headers: headers() })).json();
+  // Teachers can reach every exercise, so they see one combined list.
+  if (state.role === "teacher") {
+    hide("public-block");
+    renderLibrary("library-assigned", assigned);
+    return;
+  }
+  const publicEx = await (await fetch("/api/exercises?view=public", { headers: headers() })).json();
+  show("public-block");
+  renderLibrary("library-assigned", assigned);
+  renderLibrary("library-public", publicEx);
 }
 
 // ---- Accounts ---------------------------------------------------------------
@@ -135,6 +172,7 @@ async function login() {
   state.user = data.username;
   setRole(data.role);
   document.getElementById("auth-password").value = "";
+  loadLibrary();
 }
 
 async function register() {
@@ -154,13 +192,16 @@ async function register() {
   state.user = data.username;
   setRole(data.role);
   document.getElementById("auth-password").value = "";
+  loadLibrary();
 }
 
 async function logout() {
   await fetch("/api/auth/logout", { method: "POST", headers: headers() });
   state.session = null;
   state.user = null;
+  state.editingId = null;
   setRole(null);
+  loadLibrary();
 }
 
 async function generateDraft() {
@@ -191,6 +232,7 @@ async function generateDraft() {
   refreshTeacherActions();
   document.getElementById("t-name").value = data.name;
   document.getElementById("t-desc").value = data.description || "";
+  document.getElementById("t-visibility").value = "private";
   document.getElementById("task").textContent = data.task;
   document.getElementById("result").textContent = "";
   document.getElementById("result").className = "result";
@@ -212,6 +254,7 @@ async function upload() {
   setTab(state.activeTab);
   const name = document.getElementById("t-name").value;
   const description = document.getElementById("t-desc").value;
+  const visibility = document.getElementById("t-visibility").value;
   const out = document.getElementById("t-result");
   const res = await fetch("/api/exercises", {
     method: "POST",
@@ -219,6 +262,7 @@ async function upload() {
     body: JSON.stringify({
       name,
       description,
+      visibility,
       task: state.exercise.task,
       source: state.exercise.source,
       harness: state.exercise.harness,
@@ -231,6 +275,7 @@ async function upload() {
     state.editingId = data.id;
     refreshTeacherActions();
     loadLibrary();
+    loadManage();
   }
 }
 
@@ -242,6 +287,7 @@ async function updateExercise() {
   setTab(state.activeTab);
   const name = document.getElementById("t-name").value;
   const description = document.getElementById("t-desc").value;
+  const visibility = document.getElementById("t-visibility").value;
   const out = document.getElementById("t-result");
   const res = await fetch(`/api/exercises/${state.editingId}`, {
     method: "PUT",
@@ -249,6 +295,7 @@ async function updateExercise() {
     body: JSON.stringify({
       name,
       description,
+      visibility,
       task: state.exercise.task,
       source: state.exercise.source,
       harness: state.exercise.harness,
@@ -328,6 +375,201 @@ function finishExercise() {
   document.getElementById("browse").scrollIntoView({ behavior: "smooth" });
 }
 
+// ---- Teacher management: groups, students, assignments ---------------------
+
+async function loadManage() {
+  if (state.role !== "teacher") return;
+  try {
+    const groups = await (await fetch("/api/groups", { headers: headers() })).json();
+    const students = await (await fetch("/api/students", { headers: headers() })).json();
+    const exercises = await (await fetch("/api/exercises?view=assigned", { headers: headers() })).json();
+    state.groups = groups;
+    state.students = students.map((s) => s.username);
+    state.exercises = exercises;
+    renderGroups();
+    const groupSel = document.getElementById("stu-group");
+    groupSel.innerHTML = '<option value="">No group</option>' +
+      groups.map((g) => `<option value="${g.id}">${esc(g.name)}</option>`).join("");
+    fillAsnExerciseSelect();
+    repopulateAsnTarget();
+    await loadAsnCurrent();
+  } catch (err) {
+    // Management data is ancillary; a failure here must not break browsing,
+    // uploading, or verifying.
+    state.groups = [];
+    state.students = [];
+    state.exercises = [];
+  }
+}
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function renderGroups() {
+  const box = document.getElementById("grp-list");
+  box.innerHTML = "";
+  if (!state.groups.length) {
+    box.innerHTML = '<p class="hint">No groups yet. Create one above.</p>';
+    return;
+  }
+  for (const g of state.groups) {
+    const row = document.createElement("div");
+    row.className = "grp-item";
+    row.innerHTML =
+      `<strong>${esc(g.name)}</strong>` +
+      `<span class="members">${esc(g.members.join(", ") || "no members")}</span>` +
+      `<button class="secondary" data-act="member" data-id="${g.id}">Enrol student</button>` +
+      `<button class="del secondary" data-act="delete" data-id="${g.id}">Delete</button>`;
+    box.appendChild(row);
+  }
+}
+
+async function createGroup() {
+  const name = document.getElementById("grp-name").value;
+  const out = document.getElementById("grp-result");
+  if (!name) {
+    out.textContent = "A group name is required.";
+    return;
+  }
+  const res = await fetch("/api/groups", {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ name }),
+  });
+  const data = await res.json();
+  out.textContent = res.ok ? `Created group "${data.name}".` : (data.detail || "Failed.");
+  document.getElementById("grp-name").value = "";
+  if (res.ok) loadManage();
+}
+
+async function enrolStudent(groupId) {
+  const username = prompt("Student username to enrol:");
+  const out = document.getElementById("grp-result");
+  if (!username) return;
+  const res = await fetch(`/api/groups/${groupId}/members`, {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ username }),
+  });
+  const data = await res.json();
+  out.textContent = res.ok ? `Enrolled ${username}.` : (data.detail || "Failed.");
+  if (res.ok) loadManage();
+}
+
+async function deleteGroup(groupId) {
+  if (!confirm("Delete this group and its assignments?")) return;
+  const out = document.getElementById("grp-result");
+  const res = await fetch(`/api/groups/${groupId}`, { method: "DELETE", headers: headers() });
+  const data = await res.json();
+  out.textContent = res.ok ? "Group deleted." : (data.detail || "Failed.");
+  if (res.ok) loadManage();
+}
+
+async function createStudent() {
+  const username = document.getElementById("stu-username").value;
+  const password = document.getElementById("stu-password").value;
+  const groupId = document.getElementById("stu-group").value;
+  const out = document.getElementById("stu-result");
+  if (!username || !password) {
+    out.textContent = "Username and password are required.";
+    return;
+  }
+  const body = { username, password };
+  if (groupId) body.group_id = groupId;
+  const res = await fetch("/api/students", {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  out.textContent = res.ok ? `Created student "${username}".` : (data.detail || "Failed.");
+  if (res.ok) {
+    document.getElementById("stu-username").value = "";
+    document.getElementById("stu-password").value = "";
+    loadManage();
+  }
+}
+
+function fillAsnExerciseSelect() {
+  const sel = document.getElementById("asn-exercise");
+  sel.innerHTML = state.exercises
+    .map((e) => `<option value="${e.id}">${esc(e.name)}</option>`)
+    .join("");
+}
+
+function repopulateAsnTarget() {
+  const type = document.getElementById("asn-target-type").value;
+  const sel = document.getElementById("asn-target");
+  if (type === "group") {
+    sel.innerHTML = state.groups
+      .map((g) => `<option value="${g.id}">${esc(g.name)}</option>`)
+      .join("") || '<option value="">No groups</option>';
+  } else {
+    sel.innerHTML = state.students
+      .map((s) => `<option value="${esc(s)}">${esc(s)}</option>`)
+      .join("") || '<option value="">No students</option>';
+  }
+  loadAsnCurrent();
+}
+
+async function loadAsnCurrent() {
+  const sel = document.getElementById("asn-exercise");
+  const out = document.getElementById("asn-current");
+  const id = sel.value;
+  if (!id) {
+    out.innerHTML = "";
+    return;
+  }
+  const res = await fetch(`/api/exercises/${id}/assignments`, { headers: headers() });
+  const assignments = await res.json();
+  const groupName = (target) => {
+    const g = state.groups.find((gr) => String(gr.id) === String(target));
+    return g ? `group "${g.name}"` : `group #${target}`;
+  };
+  const desc = (a) => (a.target_type === "group" ? groupName(a.target) : `student ${a.target}`);
+  out.innerHTML = assignments.length
+    ? assignments.map((a) => {
+        const target = encodeURIComponent(a.target);
+        const del = `style="color:var(--fail);cursor:pointer" onclick="unassign('${id}','${a.target_type}','${target}')" title="Unassign"`;
+        return `<div class="grp-item"><span class="members">${esc(desc(a))}</span><span ${del}>✕</span></div>`;
+      }).join("")
+    : '<p class="hint">Not assigned to anyone yet.</p>';
+}
+
+async function unassign(exerciseId, type, encodedTarget) {
+  const target = decodeURIComponent(encodedTarget);
+  await fetch(`/api/exercises/${exerciseId}/assignments`, {
+    method: "DELETE",
+    headers: headers(),
+    body: JSON.stringify({ target_type: type, target }),
+  });
+  loadAsnCurrent();
+}
+
+async function assignExercise() {
+  const out = document.getElementById("asn-result");
+  const exerciseId = document.getElementById("asn-exercise").value;
+  const targetType = document.getElementById("asn-target-type").value;
+  const target = document.getElementById("asn-target").value;
+  if (!exerciseId || !target) {
+    out.textContent = "Choose an exercise and a target.";
+    return;
+  }
+  const res = await fetch(`/api/exercises/${exerciseId}/assignments`, {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ target_type: targetType, target }),
+  });
+  const data = await res.json();
+  out.textContent = res.ok ? "Assigned." : (data.detail || "Failed.");
+  if (res.ok) loadAsnCurrent();
+}
+
+// ---- Wire up event handlers -------------------------------------------------
+
+document.getElementById("nav-exercises").addEventListener("click", () => showPage("exercises"));
+document.getElementById("nav-manage").addEventListener("click", () => showPage("manage"));
 document.getElementById("tab-source").addEventListener("click", () => setTab("source"));
 document.getElementById("tab-harness").addEventListener("click", () => setTab("harness"));
 document.getElementById("run-verify").addEventListener("click", runVerify);
@@ -338,5 +580,16 @@ document.getElementById("auth-logout").addEventListener("click", logout);
 document.getElementById("t-generate").addEventListener("click", generateDraft);
 document.getElementById("t-upload").addEventListener("click", upload);
 document.getElementById("t-update").addEventListener("click", updateExercise);
+document.getElementById("grp-create").addEventListener("click", createGroup);
+document.getElementById("stu-create").addEventListener("click", createStudent);
+document.getElementById("asn-add").addEventListener("click", assignExercise);
+document.getElementById("asn-target-type").addEventListener("change", repopulateAsnTarget);
+document.getElementById("asn-exercise").addEventListener("change", loadAsnCurrent);
+document.getElementById("grp-list").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-act]");
+  if (!btn) return;
+  if (btn.dataset.act === "member") enrolStudent(btn.dataset.id);
+  else if (btn.dataset.act === "delete") deleteGroup(btn.dataset.id);
+});
 
 loadLibrary();

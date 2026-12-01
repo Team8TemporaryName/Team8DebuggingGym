@@ -93,6 +93,7 @@ def test_webapp_generate_verify_and_launch_flow():
         "task": draft["task"],
         "source": draft["source"],
         "harness": draft["harness"],
+        "visibility": "public",
     }).json()
 
     ex = client.get(f"/api/exercises/{stored['id']}").json()
@@ -109,5 +110,5 @@ def test_webapp_generate_verify_and_launch_flow():
     ).json()
     assert ok["passed"] is True
 
-    launch = client.get(f"/api/exercises/{ex['id']}/launch").json()
+    launch = client.get(f"/api/exercises/{ex['id']}/launch", headers=student).json()
     assert launch["launch_json"]["configurations"][0]["type"] == "debugpy"

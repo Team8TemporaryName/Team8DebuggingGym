@@ -25,48 +25,104 @@
       </div>
     </header>
 
-    <section id="teacher-panel" class="card hidden">
-      <h2>Teacher — create an exercise</h2>
-      <label for="t-prompt">Prompt</label>
-      <textarea id="t-prompt" class="prompt" placeholder="e.g. a function that stops one element short"></textarea>
-      <button id="t-generate" class="primary">Generate draft</button>
-      <label for="t-name">Name</label>
-      <input id="t-name" class="input" placeholder="e.g. Off-by-one in total">
-      <label for="t-desc">Description</label>
-      <textarea id="t-desc" class="prompt" placeholder="Short description shown to students"></textarea>
-      <button id="t-upload" class="primary hidden">Upload to server</button>
-      <button id="t-update" class="primary hidden">Update on server</button>
-      <pre id="t-result" class="result"></pre>
-    </section>
+    <nav id="mainnav" class="mainnav">
+      <button id="nav-exercises" class="navtab active">Exercises</button>
+      <button id="nav-manage" class="navtab hidden">Manage</button>
+    </nav>
 
-    <section id="browse" class="card">
-      <h2>Exercises on the server</h2>
-      <div id="library" class="kinds"><p class="hint">Loading…</p></div>
-    </section>
+    <!-- Exercises tab: library (assigned + public) and the exercise viewer. -->
+    <div id="page-exercises">
+      <section id="browse" class="card">
+        <h2>Assigned tasks</h2>
+        <div id="library-assigned" class="kinds"><p class="hint">Loading…</p></div>
+        <div id="public-block">
+          <h2>Public tasks</h2>
+          <div id="library-public" class="kinds"><p class="hint">Loading…</p></div>
+        </div>
+      </section>
 
-    <section id="exercise" class="card hidden">
-      <h2>Your exercise</h2>
-      <p id="task" class="task"></p>
-      <div class="tabs">
-        <button id="tab-source" class="tab active">Program</button>
-        <button id="tab-harness" class="tab">Harness</button>
-      </div>
-      <pre id="code" class="code"></pre>
-      <textarea id="editor" class="editor" spellcheck="false"></textarea>
-    </section>
+      <section id="exercise" class="card hidden">
+        <h2>Your exercise</h2>
+        <p id="task" class="task"></p>
+        <div class="tabs">
+          <button id="tab-source" class="tab active">Program</button>
+          <button id="tab-harness" class="tab">Harness</button>
+        </div>
+        <pre id="code" class="code"></pre>
+        <textarea id="editor" class="editor" spellcheck="false"></textarea>
+      </section>
 
-    <section id="verify" class="card hidden">
-      <h2>Verify your fix</h2>
-      <button id="run-verify" class="primary">Run the harness</button>
-      <pre id="result" class="result"></pre>
-      <button id="finish" class="primary finish hidden">Finish exercise</button>
-    </section>
+      <section id="verify" class="card hidden">
+        <h2>Verify your fix</h2>
+        <button id="run-verify" class="primary">Run the harness</button>
+        <pre id="result" class="result"></pre>
+        <button id="finish" class="primary finish hidden">Finish exercise</button>
+      </section>
 
-    <section id="extension" class="card">
-      <h2>VS Code extension</h2>
-      <p>Install the Debugging Gym extension to debug exercises in your own editor.</p>
-      <a id="ext-download" class="primary button" href="/api/extension/download" download>Download the extension</a>
-    </section>
+      <section id="extension" class="card">
+        <h2>VS Code extension</h2>
+        <p>Install the Debugging Gym extension to debug exercises in your own editor.</p>
+        <a id="ext-download" class="primary button" href="/api/extension/download" download>Download the extension</a>
+      </section>
+    </div>
+
+    <!-- Manage tab: teacher utilities, kept out of the way of browsing. -->
+    <div id="page-manage" class="hidden">
+      <section id="teacher-panel" class="card">
+        <h2>Teacher — create an exercise</h2>
+        <label for="t-prompt">Prompt</label>
+        <textarea id="t-prompt" class="prompt" placeholder="e.g. a function that stops one element short"></textarea>
+        <button id="t-generate" class="primary">Generate draft</button>
+        <label for="t-name">Name</label>
+        <input id="t-name" class="input" placeholder="e.g. Off-by-one in total">
+        <label for="t-desc">Description</label>
+        <textarea id="t-desc" class="prompt" placeholder="Short description shown to students"></textarea>
+        <label for="t-visibility">Visibility</label>
+        <select id="t-visibility">
+          <option value="private">Private (assigned students only)</option>
+          <option value="public">Public (any student)</option>
+        </select>
+        <button id="t-upload" class="primary hidden">Upload to server</button>
+        <button id="t-update" class="primary hidden">Update on server</button>
+        <pre id="t-result" class="result"></pre>
+      </section>
+
+      <section id="groups-panel" class="card">
+        <h2>Student groups</h2>
+        <div class="row">
+          <input id="grp-name" class="input" placeholder="Group name">
+          <button id="grp-create" class="primary">Create group</button>
+        </div>
+        <div id="grp-list"></div>
+        <pre id="grp-result" class="result"></pre>
+      </section>
+
+      <section id="students-panel" class="card">
+        <h2>Student accounts</h2>
+        <div class="row">
+          <input id="stu-username" class="input" placeholder="Username">
+          <input id="stu-password" type="password" class="input" placeholder="Password">
+          <select id="stu-group" class="input"><option value="">No group</option></select>
+          <button id="stu-create" class="primary">Create student</button>
+        </div>
+        <pre id="stu-result" class="result"></pre>
+      </section>
+
+      <section id="assign-panel" class="card">
+        <h2>Assign exercises</h2>
+        <div class="row">
+          <select id="asn-exercise" class="input"></select>
+          <select id="asn-target-type" class="input">
+            <option value="group">Group</option>
+            <option value="student">Student</option>
+          </select>
+          <select id="asn-target" class="input"></select>
+          <button id="asn-add" class="primary">Assign</button>
+        </div>
+        <div id="asn-current"></div>
+        <pre id="asn-result" class="result"></pre>
+      </section>
+    </div>
 
     <footer>
       <p>Debugging Gym — team 8.</p>

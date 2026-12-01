@@ -2,11 +2,19 @@
 
 import * as vscode from "vscode";
 import {
+  addGroupMember,
+  assignExercise,
+  createGroup,
+  createStudent,
   ExerciseMeta,
   generateExercise,
   getExercise,
+  GroupInfo,
   LibraryItem,
+  listAssignments,
+  listGroups,
   listLibrary,
+  listStudents,
   login,
   logout,
   register,
@@ -39,6 +47,8 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
   private currentFolder?: vscode.Uri;
   private library: LibraryItem[] = [];
   private role?: string;
+  private groups: GroupInfo[] = [];
+  private students: string[] = [];
 
   resolveWebviewView(view: vscode.WebviewView): void {
     this.view = view;
@@ -95,7 +105,33 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     <label for="prompt">Prompt</label>
     <textarea id="prompt" rows="2" placeholder="e.g. a function that stops one element short"></textarea>
     <button id="generate">Generate draft</button>
+    <label style="margin-top:0.5rem"><input type="checkbox" id="makePublic"> Make this exercise public</label>
     <button id="upload" class="secondary">Upload to server</button>
+    <details id="manageSection" class="section">
+      <summary>Manage groups &amp; assignments</summary>
+      <h3>Groups</h3>
+      <div class="row">
+        <input id="grpName" placeholder="Group name">
+        <button id="grpCreate" class="secondary">Create</button>
+      </div>
+      <div id="grpList"></div>
+      <h3>New student account</h3>
+      <input id="stuName" placeholder="Username">
+      <input id="stuPass" type="password" placeholder="Password">
+      <select id="stuGroup"></select>
+      <button id="stuCreate" class="secondary">Create student</button>
+      <h3>Assign exercise</h3>
+      <select id="asnExercise"></select>
+      <div class="row">
+        <select id="asnType">
+          <option value="group">Group</option>
+          <option value="student">Student</option>
+        </select>
+        <select id="asnTarget"></select>
+      </div>
+      <button id="asnGo" class="secondary">Assign</button>
+      <div id="asnList"></div>
+    </details>
   </div>
   <div class="section">
     <div class="row">
@@ -117,6 +153,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     const taskEl = document.getElementById('task');
     const logoutBtn = document.getElementById('logout');
     const loginBox = document.getElementById('loginBox');
+    let manageData = null;
 
     function setStatus(text) { statusEl.textContent = text; }
 
@@ -134,13 +171,39 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       vscode.postMessage({ command: 'teacherGenerate',
         prompt: document.getElementById('prompt').value });
     document.getElementById('upload').onclick = () =>
-      vscode.postMessage({ command: 'upload' });
+      vscode.postMessage({ command: 'upload',
+        public: document.getElementById('makePublic').checked });
     document.getElementById('verify').onclick = () =>
       vscode.postMessage({ command: 'verify' });
     document.getElementById('runLocal').onclick = () =>
       vscode.postMessage({ command: 'runLocal' });
     document.getElementById('refresh').onclick = () =>
       vscode.postMessage({ command: 'refresh' });
+    document.getElementById('grpCreate').onclick = () =>
+      vscode.postMessage({ command: 'manageCreateGroup',
+        name: document.getElementById('grpName').value });
+    document.getElementById('stuCreate').onclick = () =>
+      vscode.postMessage({ command: 'manageCreateStudent',
+        username: document.getElementById('stuName').value,
+        password: document.getElementById('stuPass').value,
+        groupId: document.getElementById('stuGroup').value });
+    document.getElementById('asnGo').onclick = () =>
+      vscode.postMessage({ command: 'manageAssign',
+        exerciseId: document.getElementById('asnExercise').value,
+        targetType: document.getElementById('asnType').value,
+        target: document.getElementById('asnTarget').value });
+    document.getElementById('asnType').onchange = () => {
+      if (!manageData) return;
+      const target = document.getElementById('asnTarget');
+      const groups = manageData.groups.map(g => '<option value="' + g.id + '">' + g.name + '</option>');
+      const students = manageData.students.map(s => '<option value="' + s + '">' + s + '</option>');
+      target.innerHTML = (document.getElementById('asnType').value === 'group' ? groups : students).join('') || '<option value="">None</option>';
+    };
+
+    function fillAsnTarget() {
+      if (!manageData) return;
+      document.getElementById('asnType').onchange();
+    }
 
     window.addEventListener('message', event => {
       const msg = event.data;
@@ -158,6 +221,38 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
           div.onclick = () => vscode.postMessage({ command: 'open', id: item.id });
           libraryEl.appendChild(div);
         }
+      } else if (msg.command === 'manage') {
+        manageData = msg;
+        const stuGroup = document.getElementById('stuGroup');
+        stuGroup.innerHTML = '<option value="">No group</option>' +
+          msg.groups.map(g => '<option value="' + g.id + '">' + g.name + '</option>').join('');
+        const asnExercise = document.getElementById('asnExercise');
+        asnExercise.innerHTML = msg.exercises
+          .map(e => '<option value="' + e.id + '">' + e.name + '</option>').join('') || '<option value="">No exercises</option>';
+        fillAsnTarget();
+        const grpList = document.getElementById('grpList');
+        grpList.innerHTML = '';
+        if (!msg.groups.length) {
+          grpList.innerHTML = '<span class="status">No groups yet.</span>';
+        }
+        for (const g of msg.groups) {
+          const row = document.createElement('div');
+          row.className = 'item';
+          row.textContent = g.name + ': ' + ((g.members || []).join(', ') || 'no members');
+          const enrol = document.createElement('button');
+          enrol.className = 'secondary';
+          enrol.textContent = 'Enrol';
+          enrol.style.width = 'auto';
+          enrol.onclick = () => vscode.postMessage({ command: 'manageEnrol', groupId: g.id });
+          row.appendChild(enrol);
+          grpList.appendChild(row);
+        }
+      } else if (msg.command === 'assignList') {
+        const list = document.getElementById('asnList');
+        list.innerHTML = msg.assignments.length
+          ? 'Assigned to: ' + msg.assignments.map(a =>
+              a.target_type === 'group' ? 'group #' + a.target : 'student ' + a.target).join(', ')
+          : 'Not assigned yet.';
       } else if (msg.command === 'role') {
         const role = msg.role;
         const loggedIn = !!role;
@@ -198,6 +293,12 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     password?: string;
     prompt?: string;
     id?: string;
+    public?: boolean;
+    name?: string;
+    groupId?: string;
+    exerciseId?: string;
+    targetType?: string;
+    target?: string;
   }): Promise<void> {
     switch (msg.command) {
       case "login":
@@ -213,7 +314,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
         await this.teacherGenerate(msg.prompt || "");
         break;
       case "upload":
-        await this.upload();
+        await this.upload(msg.public === true);
         break;
       case "verify":
         await this.verify();
@@ -223,6 +324,22 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
         break;
       case "refresh":
         await this.refreshLibrary();
+        break;
+      case "manageCreateGroup":
+        await this.manageCreateGroup(msg.name || "");
+        break;
+      case "manageEnrol":
+        await this.manageEnrol(msg.groupId || "");
+        break;
+      case "manageCreateStudent":
+        await this.manageCreateStudent(msg.username || "", msg.password || "", msg.groupId || "");
+        break;
+      case "manageAssign":
+        await this.manageAssign(
+          msg.exerciseId || "",
+          msg.targetType === "student" ? "student" : "group",
+          msg.target || "",
+        );
         break;
       case "open":
         if (msg.id) {
@@ -239,6 +356,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       this.post({ command: "role", role: auth.role });
       this.post({ command: "status", text: `Logged in as ${auth.username}.` });
       await this.refreshLibrary();
+      if (this.role === "teacher") await this.loadManage();
     } catch (e) {
       this.post({ command: "status", text: `Login failed: ${String(e)}` });
     }
@@ -251,6 +369,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       this.post({ command: "role", role: auth.role });
       this.post({ command: "status", text: `Registered and logged in as ${auth.username}.` });
       await this.refreshLibrary();
+      if (this.role === "teacher") await this.loadManage();
     } catch (e) {
       this.post({ command: "status", text: `Registration failed: ${String(e)}` });
     }
@@ -259,6 +378,8 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
   private async logout(): Promise<void> {
     await logout();
     this.role = undefined;
+    this.groups = [];
+    this.students = [];
     this.post({ command: "role", role: undefined });
     this.post({ command: "status", text: "Logged out." });
   }
@@ -286,7 +407,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     }
   }
 
-  private async upload(): Promise<void> {
+  private async upload(makePublic: boolean): Promise<void> {
     if (this.role !== "teacher") {
       this.post({ command: "status", text: "Please log in as a teacher to upload an exercise." });
       return;
@@ -304,9 +425,103 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
         source: ex.source,
         harness: ex.harness,
         files: ex.files,
+        visibility: makePublic ? "public" : "private",
       });
       this.post({ command: "status", text: `Uploaded "${ex.name}".` });
       await this.refreshLibrary();
+    } catch (e) {
+      this.post({ command: "status", text: `Error: ${String(e)}` });
+    }
+  }
+
+  private async loadManage(): Promise<void> {
+    if (this.role !== "teacher") return;
+    try {
+      const [groups, students, exercises] = await Promise.all([
+        listGroups(),
+        listStudents(),
+        listLibrary(),
+      ]);
+      this.groups = groups;
+      this.students = students.map((s) => s.username);
+      this.post({
+        command: "manage",
+        groups,
+        students: this.students,
+        exercises,
+      });
+      if (exercises.length) {
+        await this.loadAsn(exercises[0].id);
+      }
+    } catch (e) {
+      this.post({ command: "status", text: `Cannot load management data: ${String(e)}` });
+    }
+  }
+
+  private async loadAsn(exerciseId: string): Promise<void> {
+    try {
+      const assignments = await listAssignments(exerciseId);
+      this.post({ command: "assignList", assignments });
+    } catch (e) {
+      this.post({ command: "assignList", assignments: [] });
+    }
+  }
+
+  private async manageCreateGroup(name: string): Promise<void> {
+    if (this.role !== "teacher") return;
+    try {
+      const group = await createGroup(name);
+      this.post({ command: "status", text: `Created group "${group.name}".` });
+      await this.loadManage();
+    } catch (e) {
+      this.post({ command: "status", text: `Error: ${String(e)}` });
+    }
+  }
+
+  private async manageEnrol(groupIdStr: string): Promise<void> {
+    if (this.role !== "teacher" || !groupIdStr) return;
+    const groupId = Number(groupIdStr);
+    const username = await vscode.window.showInputBox({
+      prompt: "Student username to enrol",
+      placeHolder: "username",
+    });
+    if (!username) return;
+    try {
+      const group = await addGroupMember(groupId, username);
+      this.post({ command: "status", text: `Enrolled ${username} in "${group.name}".` });
+      await this.loadManage();
+    } catch (e) {
+      this.post({ command: "status", text: `Error: ${String(e)}` });
+    }
+  }
+
+  private async manageCreateStudent(
+    username: string,
+    password: string,
+    groupIdStr: string,
+  ): Promise<void> {
+    if (this.role !== "teacher") return;
+    const groupId = groupIdStr ? Number(groupIdStr) : undefined;
+    try {
+      await createStudent(username, password, groupId);
+      this.post({ command: "status", text: `Created student "${username}".` });
+      await this.loadManage();
+    } catch (e) {
+      this.post({ command: "status", text: `Error: ${String(e)}` });
+    }
+  }
+
+  private async manageAssign(
+    exerciseId: string,
+    targetType: "group" | "student",
+    target: string,
+  ): Promise<void> {
+    if (this.role !== "teacher" || !exerciseId || !target) return;
+    try {
+      await assignExercise(exerciseId, targetType, target);
+      this.post({ command: "status", text: "Assigned." });
+      await this.loadAsn(exerciseId);
+      await this.loadManage();
     } catch (e) {
       this.post({ command: "status", text: `Error: ${String(e)}` });
     }

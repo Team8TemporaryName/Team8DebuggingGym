@@ -139,6 +139,7 @@ async def create_exercise(request: Request) -> JSONResponse:
         raise HTTPException(status_code=400, detail="harness is required")
     description = (body.get("description") or "").strip() or None
     files = _files_field(body)
+    visibility = "public" if (body.get("visibility") == "public") else "private"
     stored = store.save_exercise(
         task=task,
         generator="teacher",
@@ -148,6 +149,7 @@ async def create_exercise(request: Request) -> JSONResponse:
         description=description,
         created_by=username,
         files=files,
+        visibility=visibility,
     )
     telemetry.track(
         "exercise_generated",
@@ -193,6 +195,7 @@ async def update_exercise(request: Request, exercise_id: str) -> JSONResponse:
     if not harness:
         raise HTTPException(status_code=400, detail="harness is required")
     description = (body.get("description") or "").strip() or None
+    visibility = body.get("visibility")
     updated = store.update_exercise(
         exercise_id,
         name=name,
@@ -201,6 +204,7 @@ async def update_exercise(request: Request, exercise_id: str) -> JSONResponse:
         source=source,
         harness=harness,
         files=_files_field(body),
+        visibility=visibility,
     )
     return JSONResponse(
         {"id": updated["id"], "name": updated["name"], "description": updated["description"]}
@@ -240,11 +244,14 @@ async def generate(request: Request) -> JSONResponse:
 
 
 @app.get("/api/exercises/{exercise_id}/launch")
-async def launch(exercise_id: str) -> JSONResponse:
+async def launch(request: Request, exercise_id: str) -> JSONResponse:
     """Return the launch configuration for connecting VS Code."""
     exercise = store.get_exercise(exercise_id)
     if exercise is None:
         raise HTTPException(status_code=404, detail="exercise not found")
+    username = _login_required(request)
+    if not store.can_access_exercise(exercise_id, username):
+        raise HTTPException(status_code=403, detail="This exercise is not assigned to you.")
     host = os.environ.get("DEBUG_HOST", "localhost")
     port = int(os.environ.get("DEBUG_PORT", "5678"))
     return JSONResponse(
@@ -285,6 +292,8 @@ async def verify(request: Request, exercise_id: str) -> JSONResponse:
     if exercise is None:
         raise HTTPException(status_code=404, detail="exercise not found")
     learner = _login_required(request)
+    if not store.can_access_exercise(exercise_id, learner):
+        raise HTTPException(status_code=403, detail="This exercise is not assigned to you.")
     body = await request.json()
     source = body.get("source")
     task_id = body.get("task_id", "task_1")
@@ -413,15 +422,175 @@ async def logout(request: Request) -> JSONResponse:
     return JSONResponse({"ok": True})
 
 
+# ---- Teacher management: groups, students, assignments (RBAC) --------------
+
+
+@app.post("/api/groups")
+async def create_group(request: Request) -> JSONResponse:
+    """Create a student group (teacher only)."""
+    username = _teacher_only(request)
+    body = await request.json()
+    name = (body.get("name") or "").strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="A group name is required.")
+    group = store.create_group(name, created_by=username)
+    return JSONResponse(group)
+
+
+@app.get("/api/groups")
+async def list_groups(request: Request) -> JSONResponse:
+    """List the current teacher's groups with their members (teacher only)."""
+    username = _teacher_only(request)
+    groups = []
+    for group in store.list_groups(created_by=username):
+        groups.append(
+            {
+                **group,
+                "members": store.group_members(group["id"]),
+            }
+        )
+    return JSONResponse(groups)
+
+
+@app.delete("/api/groups/{group_id}")
+async def delete_group(request: Request, group_id: int) -> JSONResponse:
+    """Delete one of the current teacher's groups (teacher only)."""
+    username = _teacher_only(request)
+    if not store.delete_group(group_id, created_by=username):
+        raise HTTPException(status_code=404, detail="Group not found.")
+    return JSONResponse({"ok": True})
+
+
+@app.post("/api/groups/{group_id}/members")
+async def add_group_member(request: Request, group_id: int) -> JSONResponse:
+    """Enrol a student into a group by username (teacher only)."""
+    username = _teacher_only(request)
+    group = store.get_group(group_id)
+    if group is None or group["created_by"] != username:
+        raise HTTPException(status_code=404, detail="Group not found.")
+    body = await request.json()
+    member = (body.get("username") or "").strip()
+    if not member:
+        raise HTTPException(status_code=400, detail="A username is required.")
+    if not store.add_group_member(group_id, member):
+        raise HTTPException(
+            status_code=404, detail=f"No account named '{member}'. Create it first."
+        )
+    return JSONResponse({"ok": True, "members": store.group_members(group_id)})
+
+
+@app.delete("/api/groups/{group_id}/members/{member}")
+async def remove_group_member(request: Request, group_id: int, member: str) -> JSONResponse:
+    """Remove a student from a group (teacher only)."""
+    username = _teacher_only(request)
+    group = store.get_group(group_id)
+    if group is None or group["created_by"] != username:
+        raise HTTPException(status_code=404, detail="Group not found.")
+    store.remove_group_member(group_id, member)
+    return JSONResponse({"ok": True, "members": store.group_members(group_id)})
+
+
+@app.get("/api/students")
+async def list_students(request: Request) -> JSONResponse:
+    """List the existing student accounts (teacher only)."""
+    _teacher_only(request)
+    return JSONResponse(store.list_students())
+
+
+@app.post("/api/students")
+async def create_student(request: Request) -> JSONResponse:
+    """Create a new student account in a group (teacher only).
+
+    Lets the teacher provision accounts for students by username, optionally
+    enrolling them into a group immediately.
+    """
+    _teacher_only(request)
+    body = await request.json()
+    username = (body.get("username") or "").strip()
+    password = body.get("password") or ""
+    if not username:
+        raise HTTPException(status_code=400, detail="A username is required.")
+    if len(password) < 4:
+        raise HTTPException(status_code=400, detail="Password must be at least 4 characters.")
+    if not store.create_user(username, password, role="student"):
+        raise HTTPException(status_code=409, detail="That username is already taken.")
+    group_id = body.get("group_id")
+    if group_id is not None:
+        try:
+            group_id = int(group_id)
+        except (ValueError, TypeError):
+            group_id = None
+        if group_id is not None and store.get_group(group_id) is not None:
+            store.add_group_member(group_id, username)
+    return JSONResponse({"ok": True, "username": username})
+
+
+@app.post("/api/exercises/{exercise_id}/assignments")
+async def assign_exercise(request: Request, exercise_id: str) -> JSONResponse:
+    """Assign an exercise to a group or an individual student (teacher only)."""
+    _teacher_only(request)
+    if store.get_exercise(exercise_id) is None:
+        raise HTTPException(status_code=404, detail="Exercise not found.")
+    body = await request.json()
+    target_type = body.get("target_type")
+    target = (body.get("target") or "").strip()
+    if target_type not in ("group", "student"):
+        raise HTTPException(status_code=400, detail="target_type must be 'group' or 'student'.")
+    if not target:
+        raise HTTPException(status_code=400, detail="A target is required.")
+    if target_type == "student" and not store.get_user(target):
+        raise HTTPException(status_code=404, detail=f"No account named '{target}'.")
+    if target_type == "group":
+        try:
+            group = store.get_group(int(target))
+        except ValueError:
+            group = None
+        if group is None:
+            raise HTTPException(status_code=404, detail="Group not found.")
+    store.assign_exercise(exercise_id, target_type, target)
+    return JSONResponse({"ok": True})
+
+
+@app.delete("/api/exercises/{exercise_id}/assignments")
+async def unassign_exercise(request: Request, exercise_id: str) -> JSONResponse:
+    """Remove an assignment of an exercise (teacher only)."""
+    _teacher_only(request)
+    body = await request.json()
+    target_type = body.get("target_type")
+    target = (body.get("target") or "").strip()
+    if target_type not in ("group", "student"):
+        raise HTTPException(status_code=400, detail="target_type must be 'group' or 'student'.")
+    if not target:
+        raise HTTPException(status_code=400, detail="A target is required.")
+    store.unassign_exercise(exercise_id, target_type, target)
+    return JSONResponse({"ok": True})
+
+
+@app.get("/api/exercises/{exercise_id}/assignments")
+async def list_assignments(request: Request, exercise_id: str) -> JSONResponse:
+    """The groups/students an exercise is assigned to (teacher only)."""
+    _teacher_only(request)
+    if store.get_exercise(exercise_id) is None:
+        raise HTTPException(status_code=404, detail="Exercise not found.")
+    return JSONResponse(store.assignments_for_exercise(exercise_id))
+
+
 @app.get("/api/exercises")
 async def list_available_exercises(request: Request) -> JSONResponse:
-    """The exercises available to a learner, with completion markers (US-016, US-019)."""
+    """The exercises a learner may see, with completion markers.
+
+    ``?view=assigned`` returns the "assigned tasks" list (private exercises
+    assigned to the user or their groups, plus all public ones). ``?view=public``
+    returns only public exercises. Teachers see everything in either view.
+    """
     learner = _current_user(request) or "anonymous"
     completed = store.completed_ids(learner)
+    view = request.query_params.get("view", "assigned")
+    exercises = store.list_visible_exercises(learner, assigned_view=(view != "public"))
     telemetry.track("app_opened", {"learner_id": learner, "first_visit": False})
     items = [
         {**store.to_public(ex), "completed": ex["id"] in completed}
-        for ex in store.list_exercises()
+        for ex in exercises
     ]
     return JSONResponse(items)
 
@@ -432,7 +601,10 @@ async def get_exercise(request: Request, exercise_id: str) -> JSONResponse:
     exercise = store.get_exercise(exercise_id)
     if exercise is None:
         raise HTTPException(status_code=404, detail="exercise not found")
-    learner = _current_user(request) or "anonymous"
+    username = _current_user(request) or "anonymous"
+    if not store.can_access_exercise(exercise_id, username):
+        raise HTTPException(status_code=403, detail="This exercise is not assigned to you.")
+    learner = username
     telemetry.track(
         "exercise_started",
         {"learner_id": learner, "exercise_id": exercise_id},
@@ -447,6 +619,7 @@ async def get_exercise(request: Request, exercise_id: str) -> JSONResponse:
             "name": exercise["name"],
             "description": exercise.get("description"),
             "files": exercise.get("files", {}),
+            "visibility": exercise.get("visibility", "private"),
             "created_by": exercise.get("created_by"),
         }
     )

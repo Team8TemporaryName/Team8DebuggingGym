@@ -36,7 +36,12 @@ def _student_headers() -> dict:
 
 
 def _store_exercise(client: TestClient, teacher: dict) -> dict:
-    """Generate a draft and upload it; returns the full stored exercise."""
+    """Generate a draft and upload it as public; returns the full stored exercise.
+
+    The uploaded exercise is made ``public`` so any logged-in learner can reach
+    it, matching the pre-RBAC "any learner can access any exercise" semantics
+    these API-mechanic tests assume. Dedicated RBAC tests cover private access.
+    """
     draft = client.post(
         "/api/generate", json={"prompt": "an off-by-one total"}, headers=teacher
     ).json()
@@ -49,6 +54,7 @@ def _store_exercise(client: TestClient, teacher: dict) -> dict:
             "task": draft["task"],
             "source": draft["source"],
             "harness": draft["harness"],
+            "visibility": "public",
         },
     )
     assert uploaded.status_code == 200
@@ -101,7 +107,7 @@ def test_multi_file_exercise_roundtrips_and_verifies():
     u = client.post(
         "/api/exercises",
         headers=teacher,
-        json={"name": "Multi", "description": "d", "task": "fix", "source": source, "harness": harness, "files": files},
+        json={"name": "Multi", "description": "d", "task": "fix", "source": source, "harness": harness, "files": files, "visibility": "public"},
     ).json()
     fetched = client.get(f"/api/exercises/{u['id']}").json()
     assert fetched["files"] == files
@@ -189,8 +195,9 @@ def test_verify_unknown_exercise_returns_404():
 def test_launch_returns_debugpy_config():
     """GET /api/exercises/{id}/launch returns a debugpy attach configuration."""
     client = _client()
-    ex = _store_exercise(client, _teacher_headers())
-    launch = client.get(f"/api/exercises/{ex['id']}/launch").json()
+    teacher = _teacher_headers()
+    ex = _store_exercise(client, teacher)
+    launch = client.get(f"/api/exercises/{ex['id']}/launch", headers=teacher).json()
     conf = launch["launch_json"]["configurations"][0]
     assert conf["type"] == "debugpy"
     assert conf["request"] == "attach"

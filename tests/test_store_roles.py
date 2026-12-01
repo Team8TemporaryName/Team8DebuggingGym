@@ -42,7 +42,11 @@ def _student_headers(client: TestClient, username: str = "alice") -> dict:
 
 
 def _store_exercise(client: TestClient, teacher: dict) -> dict:
-    """Generate a draft and upload it; returns the stored {id, name}."""
+    """Generate a draft and upload it as public; returns the stored {id, name}.
+
+    ``public`` lets these pre-RBAC API-mechanic tests fetch/list the exercise
+    without an assignment; dedicated RBAC tests cover private access.
+    """
     draft = client.post(
         "/api/generate", json={"prompt": "an off-by-one total"}, headers=teacher
     ).json()
@@ -55,6 +59,7 @@ def _store_exercise(client: TestClient, teacher: dict) -> dict:
             "task": draft["task"],
             "source": draft["source"],
             "harness": draft["harness"],
+            "visibility": "public",
         },
     )
     assert res.status_code == 200
@@ -77,7 +82,7 @@ def test_list_exercises_returns_stored_exercises(tmp_path):
     tmp_db = str(tmp_path / "gym.db")
     client = _client(tmp_db)
     _store_exercise(client, _teacher_headers(client))
-    items = client.get("/api/exercises").json()
+    items = client.get("/api/exercises?view=public").json()
     assert len(items) == 1
     assert items[0]["id"].startswith("ex-")
 
@@ -125,11 +130,12 @@ def test_teacher_can_generate_and_upload_with_custom_name(tmp_path):
             "task": draft["task"],
             "source": draft["source"],
             "harness": draft["harness"],
+            "visibility": "public",
         },
     )
     assert res.status_code == 200
     assert res.json()["name"] == "My Off-by-one"
-    items = client.get("/api/exercises").json()
+    items = client.get("/api/exercises?view=public").json()
     assert any(i["name"] == "My Off-by-one" for i in items)
 
 
@@ -219,6 +225,6 @@ def test_completed_exercise_shows_marker(tmp_path):
         headers=student,
     )
     assert res.json()["passed"] is True
-    items = client.get("/api/exercises", headers=student).json()
+    items = client.get("/api/exercises?view=public", headers=student).json()
     completed = [i for i in items if i["id"] == ex["id"]]
     assert completed and completed[0]["completed"] is True

@@ -28,6 +28,25 @@ export interface LibraryItem {
   completed: boolean;
 }
 
+/** A student group with its current members (teacher management). */
+export interface GroupInfo {
+  id: number;
+  name: string;
+  created_by: string;
+  members: string[];
+}
+
+/** A student account (teacher management). */
+export interface StudentInfo {
+  username: string;
+}
+
+/** An exercise assignment target (a group id or a student username). */
+export interface AssignmentInfo {
+  target_type: "group" | "student";
+  target: string;
+}
+
 /** The base URL of the Debugging Gym web app, from settings. */
 export function baseUrl(): string {
   const config = vscode.workspace.getConfiguration("debuggingGym");
@@ -102,11 +121,6 @@ export async function logout(): Promise<void> {
   setSessionToken(undefined);
 }
 
-/** The server's stored exercise library with completion markers. */
-export async function listLibrary(): Promise<LibraryItem[]> {
-  return api<LibraryItem[]>("/api/exercises", { headers: headers() });
-}
-
 /** Generate a draft exercise from a prompt (teacher only); it is not stored. */
 export async function generateExercise(prompt: string): Promise<ExerciseMeta> {
   return api<ExerciseMeta>("/api/generate", {
@@ -118,12 +132,33 @@ export async function generateExercise(prompt: string): Promise<ExerciseMeta> {
 
 /** Upload an exercise to the server exactly as it is on the teacher's machine. */
 export async function uploadExercise(
-  exercise: Pick<ExerciseMeta, "name" | "description" | "task" | "source" | "harness" | "files">,
+  exercise: Pick<
+    ExerciseMeta,
+    "name" | "description" | "task" | "source" | "harness" | "files"
+  > & { visibility?: string },
 ): Promise<{ id: string; name: string; description?: string | null }> {
   return api("/api/exercises", {
     method: "POST",
     headers: headers(),
     body: JSON.stringify(exercise),
+  });
+}
+
+/**
+ * The server's stored exercise library with completion markers, merged from the
+ * "assigned tasks" and "public tasks" views so a student sees both their
+ * assigned exercises and any public ones. A teacher sees every exercise.
+ */
+export async function listLibrary(): Promise<LibraryItem[]> {
+  const [assigned, publicEx] = await Promise.all([
+    api<LibraryItem[]>("/api/exercises?view=assigned", { headers: headers() }),
+    api<LibraryItem[]>("/api/exercises?view=public", { headers: headers() }),
+  ]);
+  const seen = new Set<string>();
+  return [...assigned, ...publicEx].filter((item) => {
+    if (seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
   });
 }
 
@@ -142,5 +177,70 @@ export async function verifyExercise(
     method: "POST",
     headers: headers(),
     body: JSON.stringify({ source, files: files || {} }),
+  });
+}
+
+// ---- Teacher management: groups, students, assignments (RBAC) --------------
+
+/** List the current teacher's groups with their members. */
+export async function listGroups(): Promise<GroupInfo[]> {
+  return api<GroupInfo[]>("/api/groups", { headers: headers() });
+}
+
+/** Create a student group. */
+export async function createGroup(name: string): Promise<GroupInfo> {
+  return api<GroupInfo>("/api/groups", {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ name }),
+  });
+}
+
+/** Enrol a student into a group by username. */
+export async function addGroupMember(groupId: number, username: string): Promise<GroupInfo> {
+  return api<GroupInfo>(`/api/groups/${groupId}/members`, {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ username }),
+  });
+}
+
+/** List the existing student accounts. */
+export async function listStudents(): Promise<StudentInfo[]> {
+  return api<StudentInfo[]>("/api/students", { headers: headers() });
+}
+
+/** Create a student account, optionally enrolling it into a group. */
+export async function createStudent(
+  username: string,
+  password: string,
+  groupId?: number,
+): Promise<{ ok: boolean; username: string }> {
+  const body: Record<string, unknown> = { username, password };
+  if (groupId !== undefined) body.group_id = groupId;
+  return api("/api/students", {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify(body),
+  });
+}
+
+/** Assign an exercise to a group (``group``) or a student (``student``). */
+export async function assignExercise(
+  exerciseId: string,
+  targetType: "group" | "student",
+  target: string,
+): Promise<{ ok: boolean }> {
+  return api(`/api/exercises/${exerciseId}/assignments`, {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ target_type: targetType, target }),
+  });
+}
+
+/** The groups/students an exercise is assigned to. */
+export async function listAssignments(exerciseId: string): Promise<AssignmentInfo[]> {
+  return api<AssignmentInfo[]>(`/api/exercises/${exerciseId}/assignments`, {
+    headers: headers(),
   });
 }

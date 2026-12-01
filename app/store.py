@@ -116,6 +116,7 @@ def init_db() -> None:
                 description TEXT,
                 created_by TEXT,
                 files TEXT,
+                visibility TEXT NOT NULL DEFAULT 'private',
                 created_at TEXT NOT NULL
             );
 
@@ -132,15 +133,37 @@ def init_db() -> None:
                 salt TEXT NOT NULL,
                 role TEXT NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS groups (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                created_by TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS group_members (
+                group_id INTEGER NOT NULL,
+                username TEXT NOT NULL,
+                PRIMARY KEY (group_id, username)
+            );
+
+            CREATE TABLE IF NOT EXISTS assignments (
+                exercise_id TEXT NOT NULL,
+                target_type TEXT NOT NULL,
+                target TEXT NOT NULL,
+                PRIMARY KEY (exercise_id, target_type, target)
+            );
             """
         )
-        # Migrate tables created by older schemas that lack the `created_by`
-        # or `files` columns: add them (nullable) so existing rows survive.
+        # Migrate tables created by older schemas that lack the `created_by`,
+        # `files`, or `visibility` columns: add them (nullable/default) so
+        # existing rows survive.
         cols = {r["name"] for r in conn.execute("PRAGMA table_info(exercises)")}
         if "created_by" not in cols:
             conn.execute("ALTER TABLE exercises ADD COLUMN created_by TEXT")
         if "files" not in cols:
             conn.execute("ALTER TABLE exercises ADD COLUMN files TEXT")
+        if "visibility" not in cols:
+            conn.execute("ALTER TABLE exercises ADD COLUMN visibility TEXT DEFAULT 'private'")
         conn.commit()
     finally:
         conn.close()
@@ -157,19 +180,21 @@ def save_exercise(
     description: str | None = None,
     created_by: str | None = None,
     files: dict[str, str] | None = None,
+    visibility: str = "private",
 ) -> dict[str, Any]:
     """Persist an exercise and return its stored row.
 
     ``files`` maps additional filenames to their contents; the main program is
-    ``source``. Extra files let an exercise span several modules.
+    ``source``. ``visibility`` is ``public`` (any student) or ``private``
+    (assigned students only).
     """
     exercise_id = "ex-" + secrets.token_hex(3)
     conn = _connect()
     try:
         conn.execute(
             """
-            INSERT INTO exercises (id, task, generator, source, harness, name, description, created_by, files, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO exercises (id, task, generator, source, harness, name, description, created_by, files, visibility, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 exercise_id,
@@ -181,6 +206,7 @@ def save_exercise(
                 description,
                 created_by,
                 _encode_files(files),
+                visibility if visibility == "public" else "private",
                 datetime.now(timezone.utc).isoformat(),
             ),
         )
@@ -201,18 +227,38 @@ def update_exercise(
     source: str,
     harness: str,
     files: dict[str, str] | None = None,
+    visibility: str | None = None,
 ) -> dict[str, Any] | None:
-    """Overwrite a stored exercise's name, description, task, source, harness, and files."""
+    """Overwrite a stored exercise's fields, optionally including visibility."""
     conn = _connect()
     try:
-        cur = conn.execute(
-            """
-            UPDATE exercises
-            SET name = ?, description = ?, task = ?, source = ?, harness = ?, files = ?
-            WHERE id = ?
-            """,
-            (name, description, task, source, harness, _encode_files(files), exercise_id),
-        )
+        if visibility is not None:
+            cur = conn.execute(
+                """
+                UPDATE exercises
+                SET name = ?, description = ?, task = ?, source = ?, harness = ?, files = ?, visibility = ?
+                WHERE id = ?
+                """,
+                (
+                    name,
+                    description,
+                    task,
+                    source,
+                    harness,
+                    _encode_files(files),
+                    visibility if visibility == "public" else "private",
+                    exercise_id,
+                ),
+            )
+        else:
+            cur = conn.execute(
+                """
+                UPDATE exercises
+                SET name = ?, description = ?, task = ?, source = ?, harness = ?, files = ?
+                WHERE id = ?
+                """,
+                (name, description, task, source, harness, _encode_files(files), exercise_id),
+            )
         conn.commit()
     finally:
         conn.close()
@@ -289,4 +335,250 @@ def to_public(exercise: dict[str, Any]) -> dict[str, Any]:
         "task": exercise["task"],
         "name": exercise["name"],
         "description": exercise.get("description"),
+        "visibility": exercise.get("visibility", "private"),
     }
+
+
+# --- RBAC: groups, membership, assignments, visibility ----------------------
+
+
+def _username_exists(username: str) -> bool:
+    conn = _connect()
+    try:
+        row = conn.execute("SELECT 1 FROM users WHERE username = ?", (username,)).fetchone()
+    finally:
+        conn.close()
+    return row is not None
+
+
+def is_teacher(username: str) -> bool:
+    """Whether the account is a teacher (role comes from ``users.role``)."""
+    return _role_for(username) == "teacher"
+
+
+def _role_for(username: str) -> str | None:
+    conn = _connect()
+    try:
+        row = conn.execute("SELECT role FROM users WHERE username = ?", (username,)).fetchone()
+    finally:
+        conn.close()
+    return row["role"] if row else None
+
+
+def create_group(name: str, created_by: str) -> dict[str, Any]:
+    conn = _connect()
+    try:
+        cur = conn.execute(
+            "INSERT INTO groups (name, created_by) VALUES (?, ?)",
+            (name, created_by),
+        )
+        conn.commit()
+        group_id = cur.lastrowid
+        return {"id": group_id, "name": name, "created_by": created_by}
+    finally:
+        conn.close()
+
+
+def list_groups(created_by: str | None = None) -> list[dict[str, Any]]:
+    conn = _connect()
+    try:
+        if created_by is not None:
+            rows = conn.execute(
+                "SELECT * FROM groups WHERE created_by = ? ORDER BY name", (created_by,)
+            ).fetchall()
+        else:
+            rows = conn.execute("SELECT * FROM groups ORDER BY name").fetchall()
+    finally:
+        conn.close()
+    return [dict(r) for r in rows]
+
+
+def get_group(group_id: int) -> dict[str, Any] | None:
+    conn = _connect()
+    try:
+        row = conn.execute("SELECT * FROM groups WHERE id = ?", (group_id,)).fetchone()
+    finally:
+        conn.close()
+    return dict(row) if row else None
+
+
+def delete_group(group_id: int, created_by: str | None = None) -> bool:
+    """Delete a group and its memberships. Optionally restrict to its creator."""
+    conn = _connect()
+    try:
+        if created_by is not None:
+            cur = conn.execute(
+                "DELETE FROM groups WHERE id = ? AND created_by = ?", (group_id, created_by)
+            )
+        else:
+            cur = conn.execute("DELETE FROM groups WHERE id = ?", (group_id,))
+        if cur.rowcount:
+            conn.execute("DELETE FROM group_members WHERE group_id = ?", (group_id,))
+        conn.commit()
+    finally:
+        conn.close()
+    return cur.rowcount > 0
+
+
+def add_group_member(group_id: int, username: str) -> bool:
+    """Enrol ``username`` into ``group_id``. Returns False if the user doesn't exist."""
+    if not _username_exists(username):
+        return False
+    conn = _connect()
+    try:
+        conn.execute(
+            "INSERT OR IGNORE INTO group_members (group_id, username) VALUES (?, ?)",
+            (group_id, username),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return True
+
+
+def remove_group_member(group_id: int, username: str) -> None:
+    conn = _connect()
+    try:
+        conn.execute(
+            "DELETE FROM group_members WHERE group_id = ? AND username = ?", (group_id, username)
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def group_members(group_id: int) -> list[str]:
+    conn = _connect()
+    try:
+        rows = conn.execute(
+            "SELECT username FROM group_members WHERE group_id = ? ORDER BY username", (group_id,)
+        ).fetchall()
+    finally:
+        conn.close()
+    return [r["username"] for r in rows]
+
+
+def groups_for_username(username: str) -> list[int]:
+    conn = _connect()
+    try:
+        rows = conn.execute(
+            "SELECT group_id FROM group_members WHERE username = ?", (username,)
+        ).fetchall()
+    finally:
+        conn.close()
+    return [r["group_id"] for r in rows]
+
+
+def list_students() -> list[dict[str, Any]]:
+    """Every student account, as a minimal public record."""
+    conn = _connect()
+    try:
+        rows = conn.execute(
+            "SELECT username FROM users WHERE role = 'student' ORDER BY username"
+        ).fetchall()
+    finally:
+        conn.close()
+    return [dict(r) for r in rows]
+
+
+def assign_exercise(exercise_id: str, target_type: str, target: str) -> None:
+    """Assign an exercise to a group (``group``) or an individual student (``student``)."""
+    if target_type not in ("group", "student"):
+        raise ValueError(f"invalid target_type: {target_type!r}")
+    conn = _connect()
+    try:
+        conn.execute(
+            "INSERT OR REPLACE INTO assignments (exercise_id, target_type, target) VALUES (?, ?, ?)",
+            (exercise_id, target_type, target),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def unassign_exercise(exercise_id: str, target_type: str, target: str) -> None:
+    conn = _connect()
+    try:
+        conn.execute(
+            "DELETE FROM assignments WHERE exercise_id = ? AND target_type = ? AND target = ?",
+            (exercise_id, target_type, target),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def assignments_for_exercise(exercise_id: str) -> list[dict[str, Any]]:
+    conn = _connect()
+    try:
+        rows = conn.execute(
+            "SELECT target_type, target FROM assignments WHERE exercise_id = ?", (exercise_id,)
+        ).fetchall()
+    finally:
+        conn.close()
+    return [dict(r) for r in rows]
+
+
+def assigned_exercise_ids(username: str) -> set[str]:
+    """Exercise ids assigned directly to ``username`` or to any group it belongs to."""
+    group_ids = groups_for_username(username)
+    conn = _connect()
+    try:
+        rows = conn.execute(
+            """
+            SELECT exercise_id FROM assignments
+            WHERE (target_type = 'student' AND target = ?)
+               OR (target_type = 'group' AND target IN ({placeholders}))
+            """.format(placeholders=", ".join("?" * len(group_ids))),
+            (username, *group_ids),
+        ).fetchall()
+    finally:
+        conn.close()
+    return {r["exercise_id"] for r in rows}
+
+
+def list_visible_exercises(
+    username: str,
+    *,
+    assigned_view: bool,
+) -> list[dict[str, Any]]:
+    """Exercises a student may see.
+
+    ``assigned_view`` selects the "assigned tasks" list (private exercises
+    assigned to ``username`` or its groups); the other view is the "public
+    tasks" list (public visibility only). The two are disjoint: a public
+    exercise never appears in the assigned list. Teachers can access any
+    exercise, so either view returns everything for them.
+    """
+    conn = _connect()
+    try:
+        rows = conn.execute(
+            "SELECT id, task, generator, name, description, visibility, created_at "
+            "FROM exercises ORDER BY created_at"
+        ).fetchall()
+    finally:
+        conn.close()
+    if is_teacher(username):
+        return [dict(r) for r in rows]
+    if assigned_view:
+        assigned = assigned_exercise_ids(username)
+        return [dict(r) for r in rows if r["id"] in assigned]
+    return [dict(r) for r in rows if r["visibility"] == "public"]
+
+
+def can_access_exercise(exercise_id: str, username: str) -> bool:
+    """Whether ``username`` may read/launch a specific exercise."""
+    if is_teacher(username):
+        return True
+    conn = _connect()
+    try:
+        row = conn.execute(
+            "SELECT visibility FROM exercises WHERE id = ?", (exercise_id,)
+        ).fetchone()
+    finally:
+        conn.close()
+    if row is None:
+        return False
+    if row["visibility"] == "public":
+        return True
+    return exercise_id in assigned_exercise_ids(username)
