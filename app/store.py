@@ -206,6 +206,16 @@ def init_db() -> None:
             conn.execute("ALTER TABLE exercises ADD COLUMN visibility TEXT DEFAULT 'private'")
         if "solution" not in cols:
             conn.execute("ALTER TABLE exercises ADD COLUMN solution TEXT")
+        # Backfill git accounts for users created before the ``git_accounts``
+        # table existed (and therefore never provisioned). ``create_user`` only
+        # inserts the account for brand-new users, so pre-existing ones would
+        # otherwise hit "No git account provisioned" on the teacher credentials
+        # endpoint.
+        conn.execute(
+            "INSERT OR IGNORE INTO git_accounts (username, git_username, git_password) "
+            "SELECT username, 'git-' || username, ? FROM users",
+            (secrets.token_hex(16),),
+        )
         conn.commit()
     finally:
         conn.close()

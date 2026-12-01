@@ -49,6 +49,8 @@ export interface LibraryItem {
   visibility?: string;
   /** The username of the teacher who created the exercise (teachers only). */
   created_by?: string;
+  /** Local-only draft (folder on disk, not yet uploaded to the server). */
+  draft?: boolean;
 }
 
 /** A student group with its current members (teacher management). */

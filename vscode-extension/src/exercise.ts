@@ -277,10 +277,17 @@ export async function applyExerciseUpdate(
  * yourself" path — the server-side hidden tests still decide the final verdict.
  */
 export function runHarnessLocally(dir: vscode.Uri): void {
-  const terminal = vscode.window.createTerminal({
-    name: "Debugging Gym",
-    cwd: dir.fsPath,
-  });
+  const terminal = gymTerminal();
   terminal.show(true);
-  terminal.sendText("python -m pytest harness.py -q");
+  terminal.sendText(`cd "${dir.fsPath}" && python -m pytest harness.py -q`);
+}
+
+/**
+ * A shared "Debugging Gym" terminal, reusing an existing one if it is already
+ * open rather than spawning a new tab each time.
+ */
+export function gymTerminal(cwd?: vscode.Uri): vscode.Terminal {
+  const existing = vscode.window.terminals.find((t) => t.name.startsWith("Debugging Gym"));
+  if (existing) return existing;
+  return vscode.window.createTerminal({ name: "Debugging Gym", cwd: cwd && cwd.fsPath });
 }
