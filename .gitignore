@@ -227,3 +227,6 @@ app/gym.db
 # Editor / OS
 .DS_Store
 .history/
+
+# Hosted git repositories (generated at runtime)
+app/repos/

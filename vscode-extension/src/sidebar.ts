@@ -9,6 +9,7 @@ import {
   ExerciseMeta,
   generateExercise,
   getExercise,
+  gitCredentials,
   GroupInfo,
   LibraryItem,
   listAssignments,
@@ -18,10 +19,16 @@ import {
   login,
   logout,
   register,
+  trackFiles,
+  trackPush,
+  trackRebase,
+  trackStart,
+  trackStatus,
   uploadExercise,
   verifyExercise,
 } from "./api";
 import {
+  applyExerciseUpdate,
   createExerciseFolder,
   loadExerciseFolder,
   openExerciseFolder,
@@ -56,6 +63,9 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
   private role?: string;
   private groups: GroupInfo[] = [];
   private students: string[] = [];
+  private trackTimer?: NodeJS.Timeout;
+  private trackingId?: string;
+  private updateShown = false;
 
   resolveWebviewView(view: vscode.WebviewView): void {
     this.view = view;
@@ -114,6 +124,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     <button id="generate">Generate draft</button>
     <label style="margin-top:0.5rem"><input type="checkbox" id="makePublic"> Make this exercise public</label>
     <button id="upload" class="secondary">Upload to server</button>
+    <button id="gitClone" class="secondary">Copy git clone URL</button>
     <details id="manageSection" class="section">
       <summary>Manage groups &amp; assignments</summary>
       <h3>Groups</h3>
@@ -180,6 +191,8 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     document.getElementById('upload').onclick = () =>
       vscode.postMessage({ command: 'upload',
         public: document.getElementById('makePublic').checked });
+    document.getElementById('gitClone').onclick = () =>
+      vscode.postMessage({ command: 'copyGitClone' });
     document.getElementById('verify').onclick = () =>
       vscode.postMessage({ command: 'verify' });
     document.getElementById('runLocal').onclick = () =>
@@ -348,6 +361,9 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
           msg.target || "",
         );
         break;
+      case "copyGitClone":
+        await this.copyGitClone();
+        break;
       case "open":
         if (msg.id) {
           await this.open(msg.id);
@@ -387,6 +403,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     this.role = undefined;
     this.groups = [];
     this.students = [];
+    this.stopTracking();
     this.post({ command: "role", role: undefined });
     this.post({ command: "status", text: "Logged out." });
   }
@@ -595,6 +612,116 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       await openExerciseFolder(this.currentFolder);
       this.post({ command: "task", task: ex.task });
       this.post({ command: "status", text: `Opened "${ex.name}".` });
+      // Track progress only on assigned (private) exercises, never on public ones.
+      if (ex.tracking && this.currentFolder) {
+        this.startTracking(ex.id);
+      } else {
+        this.stopTracking();
+      }
+    } catch (e) {
+      this.post({ command: "status", text: `Error: ${String(e)}` });
+    }
+  }
+
+  // ---- Progress tracking (server-side git on the learner's behalf) ----------
+
+  private startTracking(exerciseId: string): void {
+    this.stopTracking();
+    this.trackingId = exerciseId;
+    this.updateShown = false;
+    void trackStart(exerciseId).catch(() => {});
+    void this.trackTick();
+    this.trackTimer = setInterval(() => void this.trackTick(), 60_000);
+  }
+
+  private stopTracking(): void {
+    if (this.trackTimer) {
+      clearInterval(this.trackTimer);
+      this.trackTimer = undefined;
+    }
+    this.trackingId = undefined;
+  }
+
+  private async trackTick(): Promise<void> {
+    const id = this.trackingId;
+    if (!id || !this.currentFolder) return;
+    try {
+      const source = await this.readActiveSource().catch(() => "");
+      if (source) {
+        const folder = await loadExerciseFolder(this.currentFolder);
+        await trackPush(id, source, folder.files);
+      }
+      const status = await trackStatus(id);
+      if (status.updated && !this.updateShown) {
+        this.updateShown = true;
+        await this.offerUpdate(id);
+      }
+    } catch {
+      // Progress tracking is best-effort; never block the learner.
+    }
+  }
+
+  private async offerUpdate(exerciseId: string): Promise<void> {
+    if (!this.currentFolder) return;
+    const choice = await vscode.window.showInformationMessage(
+      "This exercise was updated by your teacher. How do you want to update your work?",
+      "Automatic",
+      "Manual",
+    );
+    if (choice === "Automatic") {
+      const rebase = await trackRebase(exerciseId);
+      if (rebase.ok) {
+        // Rebase succeeded: their edits are preserved, so no .old copies needed.
+        await applyExerciseUpdate(this.currentFolder, rebase.files, false);
+        await this.reloadFolderFiles();
+        vscode.window.showInformationMessage(
+          "Exercise updated; your changes were carried over automatically.",
+        );
+      } else {
+        // The automatic rebase conflicted; fall back to a manual update.
+        await this.manualUpdate(exerciseId);
+      }
+    } else if (choice === "Manual") {
+      await this.manualUpdate(exerciseId);
+    }
+  }
+
+  private async manualUpdate(exerciseId: string): Promise<void> {
+    if (!this.currentFolder) return;
+    const { files } = await trackFiles(exerciseId);
+    await applyExerciseUpdate(this.currentFolder, files, true);
+    await this.reloadFolderFiles();
+    vscode.window.showInformationMessage(
+      "Exercise updated. Your old files were saved with a .old suffix.",
+    );
+  }
+
+  private async reloadFolderFiles(): Promise<void> {
+    if (!this.currentFolder) return;
+    for (const doc of vscode.workspace.textDocuments) {
+      if (doc.fileName.startsWith(this.currentFolder.fsPath)) {
+        try {
+          await vscode.commands.executeCommand("workbench.action.files.revert", doc.uri);
+        } catch {
+          // The command may be unavailable in tests; ignore.
+        }
+      }
+    }
+  }
+
+  /** Copy the teacher's clone command for the currently open exercise. */
+  private async copyGitClone(): Promise<void> {
+    if (this.role !== "teacher" || !this.current?.git_clone_url) {
+      this.post({ command: "status", text: "Open your own exercise to copy its git clone URL." });
+      return;
+    }
+    try {
+      const creds = await gitCredentials();
+      const url = new URL(this.current.git_clone_url);
+      url.username = creds.username;
+      url.password = creds.password;
+      await vscode.env.clipboard.writeText(`git clone ${url.toString()}`);
+      this.post({ command: "status", text: `Copied git clone URL for ${this.current.name}.` });
     } catch (e) {
       this.post({ command: "status", text: `Error: ${String(e)}` });
     }

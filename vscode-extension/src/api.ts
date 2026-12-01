@@ -20,6 +20,10 @@ export interface ExerciseMeta {
   completed?: boolean;
   /** The correct program; only ever returned to a teacher, never a learner. */
   solution?: string;
+  /** Whether progress on this exercise is tracked for the learner. */
+  tracking?: boolean;
+  /** The git clone URL for the teacher who owns the exercise. */
+  git_clone_url?: string;
 }
 
 /**
@@ -254,4 +258,64 @@ export async function listAssignments(exerciseId: string): Promise<AssignmentInf
   return api<AssignmentInfo[]>(`/api/exercises/${exerciseId}/assignments`, {
     headers: headers(),
   });
+}
+
+// ---- Learner progress tracking (server-side git, never learner credentials) --
+
+/** Start tracking a learner's work on an assigned exercise (creates their branch). */
+export async function trackStart(
+  exerciseId: string,
+): Promise<{ ok: boolean; branch: string }> {
+  return api(`/api/exercises/${exerciseId}/track/start`, {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({}),
+  });
+}
+
+/** Commit the learner's current source to their branch if it changed. */
+export async function trackPush(
+  exerciseId: string,
+  source: string,
+  files?: Record<string, string>,
+): Promise<{ ok: boolean; committed: boolean }> {
+  return api(`/api/exercises/${exerciseId}/track/push`, {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ source, files: files || {} }),
+  });
+}
+
+/** Whether the exercise's main branch has advanced past the learner's branch. */
+export async function trackStatus(exerciseId: string): Promise<{ updated: boolean }> {
+  return api(`/api/exercises/${exerciseId}/track/status`, { headers: headers() });
+}
+
+/** Rebase the learner's branch onto main; returns the merged files on success. */
+export async function trackRebase(
+  exerciseId: string,
+): Promise<{ ok: boolean; conflicted: boolean; files: Record<string, string> }> {
+  return api(`/api/exercises/${exerciseId}/track/rebase`, {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({}),
+  });
+}
+
+/** The current main-branch files (for a manual update). */
+export async function trackFiles(
+  exerciseId: string,
+): Promise<{ files: Record<string, string> }> {
+  return api(`/api/exercises/${exerciseId}/track/files`, { headers: headers() });
+}
+
+/** The teacher's git credentials and the git server base URL. */
+export interface GitCredentials {
+  username: string;
+  password: string;
+  base_url: string;
+}
+
+export async function gitCredentials(): Promise<GitCredentials> {
+  return api<GitCredentials>("/api/git/credentials", { headers: headers() });
 }

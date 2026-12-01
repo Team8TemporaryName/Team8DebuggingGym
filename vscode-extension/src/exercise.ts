@@ -223,6 +223,40 @@ export async function openExerciseFolder(dir: vscode.Uri): Promise<void> {
   await vscode.window.showTextDocument(doc, { preview: false });
 }
 
+/** ``exercise.py`` -> ``exercise.old.py`` (insert ``.old`` before the extension). */
+export function insertOldSuffix(filename: string): string {
+  const dot = filename.lastIndexOf(".");
+  if (dot <= 0) return `${filename}.old`;
+  return `${filename.slice(0, dot)}.old${filename.slice(dot)}`;
+}
+
+/**
+ * Apply an exercise update to a folder. When ``saveOld`` is set, each existing
+ * file is first saved under an ``.old`` name so the learner can manually carry
+ * their changes over; otherwise the files are replaced in place.
+ */
+export async function applyExerciseUpdate(
+  dir: vscode.Uri,
+  files: Record<string, string>,
+  saveOld: boolean,
+): Promise<void> {
+  for (const [name, content] of Object.entries(files)) {
+    const target = vscode.Uri.joinPath(dir, name);
+    if (saveOld) {
+      try {
+        await vscode.workspace.fs.rename(
+          target,
+          vscode.Uri.joinPath(dir, insertOldSuffix(name)),
+          { overwrite: true },
+        );
+      } catch {
+        // No existing file to preserve.
+      }
+    }
+    await vscode.workspace.fs.writeFile(target, Buffer.from(content, "utf-8"));
+  }
+}
+
 /**
  * Run the exercise's pytest harness locally in a real VS Code terminal.
  *

@@ -56,10 +56,43 @@ def create_user(username: str, password: str, role: str = "student") -> bool:
             "INSERT INTO users (username, password_hash, salt, role) VALUES (?, ?, ?, ?)",
             (username, _hash_password(password, salt), salt, role),
         )
+        # Every user (teacher and student) gets a git account on the hosted
+        # git server. Credentials are only ever handed to teachers; learners
+        # interact with the repository through the app's tracking endpoints.
+        conn.execute(
+            "INSERT OR IGNORE INTO git_accounts (username, git_username, git_password) VALUES (?, ?, ?)",
+            (username, f"git-{username}", secrets.token_hex(16)),
+        )
         conn.commit()
         return True
     finally:
         conn.close()
+
+
+def get_git_credentials(username: str) -> dict[str, str] | None:
+    """The git account for a user, or None if it has not been provisioned."""
+    conn = _connect()
+    try:
+        row = conn.execute(
+            "SELECT git_username, git_password FROM git_accounts WHERE username = ?", (username,)
+        ).fetchone()
+    finally:
+        conn.close()
+    if row is None:
+        return None
+    return {"username": row["git_username"], "password": row["git_password"]}
+
+
+def user_for_git_username(git_username: str) -> str | None:
+    """The app username owning a git account, or None if it does not exist."""
+    conn = _connect()
+    try:
+        row = conn.execute(
+            "SELECT username FROM git_accounts WHERE git_username = ?", (git_username,)
+        ).fetchone()
+    finally:
+        conn.close()
+    return row["username"] if row else None
 
 
 def get_user(username: str) -> dict[str, Any] | None:
@@ -133,6 +166,12 @@ def init_db() -> None:
                 password_hash TEXT NOT NULL,
                 salt TEXT NOT NULL,
                 role TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS git_accounts (
+                username TEXT PRIMARY KEY,
+                git_username TEXT NOT NULL UNIQUE,
+                git_password TEXT NOT NULL
             );
 
             CREATE TABLE IF NOT EXISTS groups (
@@ -589,4 +628,18 @@ def can_access_exercise(exercise_id: str, username: str) -> bool:
         return False
     if row["visibility"] == "public":
         return True
+    return exercise_id in assigned_exercise_ids(username)
+
+
+def assigned_to_user(username: str, exercise_id: str) -> bool:
+    """Whether an exercise is specifically assigned to a learner (not public)."""
+    conn = _connect()
+    try:
+        row = conn.execute(
+            "SELECT visibility FROM exercises WHERE id = ?", (exercise_id,)
+        ).fetchone()
+    finally:
+        conn.close()
+    if row is None or row["visibility"] != "private":
+        return False
     return exercise_id in assigned_exercise_ids(username)

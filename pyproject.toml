@@ -4,3 +4,5 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+# Hosted git repositories (bare repos + worktrees) are generated data, not source.
+extend-exclude = ["app/repos"]

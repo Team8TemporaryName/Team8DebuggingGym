@@ -11,9 +11,12 @@ server that the learner's own VS Code attaches to.
 
 from __future__ import annotations
 
+import base64
 import os
 import secrets as _secrets
+import subprocess
 import time as _time
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -25,7 +28,7 @@ from fastapi.responses import (
 )
 from fastapi.staticfiles import StaticFiles
 
-from . import generator, store, telemetry
+from . import generator, gitstore, store, telemetry
 from .harness_runner import verify_fix
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -102,6 +105,137 @@ def _index_html() -> str:
     return (STATIC_DIR / "index.html").read_text(encoding="utf-8")
 
 
+def _public_base_url() -> str:
+    """The externally reachable base URL, used to build git clone URLs."""
+    return os.environ.get("PUBLIC_BASE_URL", "http://localhost:8000").rstrip("/")
+
+
+def _repo_files(exercise: dict) -> dict[str, str]:
+    """The student-facing files stored in an exercise's git repository.
+
+    Learners only ever see the first few harness cases and never the solution,
+    so neither the full hidden harness nor the solution goes into the repo.
+    """
+    files = {
+        "exercise.py": exercise["source"],
+        "harness.py": generator.student_harness(exercise["harness"]),
+        "task.md": exercise["task"],
+    }
+    for name, content in (exercise.get("files") or {}).items():
+        files[name] = content
+    return files
+
+
+def _git_user_from_basic(request: Request) -> str | None:
+    """The app username authenticated via HTTP Basic git credentials, or None."""
+    auth = request.headers.get("authorization", "")
+    if not auth.startswith("Basic "):
+        return None
+    try:
+        decoded = base64.b64decode(auth[6:]).decode("utf-8")
+    except Exception:  # noqa: BLE001
+        return None
+    git_username, _, password = decoded.partition(":")
+    username = store.user_for_git_username(git_username)
+    if username is None:
+        return None
+    creds = store.get_git_credentials(username)
+    if creds is None or not _secrets.compare_digest(creds["password"], password):
+        return None
+    return username
+
+
+def _require_repo_owner(username: str, repo: str) -> dict:
+    """The exercise backing a repo, verifying the user owns it (teacher)."""
+    if store.get_user(username) is None or store.is_teacher(username) is False:
+        raise HTTPException(status_code=403, detail="Teacher access required.")
+    exercise = store.get_exercise(repo)
+    if exercise is None or exercise.get("created_by") != username:
+        raise HTTPException(status_code=404, detail="Repository not found.")
+    return exercise
+
+
+async def _git_http_backend(request: Request, path: str) -> _Response:
+    """Serve the git smart HTTP protocol via ``git http-backend``.
+
+    Authentication happens here (HTTP Basic against the user's git account,
+    restricted to the teacher who owns the repository), so learners can never
+    reach the repository directly.
+    """
+    # path looks like "<repo>.git/info/refs" or "<repo>.git/<service>".
+    marker = ".git/"
+    if marker not in path:
+        return JSONResponse({"detail": "Bad git request."}, status_code=400)
+    repo, subpath = path.split(marker, 1)
+    username = _git_user_from_basic(request)
+    if username is None:
+        return JSONResponse({"detail": "Authentication required."}, status_code=401)
+    _require_repo_owner(username, repo)
+    if not gitstore.repo_exists(repo):
+        return JSONResponse({"detail": "Repository not found."}, status_code=404)
+
+    body = await request.body()
+    env = {
+        "GIT_PROJECT_ROOT": str(gitstore.REPOS_DIR),
+        "GIT_HTTP_EXPORT_ALL": "1",
+        "PATH_INFO": f"/{repo}.git/{subpath}",
+        "REQUEST_METHOD": request.method,
+        "QUERY_STRING": request.url.query,
+        "CONTENT_TYPE": request.headers.get("content-type", ""),
+        "CONTENT_LENGTH": str(len(body)),
+        "REMOTE_USER": username,
+        "REMOTE_ADDR": request.client.host if request.client else "",
+        "PATH_TRANSLATED": str(gitstore.REPOS_DIR / f"{repo}.git" / subpath),
+    }
+    if request.headers.get("git-protocol"):
+        env["GIT_PROTOCOL"] = request.headers["git-protocol"]
+    proc = subprocess.run(
+        ["git", "http-backend"],
+        input=body,
+        capture_output=True,
+        env={**os.environ, **env},
+        timeout=60,
+    )
+    # The CGI output is headers terminated by a blank line, then the payload.
+    header_text, _, payload = proc.stdout.partition(b"\r\n\r\n")
+    if not payload:
+        header_text, _, payload = proc.stdout.partition(b"\n\n")
+    headers = header_text.decode("latin-1", errors="replace")
+    status = 200
+    content_type = "application/octet-stream"
+    for line in headers.splitlines():
+        key, _, value = line.partition(":")
+        key = key.strip().lower()
+        value = value.strip()
+        if key == "status" and value:
+            status = int(value.split()[0])
+        elif key == "content-type" and value:
+            content_type = value
+    return _Response(content=payload, status_code=status, media_type=content_type)
+
+
+@app.api_route("/git/{path:path}", methods=["GET", "POST"])
+async def git_http(request: Request, path: str) -> _Response:
+    """The git smart HTTP endpoint (teacher clone/push)."""
+    return await _git_http_backend(request, path)
+
+
+@app.get("/api/git/credentials")
+async def git_credentials(request: Request) -> JSONResponse:
+    """The teacher's git credentials and clone base URL."""
+    username = _teacher_only(request)
+    creds = store.get_git_credentials(username)
+    if creds is None:
+        raise HTTPException(status_code=404, detail="No git account provisioned.")
+    return JSONResponse(
+        {
+            "username": creds["username"],
+            "password": creds["password"],
+            "base_url": f"{_public_base_url()}/git",
+        }
+    )
+
+
 @app.get("/", response_class=HTMLResponse)
 async def index() -> str:
     return _index_html()
@@ -157,6 +291,8 @@ async def create_exercise(request: Request) -> JSONResponse:
         "exercise_generated",
         {"exercise_id": stored["id"], "generator": stored["generator"]},
     )
+    # Every stored exercise gets a teacher-owned git repository on main.
+    gitstore.init_repo(stored["id"], _repo_files(stored))
     return JSONResponse({"id": stored["id"], "name": stored["name"], "description": stored["description"]})
 
 
@@ -210,6 +346,11 @@ async def update_exercise(request: Request, exercise_id: str) -> JSONResponse:
         visibility=visibility,
         solution=solution,
     )
+    # Push the teacher's update to the main branch of the exercise repo, so
+    # learners' branches (which are based on main) can detect and rebase.
+    if gitstore.repo_exists(exercise_id):
+        now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+        gitstore.update_main(exercise_id, _repo_files(updated), f"Update {now} {username}")
     return JSONResponse(
         {"id": updated["id"], "name": updated["name"], "description": updated["description"]}
     )
@@ -653,8 +794,96 @@ async def get_exercise(request: Request, exercise_id: str) -> JSONResponse:
             "visibility": exercise.get("visibility", "private"),
             "created_by": exercise.get("created_by"),
             "solution": exercise.get("solution") if teacher else None,
+            # Learners track progress only on assigned (private) exercises,
+            # never on public ones.
+            "tracking": (not teacher) and store.assigned_to_user(username, exercise_id),
+            "git_clone_url": (
+                f"{_public_base_url()}/git/{exercise_id}.git" if teacher else None
+            ),
         }
     )
+
+
+# ---- Learner progress tracking (server-side git on the learner's behalf) ----
+
+
+def _tracking_learner(request: Request, exercise_id: str) -> str:
+    """The learner allowed to track an exercise, or a 403 if it is not assigned."""
+    learner = _login_required(request)
+    if not store.assigned_to_user(learner, exercise_id):
+        raise HTTPException(
+            status_code=403, detail="Progress is only tracked on assigned exercises."
+        )
+    return learner
+
+
+@app.post("/api/exercises/{exercise_id}/track/start")
+async def track_start(request: Request, exercise_id: str) -> JSONResponse:
+    """Begin tracking a learner's work on an assigned exercise.
+
+    Creates the learner's branch (from the exercise's ``main``) so their
+    progress has a home. Idempotent; the learner never touches git directly.
+    """
+    learner = _tracking_learner(request, exercise_id)
+    branch = gitstore.branch_for(learner)
+    gitstore.ensure_branch(exercise_id, branch)
+    return JSONResponse({"ok": True, "branch": branch})
+
+
+@app.post("/api/exercises/{exercise_id}/track/push")
+async def track_push(request: Request, exercise_id: str) -> JSONResponse:
+    """Commit the learner's current source to their branch if it changed.
+
+    The learner's client calls this periodically while the exercise is open.
+    The commit message is a timestamp and the learner's username, so the
+    teacher can reconstruct exactly when and what was worked on.
+    """
+    learner = _tracking_learner(request, exercise_id)
+    body = await request.json()
+    source = body.get("source")
+    if source is None:
+        raise HTTPException(status_code=400, detail="missing source")
+    snapshot = {"exercise.py": source}
+    for name, content in (body.get("files") or {}).items():
+        snapshot[name] = content
+    branch = gitstore.branch_for(learner)
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    committed = gitstore.commit_snapshot(exercise_id, branch, snapshot, f"{now} {learner}")
+    return JSONResponse({"ok": True, "committed": committed})
+
+
+@app.get("/api/exercises/{exercise_id}/track/status")
+async def track_status(request: Request, exercise_id: str) -> JSONResponse:
+    """Whether the learner's branch is behind the exercise's main branch.
+
+    When the teacher updates the exercise (main advances), the learner's branch
+    no longer merges into main, signalling the client to offer an update.
+    """
+    learner = _tracking_learner(request, exercise_id)
+    branch = gitstore.branch_for(learner)
+    return JSONResponse({"updated": gitstore.branch_updated(exercise_id, branch)})
+
+
+@app.post("/api/exercises/{exercise_id}/track/rebase")
+async def track_rebase(request: Request, exercise_id: str) -> JSONResponse:
+    """Rebase the learner's branch onto the updated main branch.
+
+    On success returns the merged files so the client can bring the learner's
+    local copy up to date while keeping their edits. On conflict the branch is
+    left untouched and the client falls back to a manual update.
+    """
+    learner = _tracking_learner(request, exercise_id)
+    branch = gitstore.branch_for(learner)
+    ok, conflicted = gitstore.rebase_branch(exercise_id, branch)
+    files = gitstore.read_branch_files(exercise_id, branch) if ok else {}
+    return JSONResponse({"ok": ok, "conflicted": conflicted, "files": files})
+
+
+@app.get("/api/exercises/{exercise_id}/track/files")
+async def track_files(request: Request, exercise_id: str) -> JSONResponse:
+    """The current main-branch files (used for a manual update)."""
+    _tracking_learner(request, exercise_id)
+    return JSONResponse({"files": gitstore.read_main_files(exercise_id)})
 
 
 @app.get("/api/extension/download")

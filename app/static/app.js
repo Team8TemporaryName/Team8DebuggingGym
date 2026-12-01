@@ -12,6 +12,9 @@ const state = {
   students: [],
   exercises: [],
   asnAssignments: [],
+  trackTimer: null,
+  trackingId: null,
+  updateShown: false,
 };
 
 // ---- A small, dependency-free Python syntax highlighter ---------------------
@@ -186,6 +189,54 @@ function refreshTeacherActions() {
   document.getElementById("t-update").classList.toggle("hidden", state.editingId === null);
 }
 
+// ---- Progress tracking (server-side git on the learner's behalf) ------------
+
+function startTracking(id) {
+  stopTracking();
+  state.trackingId = id;
+  state.updateShown = false;
+  fetch(`/api/exercises/${id}/track/start`, {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({}),
+  }).catch(() => {});
+  trackTick();
+  state.trackTimer = setInterval(trackTick, 60000);
+}
+
+function stopTracking() {
+  if (state.trackTimer) {
+    clearInterval(state.trackTimer);
+    state.trackTimer = null;
+  }
+  state.trackingId = null;
+}
+
+async function trackTick() {
+  const id = state.trackingId;
+  if (!id || !state.exercise) return;
+  const editor = document.getElementById("editor");
+  try {
+    // Commit the learner's current source so the teacher can see their progress.
+    await fetch(`/api/exercises/${id}/track/push`, {
+      method: "POST",
+      headers: headers(),
+      body: JSON.stringify({ source: editor.value }),
+    });
+    const status = await (await fetch(`/api/exercises/${id}/track/status`, { headers: headers() })).json();
+    if (status.updated && !state.updateShown) {
+      state.updateShown = true;
+      alert(
+        "This exercise was updated by your teacher. Refresh to load the new version; " +
+          "your in-progress work is saved in your progress history. Use the VS Code " +
+          "extension to rebase your work automatically."
+      );
+    }
+  } catch (e) {
+    // Progress tracking is best-effort; never block the learner.
+  }
+}
+
 async function openExercise(id) {
   const res = await fetch(`/api/exercises/${id}`, { headers: headers() });
   const ex = await res.json();
@@ -201,6 +252,12 @@ async function openExercise(id) {
   }
   state.exercise = ex;
   state.draft = false;
+  // Track progress only on assigned (private) exercises, never on public ones.
+  if (ex.tracking) {
+    startTracking(ex.id);
+  } else {
+    stopTracking();
+  }
   document.getElementById("task").textContent = ex.task;
   document.getElementById("result").textContent = "";
   document.getElementById("result").className = "result";
@@ -304,6 +361,7 @@ async function logout() {
   state.session = null;
   state.user = null;
   state.editingId = null;
+  stopTracking();
   setRole(null);
   loadLibrary();
 }
