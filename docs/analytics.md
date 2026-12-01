@@ -183,82 +183,91 @@ Analytics events must not contain:
 
 Only event metadata required for product analysis should be collected.
 
-## Reliability
+The numbers this product is judged by, the events that produce them, and the pipeline that stores them.
 
-Analytics is best-effort.
+## The Value And The Metrics
 
-- Missing credentials disable event delivery.
-- Network and HTTP delivery failures must not interrupt application functionality.
-- Invalid event names, required properties, or sources must be rejected by schema validation.
-- Analytics failures must not prevent exercise generation, launching, or verification.
+The focus metric is [user satisfaction](#user-satisfaction), measured by surveys, per the customer's decision at the Week 6 review ([`DEC-028`](decisions.md#dec-028)).
+The exact measure and target are set once the Week 8 usability test supplies real user metrics, because the team does not yet have the measurement instruments in place.
+The completed-exercises metric below is retained as the proxy the product is judged by while satisfaction data does not yet exist.
 
-## Dashboard Metrics
+### The Metric Tree
 
-### Staging Dashboard
+The label is the metric's level: `Focus` is the focus metric, `L1` an input metric one level under it, and `L2` an input under an L1 input.
+`(counter-metric)` marks the counter-metric, which guards the focus metric rather than feeding it.
+Each metric's name links to its section.
 
-The staging dashboard should support validation of event instrumentation and deployment smoke tests.
+- **Focus:** [User satisfaction](#user-satisfaction) (measured by surveys; exact measure pending)
+  - **L1:** [Completed exercises per active learner per week](#completed-exercises-per-active-learner-per-week)
+  - **L1 (counter-metric):** [Exercise starts per active learner per week](#exercise-starts-per-active-learner-per-week)
+    - **L2:** [Active learners per week](#active-learners-per-week)
 
-Suggested metrics:
+### Why This Focus Metric
 
-- Events received by event name.
-- Exercise generation count.
-- Verification attempts and pass rate.
-- Events grouped by source.
-- Weekly active learners completing an exercise.
+The focus metric is user satisfaction, measured by surveys. It follows the customer's steer at the Week 6 review ([`DEC-028`](decisions.md#dec-028)): a completions-per-week metric depends on sustained real-learner traffic that the team cannot produce or guarantee after the course, whereas satisfaction is the value the value propositions promise and is measurable once the usability test supplies instruments.
 
-A staging smoke event must be visible in the staging event list to confirm that event delivery works.
+Why the previous focus metric was rejected: "completed exercises per active learner per week" depends on real learner traffic and weekly submissions that may fall to zero once the course ends, so it cannot be sustained as a North Star metric by this team. It is retained as an L1 input and as the product's operating proxy, but it is no longer the focus.
 
-Smoke-test events must be excluded from all learner engagement, completion, and product metric queries.
+### User satisfaction
 
-### Production Dashboard
+- **Definition:** Users' (learners' and teachers') reported satisfaction with the system, collected by survey. Unit: a rating (e.g. a 1–5 scale) or the share of respondents who rate the product positively.
+- **Source:** A survey instrument the team runs during and after the Week 8 usability test; the exact question and scale are set once the test defines the measurement.
+- **Query:** none — survey results are collected and reported, not computed from the event pipeline.
+- **Status:** pending. The measure and the target (the customer suggested e.g. "four out of five users are satisfied") are finalised at the usability test, per [`DEC-028`](decisions.md#dec-028).
 
-The production dashboard should provide an overview of actual learner activity.
+### Completed exercises per active learner per week
 
-Suggested metrics:
+- **Definition:** The number of exercises whose harness a learner made pass in a week, divided by the number of learners who were active that week (opened the app or an exercise). Unit: exercises per learner per week.
+- **Source:** The [`exercise_completed`](#the-events) event, summed per learner, and the [`exercise_started`](#the-events) and [`app_opened`](#the-events) events that define an active learner. The [`exercise_completed`](#the-events) event's `source` field filters it.
+- **Query:** `sum(exercise_completed where source != 'smoke') by (learner_id) / count(learners active that week)` over a seven-day window, excluding `source = smoke`.
 
-- Weekly active learners completing an exercise.
-- Unique learners.
-- First visits.
-- Exercises generated.
-- Exercises started.
-- Verification attempts.
-- Successful exercise completions.
-- Verification pass rate.
-- Exercise usage by kind.
-- Exercise generator distribution.
+### Exercise starts per active learner per week
 
-Production learner metrics must exclude `smoke` and `usability-test` events.
+- **Definition:** The number of times a learner opened an exercise in a week, divided by the number of active learners. Unit: starts per learner per week. This is the counter-metric: it guards the focus metric against being bought by inflated activity (many starts, few completions).
+- **Source:** The [`exercise_started`](#the-events) event, per learner, excluding `source = smoke`.
+- **Query:** `sum(exercise_started where source != 'smoke') by (learner_id) / count(active learners)` over a seven-day window. A rising starts-per-learner with a flat completions-per-learner signals learners starting but not finishing, which the team reads as a quality problem.
 
-## Environment Separation
+### Active learners per week
 
-Staging and production must have separate OpenPanel projects or equivalent isolated scopes.
+- **Definition:** The number of distinct learners who emitted at least one [`app_opened`](#the-events), [`exercise_started`](#the-events), or [`exercise_completed`](#the-events) event in a week. Unit: learners.
+- **Source:** The [`app_opened`](#the-events), [`exercise_started`](#the-events), and [`exercise_completed`](#the-events) events, deduplicated per learner, excluding `source = smoke`.
+- **Query:** `count(distinct learner_id where (app_opened or exercise_started or exercise_completed) and source != 'smoke')` over a seven-day window.
 
-Each deployment must use its own credentials.
+## The Events
 
-- Staging events must be sent only to the staging project.
-- Production events must be sent only to the production project.
-- Smoke-test events must be sent only to staging.
-- Production dashboard queries must exclude smoke and usability-test traffic.
-- Credentials must be stored in deployment environment configuration and must never be committed to the repository.
+The event table is the one registry of events. Every event name is `object_action` in snake case, and every event carries a `source` field whose value is `web`, `usability-test`, or `smoke`; `smoke` marks the team's own pipeline check and is excluded from every metric.
+No event carries personal data; a learner is identified by an opaque `learner_id` generated at random, not derived from personal data and not reversible to a person.
 
-## Evidence and Deployment
+| Event | Fires when | Fields | Collected at |
+| ----- | ---------- | ------ | ------------ |
+| `app_opened` | A learner opens the web app | `learner_id` (string, required), `first_visit` (boolean, optional), `source` (enum, required) | `webapp`, staging and production |
+| `exercise_started` | A learner opens an exercise to solve it | `learner_id` (string, required), `exercise_id` (string, required), `kind` (string, required), `source` (enum, required) | `webapp`, staging and production |
+| `exercise_completed` | A learner's fix passes the harness | `learner_id` (string, required), `exercise_id` (string, required), `kind` (string, required), `duration_ms` (integer, optional), `source` (enum, required) | `webapp`, staging and production |
+| `exercise_generated` | A teacher or the system generates an exercise | `exercise_id` (string, required), `kind` (string, required), `generator` (string, required), `source` (enum, required) | `webapp`, staging and production |
+| `verification_run` | A learner submits a fix for verification | `learner_id` (string, required), `exercise_id` (string, required), `outcome` (enum: pass/fail, required), `source` (enum, required) | `webapp`, staging and production |
 
-The application-side analytics instrumentation and documentation are prepared.
+The events cover the core task end to end: a learner opens the app (`app_opened`), opens an exercise to solve (`exercise_started`), submits a fix (`verification_run`), and completes it (`exercise_completed`), with generation recorded separately (`exercise_generated`).
 
-OpenPanel deployment, environment configuration, smoke-event verification, dashboard creation, and sanitized dashboard screenshots have not yet been completed.
+## The Pipeline
 
-These tasks are deferred to Sprint 7 because university virtual machine access is currently unavailable.
+The `webapp` container sends each event over an HTTP POST to the analytics backend, one per action, with the fields the table above records.
+The analytics backend is OpenPanel, self-hosted on the university VM, with one environment scope per environment: a `staging` project and a `production` project, each with its own client credential.
+The page records the retention as 30 days, which covers the longest metric window (one week) by a wide margin.
+Collection is enabled by the environment variable `ANALYTICS_ENABLED` (default `false`); when disabled, the `webapp` records no event and the metrics read nothing.
+The backend's deployment steps and configuration live in [`docs/deployment.md`](deployment.md#analytics-deployment), which this page links and does not repeat.
+A test event is sent only to the staging scope and tagged `source=smoke`; the production scope contains only real traffic.
+The backend's and dashboards' addresses and credentials are private-only and are never tracked.
 
-The following evidence must be added when access is restored:
+## The Dashboard
 
-- Staging and production project configuration.
-- Confirmation that each environment uses separate credentials.
-- Verification that a staging smoke event appears in the staging event list.
-- Confirmation that smoke events are excluded from all product metric queries.
-- Staging and production dashboard screenshots.
-- Links to the dashboards and corresponding metric definitions.
+Each environment has a dashboard: one in the `staging` scope and one in the `production` scope.
+Each dashboard carries a chart for the focus metric's L1 input, active learners per week, named after the metric, which runs the `**Query:**` recorded in that metric's section.
+A chart in the `staging` scope excludes `source=smoke` from the metric, and the staging dashboard carries an event list that shows the smoke event so the exclusion is visible; the production dashboard carries the same chart and query and receives no test traffic.
+The dashboards' addresses and credentials are private-only and are never tracked.
+Evidence is two sanitized screenshots, one per environment, in `reports/week-06/images/`, linked from the weekly report.
 
-Required screenshot locations:
+## Collected Data
 
-- `reports/week-06/images/analytics-staging.png`
-- `reports/week-06/images/analytics-production.png`
+The events collect an opaque `learner_id`, exercise and kind identifiers, a boolean `first_visit`, a `generator` name, and an `outcome` and `duration_ms`; the data lives in the OpenPanel instance on the university VM.
+The product never collects a personal name, an email address, a phone number, a postal address, free text typed by a learner, or payment data, per the telemetry rules, and the `learner_id` is an opaque random identifier, not derived from personal data.
+Collection is disabled by setting `ANALYTICS_ENABLED=false`.

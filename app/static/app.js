@@ -231,4 +231,3 @@ document.getElementById("teacher-login").addEventListener("click", teacherLogin)
 document.getElementById("t-generate").addEventListener("click", teacherGenerate);
 
 loadLibrary();
-loadKinds();

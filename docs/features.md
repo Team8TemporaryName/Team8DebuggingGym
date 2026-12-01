@@ -95,39 +95,39 @@ Learners can work on an [exercise](glossary.md#exercise) containing multiple rel
 - [DEC-018: Exercise Workspace and Versioning](decisions.md#dec-018)
 - [ADR-001: Architecture Decision Record](architecture/adr/ADR-001.md)
 
-## Store exercises and browse the server library
+## See how the product is used
 
-Teachers' generated exercises are stored on the server, and learners can browse and reopen the available exercises.
-
-**Stories:**
-
-- [US-13: Store exercises on the server](https://github.com/Team8TemporaryName/Team8DebuggingGym/issues/84)
-- [US-16: Browse and solve exercises](https://github.com/Team8TemporaryName/Team8DebuggingGym/issues/87)
-
-**Behavior:** [FR-011](functional-requirements/fr/FR-011.md)
-
-## Teacher and student access
-
-Teachers can enter the teacher interface with an access key and create named exercises. Student accounts are a later Should Have capability.
+A product analyst can read how the product is used from the recorded [events](glossary.md#event) and the [focus metric](glossary.md#focus-metric), so the team can act on real usage.
 
 **Stories:**
 
-- [US-14: Teacher/student interfaces](https://github.com/Team8TemporaryName/Team8DebuggingGym/issues/85)
-- [US-15: Teacher exercise generation](https://github.com/Team8TemporaryName/Team8DebuggingGym/issues/86)
-- [US-18: Student and teacher accounts](https://github.com/Team8TemporaryName/Team8DebuggingGym/issues/89)
+- [US-20: See how the product is used](https://github.com/Team8TemporaryName/Team8DebuggingGym/issues/79)
 
-**Behavior:** [FR-012](functional-requirements/fr/FR-012.md), [FR-013](functional-requirements/fr/FR-013.md), [FR-018](functional-requirements/fr/FR-018.md)
+**Behavior:**
 
-## Extension download and learner progress
+- [FR-016: Record Analytics Events For The Core Task](functional-requirements/fr/FR-016.md)
 
-Learners can download the VS Code extension from the web app and see which server exercises they have completed.
+**Decisions:**
+
+- [DEC-023: Student and Teacher Separation and Library](decisions.md#dec-023)
+- [ADR-005: Collect Analytics Events In The Web App Container](architecture/adr/ADR-005.md)
+
+## Diagnose a quality problem from the operating signals
+
+A system operator can diagnose a quality problem from the product's [signals](glossary.md#signal) and an [SLI](glossary.md#sli), so a failed request is traceable to its cause.
 
 **Stories:**
 
-- [US-17: Download the VS Code extension](https://github.com/Team8TemporaryName/Team8DebuggingGym/issues/88)
-- [US-19: Track completed exercises](https://github.com/Team8TemporaryName/Team8DebuggingGym/issues/90)
+- [US-21: Diagnose a quality problem from the operating signals](https://github.com/Team8TemporaryName/Team8DebuggingGym/issues/80)
 
-**Behavior:** [FR-014](functional-requirements/fr/FR-014.md), [FR-015](functional-requirements/fr/FR-015.md)
+**Behavior:**
+
+- [FR-017: Expose Quality Signals To The Observability Backend](functional-requirements/fr/FR-017.md)
+
+**Decisions:**
+
+- [DEC-023: Student and Teacher Separation and Library](decisions.md#dec-023)
+- [ADR-006: Expose Quality Signals From The Web App Container](architecture/adr/ADR-006.md)
 
 ## Product analytics
 

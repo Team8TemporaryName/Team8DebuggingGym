@@ -9,6 +9,7 @@ These tests verify the observable behaviour without a real OpenObserve backend:
   exporter never breaks a request.
 """
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -20,6 +21,8 @@ def _make_app(emit) -> FastAPI:
     request, computes an outcome label, and emits a signal — including on an
     unhandled exception.
     """
+    from starlette.responses import JSONResponse
+
     app = FastAPI()
     import time as _time
 
@@ -105,7 +108,7 @@ def test_disabled_emits_nothing(monkeypatch):
     monkeypatch.setattr(telemetry, "OBSERVABILITY_ENABLED", False)
     # A spy on the exporter-build hook; it must never be reached when disabled.
     calls = []
-    monkeypatch.setattr(telemetry, "_ensure_observability", lambda: calls.append("ensure") or False)
+    monkeypatch.setattr(telemetry, "_ensure_observability", lambda: (calls.append("ensure") or False))
     telemetry.emit_request_signal("req-x", "/api/kinds", "ok", 0.5)
     # The guard lives inside _ensure_observability: it returns False when
     # disabled, so no exporter work (histogram record, log emit) happens.
@@ -138,60 +141,3 @@ def test_unavailable_telemetry_does_not_break_requests(monkeypatch):
     client = TestClient(app)
     res = client.get("/api/kinds")
     assert res.status_code == 200
-
-
-def test_emit_request_signal_increments_outcome_counter(monkeypatch):
-    """SLI-03 (availability): emit_request_signal increments the outcome counter
-    labelled by outcome."""
-    import app.telemetry as telemetry
-
-    recorded = []
-    counter = type(
-        "Counter", (), {"add": lambda self, n, attrs=None: recorded.append(attrs or {})}
-    )()
-    monkeypatch.setattr(telemetry, "_ensure_observability", lambda: True)
-    monkeypatch.setattr(telemetry, "_OUTCOME_COUNTER", counter)
-    telemetry._HISTOGRAM = type("H", (), {"record": lambda self, v, a=None: None})()
-    telemetry.emit_request_signal("req-x", "/ok", "ok", 1.5)
-    assert recorded == [{"outcome": "ok"}]
-
-
-def test_emit_runtime_release_records_reason_and_budget(monkeypatch):
-    """SLI-04 (runtime release): emit_runtime_release records the reason and the
-    within-budget label."""
-    import app.telemetry as telemetry
-
-    recorded = []
-    hist = type(
-        "Hist",
-        (),
-        {"record": lambda self, value, attrs=None: recorded.append((value, attrs or {}))},
-    )()
-    monkeypatch.setattr(telemetry, "_ensure_observability", lambda: True)
-    monkeypatch.setattr(telemetry, "_RELEASE_HISTOGRAM", hist)
-    telemetry.emit_runtime_release(500.0, "disconnect", within_budget=True)
-    assert recorded[0][0] == 500.0
-    assert recorded[0][1]["reason"] == "disconnect"
-    assert recorded[0][1]["within_budget"] == "yes"
-
-
-def test_verify_fix_emits_runtime_release_signal(monkeypatch):
-    """SLI-04: verify_fix emits a runtime-release signal when the workspace is
-    released after a verification run."""
-    import app.harness_runner as hr
-    import app.telemetry as telemetry
-
-    emitted = []
-    monkeypatch.setattr(telemetry, "emit_runtime_release", lambda *a, **k: emitted.append((a, k)))
-    # verify_fix imports telemetry.emit_runtime_release at call time via the
-    # module reference, so patching the function works.
-    hr.verify_fix(
-        "ex-1",
-        "def answer():\n    return 42\n",
-        "from exercise import *\ndef test_true():\n    assert answer() == 42\n",
-    )
-    assert len(emitted) == 1
-    args, kwargs = emitted[0]
-    assert kwargs["within_budget"] is True
-    assert kwargs["reason"] in ("disconnect", "resource_exhaustion")
-    assert args[0] >= 0

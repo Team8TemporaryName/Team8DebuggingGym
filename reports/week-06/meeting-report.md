@@ -73,6 +73,10 @@
 
 ## Disagreements
 
+- **Sandboxing priority:** the team argued sandboxing is hard and lower priority because teachers are trusted and vet the code; the customer insisted it is needed for reproducibility and to prevent code writing outside the exercise directory, and asked the team to at least research the options rather than push it to the end. Resolved by [`DEC-033`](../../docs/decisions.md#dec-033).
+- **Focus metric:** the team proposed "completed exercises per active learner per week"; the customer argued it depends on real traffic and course usage that may not persist, and steered toward user satisfaction. Resolved by [`DEC-028`](../../docs/decisions.md#dec-028).
+- **Auto vs. manual updates:** the customer preferred a manual re-download with visible indicators over automatic propagation to avoid merge conflicts; the team proposed git-stash. Resolved by [`DEC-031`](../../docs/decisions.md#dec-031).
+
 | Your position | Customer's position | What you changed |
 | ------------- | ------------------- | ---------------- |
 | The team considered local sandboxing a lower priority because of implementation complexity and the expectation that teachers would review exercise code. | The customer wanted isolation for reproducibility and to prevent exercise code from modifying files outside its workspace, and asked the team to research or try containers sooner. | The team agreed to research and prototype container-based isolation with a refresh/restart action; a complete production solution was not promised. |

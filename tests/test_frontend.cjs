@@ -125,9 +125,6 @@ function makeFrontend(verificationResult) {
 
   const fetch = async (url, options = {}) => {
     requests.push({ url, options });
-    if (url === "/api/exercises" && !options.method) {
-      return jsonResponse([]);
-    }
     if (url === "/api/kinds") {
       return jsonResponse({ "off-by-one": { summary: "A sequence ends too early." } });
     }
@@ -140,8 +137,30 @@ function makeFrontend(verificationResult) {
         harness: "def run():\n    return True\n",
       });
     }
+    if (url === "/api/exercises" && !options.method) {
+      // loadLibrary(): the stored-exercise list.
+      return jsonResponse([
+        {
+          id: "ex-test",
+          kind: "off-by-one",
+          name: null,
+          description: null,
+          completed: false,
+        },
+      ]);
+    }
     if (url === "/api/exercises/ex-test/verify" && options.method === "POST") {
       return jsonResponse(verificationResult);
+    }
+    if (url === "/api/exercises/ex-test" && !options.method) {
+      // openExercise(): a stored exercise by id.
+      return jsonResponse({
+        id: "ex-test",
+        kind: "off-by-one",
+        task: "Fix the off-by-one defect.",
+        source: "def total(nums):\n    return 0\n",
+        harness: "def run():\n    return True\n",
+      });
     }
     throw new Error(`Unexpected fetch request: ${url}`);
   };

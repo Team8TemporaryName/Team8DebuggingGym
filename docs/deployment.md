@@ -134,37 +134,28 @@ For every release, record at least:
 | Rollback | Previous commit restored, reason, and verification result; or `None`. |
 | Public-address handling | Confirm real staging and production addresses are present only in the private Moodle submission, not the repository. |
 
-## Analytics Deployment
+## Telemetry pipelines
 
-The application uses OpenPanel for product analytics. Analytics configuration is managed through environment variables documented in [`../.env.example`](../.env.example).
+The product sends two telemetry streams, both self-hosted on the university VM. The plans behind them are [the analytics plan](analytics.md) and [the observability plan](observability.md); this section records only the deployment steps and configuration.
 
-Deployed via the following command sequence:
+### Analytics pipeline (OpenPanel)
 
-```powershell
-git clone https://github.com/openpanel-dev/openpanel.git
-cd openpanel/self-hosting
-./setup
-./start
-```
+- Deploy OpenPanel on the university VM and create two environment scopes (projects): `staging` and `production`, each with its own client credential.
+- On the VM, install the configuration outside the Git working tree: `ANALYTICS_URL` (the OpenPanel events endpoint), `ANALYTICS_TOKEN` (the scope's credential), and `ANALYTICS_ENABLED=true`. Set the `staging` build to the `staging` scope and the `production` build to the `production` scope.
+- The `webapp` container posts each analytics event (from [`app/telemetry.py`](../app/telemetry.py)) to the endpoint when `ANALYTICS_ENABLED` is true.
+- Send a staging test event tagged `source=smoke` to the `staging` scope only, and confirm the staging dashboard's event list shows it while the metric chart excludes it. The production scope receives no test traffic.
+- Keep the backend's and dashboards' addresses and credentials out of the repository.
 
-Required variables:
+### Observability pipeline (OpenObserve)
 
-- `OPENPANEL_API_URL`: OpenPanel tracking endpoint.
-- `OPENPANEL_CLIENT_ID`: Environment-specific OpenPanel client ID.
-- `OPENPANEL_CLIENT_SECRET`: Environment-specific OpenPanel client secret.
-- `COOKIE_SECURE`: Set to `true` when running behind HTTPS.
+- Deploy OpenObserve on the university VM and create two environment scopes (organizations): `staging` and `production`, each with its own dashboard.
+- Configure the log exporter's batch interval to five seconds and the metric exporter's interval to one minute, so a per-request log point appears within five seconds and the aggregate within one minute, meeting `SLI-01`'s window.
+- On the VM, install the configuration outside the Git working tree: `OPENOBSERVE_URL` (the query endpoint), `OPENOBSERVE_TOKEN` (the credential), and `OBSERVABILITY_ENABLED=true`.
+- The `webapp` container emits a structured log line per request and a request-duration histogram (from [`app/telemetry.py`](../app/telemetry.py)) when `OBSERVABILITY_ENABLED` is true.
+- Send staging test traffic to the `staging` scope and make one request fail as `QR-05`'s `QRT-01` does; confirm the staging chart carries a separate failure series with a numeric P95. Leave the production dashboard configured with the same query and unexercised.
+- Keep the backend's, query's, and dashboards' addresses and credentials out of the repository.
 
-## Observability Deployment
-
-The application uses OpenObserve for product observability. Observability configuration is managed through environment variables documented in [`../.env.example`](../.env.example).
-
-Deployed via the following command:
-
-```powershell
-docker run -v $PWD/data:/data -e ZO_DATA_DIR="/data" -p 5080:5080 -e ZO_ROOT_USER_EMAIL="root@example.com" -e ZO_ROOT_USER_PASSWORD="Complexpass#123" o2cr.ai/openobserve/openobserve-enterprise:latest
-```
-
-Required variables:
+### Environment variables
 
 - `OBSERVABILITY_ENABLED`: Whether to enable observability or disable it
 - `OPENOBSERVE_URL`: OpenObserve hostname

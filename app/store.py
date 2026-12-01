@@ -12,19 +12,20 @@ completion records that drive progress tracking (US-019).
 
 from __future__ import annotations
 
+import json
 import os
 import secrets
 import sqlite3
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-DB_PATH = os.environ.get("DEBUGGING_GYM_DB", str(Path(__file__).resolve().parent / "gym.db"))
+DB_PATH = os.environ.get("DB_PATH", str(Path(__file__).resolve().parent / "gym.db"))
 
 # The teacher access key. In production this comes from the environment; the
 # default is a placeholder that forces setting it. A non-empty value is always
 # accepted, so a fresh checkout can demo the teacher interface.
-TEACHER_KEY = os.environ.get("TEACHER_KEY", "")
+TEACHER_KEY = os.environ.get("TEACHER_KEY", "teacher-demo-key")
 
 
 def _connect() -> sqlite3.Connection:
@@ -97,7 +98,7 @@ def save_exercise(
                 harness,
                 name,
                 description,
-                datetime.now(UTC).isoformat(),
+                datetime.now(timezone.utc).isoformat(),
             ),
         )
         conn.commit()
@@ -121,11 +122,7 @@ def list_exercises() -> list[dict[str, Any]]:
     conn = _connect()
     try:
         rows = conn.execute(
-            """
-            SELECT id, kind, task, generator, name, description, created_at
-            FROM exercises
-            ORDER BY created_at
-            """
+            "SELECT id, task, generator, name, description, created_at FROM exercises ORDER BY created_at"
         ).fetchall()
     finally:
         conn.close()
@@ -137,7 +134,7 @@ def mark_completed(exercise_id: str, learner: str) -> None:
     try:
         conn.execute(
             "INSERT OR IGNORE INTO completions (exercise_id, learner, completed_at) VALUES (?, ?, ?)",
-            (exercise_id, learner, datetime.now(UTC).isoformat()),
+            (exercise_id, learner, datetime.now(timezone.utc).isoformat()),
         )
         conn.commit()
     finally:
@@ -147,9 +144,7 @@ def mark_completed(exercise_id: str, learner: str) -> None:
 def completed_ids(learner: str) -> set[str]:
     conn = _connect()
     try:
-        rows = conn.execute(
-            "SELECT exercise_id FROM completions WHERE learner = ?", (learner,)
-        ).fetchall()
+        rows = conn.execute("SELECT exercise_id FROM completions WHERE learner = ?", (learner,)).fetchall()
     finally:
         conn.close()
     return {r["exercise_id"] for r in rows}
@@ -166,7 +161,6 @@ def to_public(exercise: dict[str, Any]) -> dict[str, Any]:
     """The exercise view returned to a learner (no source/harness unless needed)."""
     return {
         "id": exercise["id"],
-        "kind": exercise["kind"],
         "task": exercise["task"],
         "name": exercise.get("name"),
         "description": exercise.get("description"),
