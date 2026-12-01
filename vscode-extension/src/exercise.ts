@@ -21,6 +21,8 @@ export interface ExerciseFiles {
   harness: string;
   task: string;
   id: string;
+  name: string;
+  description?: string;
 }
 
 /**
@@ -60,6 +62,22 @@ export async function createExerciseFolder(
     await vscode.workspace.fs.writeFile(
 	  vscode.Uri.joinPath(dir, "task.md"),
 	  Buffer.from(exercise.task, "utf-8"),
+    );
+    await vscode.workspace.fs.writeFile(
+      vscode.Uri.joinPath(dir, "exercise.json"),
+      Buffer.from(
+        JSON.stringify(
+          {
+            id: exercise.id,
+            name: exercise.name,
+            description: exercise.description,
+            task: exercise.task,
+          },
+          null,
+          2,
+        ),
+        "utf-8",
+      ),
     );
 
     // Dynamic recommended settings (DEC-019): enable format-on-save for Python.
@@ -123,6 +141,7 @@ export async function listExerciseFolders(root: vscode.Uri): Promise<{ name: str
 /** A saved exercise loaded from its folder on disk. */
 export interface SavedExercise {
   name: string;
+  description: string;
   uri: vscode.Uri;
   source: string;
   harness: string;
@@ -140,15 +159,28 @@ export async function loadExerciseFolder(dir: vscode.Uri): Promise<SavedExercise
       return "";
     }
   };
-  const name = dir.path.split("/").pop() || dir.fsPath.split(/[\\/]/).pop() || "";
-  const match = name.match(/^exercise-(.+)-([a-f0-9]{6})$/);
-  const id = match ? `ex-${match[2]}` : name;
+  const folderName = dir.path.split("/").pop() || dir.fsPath.split(/[\\/]/).pop() || "";
+  let meta: { id?: string; name?: string; description?: string; task?: string } = {};
+  const rawMeta = await read("exercise.json");
+  if (rawMeta) {
+    try {
+      meta = JSON.parse(rawMeta);
+    } catch {
+      meta = {};
+    }
+  }
+  const match = folderName.match(/^exercise-(.+)-([a-f0-9]{6})$/);
+  const id = meta.id || (match ? `ex-${match[2]}` : folderName);
+  const name = meta.name || id;
+  const description = meta.description || "";
+  const task = meta.task || (await read("task.md"));
   return {
     name,
+    description,
     uri: dir,
     source: await read("exercise.py"),
     harness: await read("harness.py"),
-    task: await read("task.md"),
+    task,
     id,
   };
 }

@@ -1,6 +1,6 @@
 "use strict";
 
-const state = { exercise: null, session: null, role: "student", currentCode: "" };
+const state = { exercise: null, session: null, role: null, user: null };
 
 // ---- A small, dependency-free Python syntax highlighter ---------------------
 function highlightPython(code) {
@@ -41,33 +41,27 @@ function hide(id) {
 
 function setRole(role) {
   state.role = role;
+  const loggedIn = !!role;
+  document.getElementById("auth-logged-out").classList.toggle("hidden", loggedIn);
+  document.getElementById("auth-logged-in").classList.toggle("hidden", !loggedIn);
   document.getElementById("role-label").textContent =
-    role === "teacher" ? "Teacher view" : "Student view";
-  // Students can only browse and solve; only teachers can generate.
-  hide("choose");
-  if (role === "teacher") {
-    show("teacher-panel");
-  } else {
-    hide("teacher-panel");
-  }
+    role === "teacher" ? "Teacher view" : role === "student" ? "Student view" : "";
+  // Only teachers can generate and upload exercises; students browse and solve.
+  document.getElementById("teacher-panel").classList.toggle("hidden", role !== "teacher");
 }
 
-function openExercise(id) {
-  fetch(`/api/exercises/${id}`)
-    .then((r) => r.json())
-    .then((ex) => {
-      state.exercise = ex;
-      state.currentCode = ex.source;
-      document.getElementById("task").textContent = ex.task;
-      document.getElementById("editor").value = ex.source;
-      document.getElementById("result").textContent = "";
-      document.getElementById("result").className = "result";
-      hide("finish");
-      show("exercise");
-      show("verify");
-      setTab("source");
-      document.getElementById("exercise").scrollIntoView({ behavior: "smooth" });
-    });
+async function openExercise(id) {
+  const res = await fetch(`/api/exercises/${id}`);
+  const ex = await res.json();
+  state.exercise = ex;
+  document.getElementById("task").textContent = ex.task;
+  document.getElementById("result").textContent = "";
+  document.getElementById("result").className = "result";
+  hide("finish");
+  show("exercise");
+  show("verify");
+  setTab("source");
+  document.getElementById("exercise").scrollIntoView({ behavior: "smooth" });
 }
 
 // ---- Load the server's exercise library ------------------------------------
@@ -84,7 +78,7 @@ async function loadLibrary() {
   for (const item of items) {
     const btn = document.createElement("button");
     btn.className = "kind";
-    const title = item.name || `${item.kind} (${item.id})`;
+    const title = item.name;
     const done = item.completed ? " ✓" : "";
     btn.innerHTML = `<strong>${title}${done}</strong><span>${item.description || item.task}</span>`;
     btn.addEventListener("click", () => openExercise(item.id));
@@ -92,93 +86,131 @@ async function loadLibrary() {
   }
 }
 
-// ---- Teacher interface ------------------------------------------------------
+// ---- Accounts ---------------------------------------------------------------
 
-async function teacherLogin() {
-  const key = document.getElementById("teacher-key").value;
-  const res = await fetch("/api/auth/teacher", {
+async function login() {
+  const username = document.getElementById("auth-username").value;
+  const password = document.getElementById("auth-password").value;
+  const res = await fetch("/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ key }),
+    body: JSON.stringify({ username, password }),
   });
+  const data = await res.json();
   if (!res.ok) {
-    alert("Invalid teacher access key.");
+    alert(data.detail || "Login failed.");
     return;
   }
-  const data = await res.json();
   state.session = data.session;
-  setRole("teacher");
-  document.getElementById("teacher-key").value = "";
+  state.user = data.username;
+  setRole(data.role);
+  document.getElementById("auth-password").value = "";
 }
 
-async function teacherGenerate() {
+async function register() {
+  const username = document.getElementById("auth-username").value;
+  const password = document.getElementById("auth-password").value;
+  const res = await fetch("/api/auth/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    alert(data.detail || "Registration failed.");
+    return;
+  }
+  state.session = data.session;
+  state.user = data.username;
+  setRole(data.role);
+  document.getElementById("auth-password").value = "";
+}
+
+async function logout() {
+  await fetch("/api/auth/logout", { method: "POST", headers: headers() });
+  state.session = null;
+  state.user = null;
+  setRole(null);
+}
+
+async function generateDraft() {
+  if (state.role !== "teacher") {
+    alert("Please log in as a teacher to generate an exercise.");
+    return;
+  }
   const prompt = document.getElementById("t-prompt").value;
+  const out = document.getElementById("t-result");
+  if (!prompt) {
+    out.textContent = "A prompt is required.";
+    return;
+  }
+  out.textContent = "Generating…";
+  const res = await fetch("/api/generate", {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ prompt }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    out.textContent = data.detail || "Generation failed.";
+    return;
+  }
+  state.exercise = data;
+  document.getElementById("t-name").value = data.name;
+  document.getElementById("t-desc").value = data.description || "";
+  document.getElementById("task").textContent = data.task;
+  document.getElementById("result").textContent = "";
+  document.getElementById("result").className = "result";
+  hide("finish");
+  show("exercise");
+  setTab("source");
+  document.getElementById("exercise").scrollIntoView({ behavior: "smooth" });
+}
+
+async function upload() {
+  if (state.role !== "teacher") {
+    alert("Please log in as a teacher to upload an exercise.");
+    return;
+  }
+  if (!state.exercise) {
+    alert("Generate a draft first.");
+    return;
+  }
+  setTab(state.activeTab);
   const name = document.getElementById("t-name").value;
   const description = document.getElementById("t-desc").value;
   const out = document.getElementById("t-result");
-  out.textContent = "Generating…";
-  const res = await fetch("/api/exercises/teacher", {
-    method: "POST",
-    headers: headers(),
-    body: JSON.stringify({ prompt, name, description }),
-  });
-  const data = await res.json();
-  out.textContent = res.ok
-    ? `Stored exercise "${data.name}" (${data.id}).`
-    : (data.detail || "Generation failed.");
-  if (res.ok) loadLibrary();
-}
-
-// ---- Student exercise flow (existing) ---------------------------------------
-
-async function loadKinds() {
-  const res = await fetch("/api/kinds");
-  const kinds = await res.json();
-  const box = document.getElementById("kinds");
-  box.innerHTML = "";
-  for (const [kind, meta] of Object.entries(kinds)) {
-    const btn = document.createElement("button");
-    btn.className = "kind";
-    btn.innerHTML = `<strong>${kind}</strong><span>${meta.summary}</span>`;
-    btn.addEventListener("click", () => newExercise(kind));
-    box.appendChild(btn);
-  }
-}
-
-async function newExercise(kind) {
   const res = await fetch("/api/exercises", {
     method: "POST",
     headers: headers(),
-    body: JSON.stringify({ kind }),
+    body: JSON.stringify({
+      name,
+      description,
+      task: state.exercise.task,
+      source: state.exercise.source,
+      harness: state.exercise.harness,
+    }),
   });
-  state.exercise = await res.json();
-  document.getElementById("task").textContent = state.exercise.task;
-  state.currentCode = state.exercise.source;
-  document.getElementById("editor").value = state.exercise.source;
-  hide("finish");
-  document.getElementById("result").textContent = "";
-  document.getElementById("result").className = "result";
-  show("exercise");
-  show("verify");
-  setTab("source");
-  document.getElementById("exercise").scrollIntoView({ behavior: "smooth" });
-  loadLibrary();
+  const data = await res.json();
+  out.textContent = res.ok ? `Uploaded "${data.name}".` : (data.detail || "Upload failed.");
+  if (res.ok) loadLibrary();
 }
+
+// ---- Editor -------------------------------------------------------------
 
 function setTab(tab) {
   const editor = document.getElementById("editor");
   const code = document.getElementById("code");
+  if (state.activeTab === "source") {
+    state.exercise.source = editor.value;
+  } else if (state.activeTab === "harness") {
+    state.exercise.harness = editor.value;
+  }
   state.activeTab = tab;
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.textContent.trim() === tabLabel(tab)));
-  if (tab === "source") {
-    editor.value = state.currentCode;
-    code.classList.add("hidden");
-    editor.classList.remove("hidden");
-  } else if (tab === "harness") {
-    renderHighlighted(state.exercise.harness);
-    code.classList.remove("hidden");
-    editor.classList.add("hidden");
-  }
+  code.classList.add("hidden");
+  editor.classList.remove("hidden");
+  editor.value = tab === "harness" ? state.exercise.harness : state.exercise.source;
 }
 
 function tabLabel(tab) {
@@ -186,6 +218,12 @@ function tabLabel(tab) {
 }
 
 async function runVerify() {
+  if (!state.role) {
+    const result = document.getElementById("result");
+    result.className = "result fail";
+    result.textContent = "Please log in to submit your fix.";
+    return;
+  }
   const result = document.getElementById("result");
   const runBtn = document.getElementById("run-verify");
   result.className = "result";
@@ -227,7 +265,10 @@ document.getElementById("tab-source").addEventListener("click", () => setTab("so
 document.getElementById("tab-harness").addEventListener("click", () => setTab("harness"));
 document.getElementById("run-verify").addEventListener("click", runVerify);
 document.getElementById("finish").addEventListener("click", finishExercise);
-document.getElementById("teacher-login").addEventListener("click", teacherLogin);
-document.getElementById("t-generate").addEventListener("click", teacherGenerate);
+document.getElementById("auth-login").addEventListener("click", login);
+document.getElementById("auth-register").addEventListener("click", register);
+document.getElementById("auth-logout").addEventListener("click", logout);
+document.getElementById("t-generate").addEventListener("click", generateDraft);
+document.getElementById("t-upload").addEventListener("click", upload);
 
 loadLibrary();

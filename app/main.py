@@ -12,10 +12,17 @@ server that the learner's own VS Code attaches to.
 from __future__ import annotations
 
 import os
+import secrets as _secrets
+import time as _time
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import (
+    FileResponse,
+    HTMLResponse,
+    JSONResponse,
+    Response as _Response,
+)
 from fastapi.staticfiles import StaticFiles
 
 from . import generator, store, telemetry
@@ -27,10 +34,6 @@ STATIC_DIR = BASE_DIR / "static"
 app = FastAPI(title="Debugging Gym")
 
 store.init_db()
-
-import time as _time
-from fastapi.responses import Response as _Response
-import secrets as _secrets
 
 
 @app.middleware("http")
@@ -57,24 +60,42 @@ async def _request_signal(request: Request, call_next):
     return response
 
 
-# A tiny in-process session: role held by an opaque token. In production this
-# would be a real session store; the MUP slice keeps it simple (US-014, US-018).
+# A tiny in-process session store: token -> username. In production this would
+# be a real session store; the MUP slice keeps it simple (US-014, US-018).
 _SESSIONS: dict[str, str] = {}
+
+
+def _current_user(request: Request) -> str | None:
+    """The logged-in username for this request, or None when anonymous."""
+    token = request.headers.get("x-session")
+    if token:
+        return _SESSIONS.get(token)
+    return None
 
 
 def _role_for(request: Request) -> str:
     """The role attached to this request, or 'student' when anonymous."""
-    token = request.headers.get("x-session")
-    if token:
-        role = _SESSIONS.get(token)
-        if role:
-            return role
-    return "student"
+    username = _current_user(request)
+    if username is None:
+        return "student"
+    record = store.get_user(username)
+    return record["role"] if record else "student"
 
 
-def _teacher_only(request: Request) -> None:
+def _login_required(request: Request) -> str:
+    """Return the logged-in username or raise 401 with a clear message."""
+    username = _current_user(request)
+    if username is None:
+        raise HTTPException(status_code=401, detail="Please log in to do that.")
+    return username
+
+
+def _teacher_only(request: Request) -> str:
+    """Return the logged-in username, requiring the teacher role."""
+    username = _login_required(request)
     if _role_for(request) != "teacher":
-        raise HTTPException(status_code=403, detail="teacher access required")
+        raise HTTPException(status_code=403, detail="Teacher access required.")
+    return username
 
 
 def _index_html() -> str:
@@ -96,37 +117,69 @@ async def kinds() -> JSONResponse:
 
 @app.post("/api/exercises")
 async def create_exercise(request: Request) -> JSONResponse:
-    """Generate and store a fresh exercise for a problem kind (teacher only).
+    """Store an exercise on the server (teacher only).
 
-    A student cannot generate; only a teacher may create a new exercise
-    (DEC-010, DEC-023, US-016). The exercise is persisted so it can be
-    re-fetched and verified by id (US-013).
+    The exercise is uploaded as it exists on the teacher's machine: name,
+    description, task, source, and harness are stored verbatim (US-013,
+    US-015). Use ``/api/generate`` first to produce a draft to edit locally.
     """
     _teacher_only(request)
     body = await request.json()
-    kind = body.get("kind")
-    if kind not in generator.KINDS:
-        raise HTTPException(status_code=400, detail=f"unknown kind: {kind}")
-    exercise = await generator.create_exercise(kind)
+    name = (body.get("name") or "").strip()
+    task = (body.get("task") or "").strip()
+    source = body.get("source")
+    harness = body.get("harness")
+    if not name:
+        raise HTTPException(status_code=400, detail="name is required")
+    if not task:
+        raise HTTPException(status_code=400, detail="task is required")
+    if not source:
+        raise HTTPException(status_code=400, detail="source is required")
+    if not harness:
+        raise HTTPException(status_code=400, detail="harness is required")
+    description = (body.get("description") or "").strip() or None
     stored = store.save_exercise(
-        kind=kind,
-        task=exercise["task"],
-        generator=exercise["generator"],
-        source=exercise["source"],
-        harness=exercise["harness"],
+        task=task,
+        generator="teacher",
+        source=source,
+        harness=harness,
+        name=name,
+        description=description,
     )
     telemetry.track(
         "exercise_generated",
-        {"exercise_id": stored["id"], "kind": stored["kind"], "generator": stored["generator"]},
+        {"exercise_id": stored["id"], "generator": stored["generator"]},
     )
+    return JSONResponse({"id": stored["id"], "name": stored["name"], "description": stored["description"]})
+
+
+@app.post("/api/generate")
+async def generate(request: Request) -> JSONResponse:
+    """Generate a draft exercise from a prompt (teacher only), without storing it.
+
+    Returns a full exercise (name, description, task, source, harness) that the
+    teacher edits on their machine and uploads via ``POST /api/exercises``. The
+    draft is not persisted here; it lives only on the teacher's computer until
+    they choose to upload it.
+    """
+    _teacher_only(request)
+    body = await request.json()
+    prompt = (body.get("prompt") or "").strip()
+    if not prompt:
+        raise HTTPException(status_code=400, detail="A prompt is required.")
+    kind = next((k for k in generator.KINDS if k in prompt.lower()), "off-by-one")
+    exercise = await generator.create_exercise(kind, prompt)
+    exercise["name"] = generator.title_for_prompt(prompt)
+    exercise["description"] = generator.description_for_prompt(prompt)
     return JSONResponse(
         {
-            "id": stored["id"],
-            "kind": stored["kind"],
-            "task": stored["task"],
-            "generator": stored["generator"],
-            "source": stored["source"],
-            "harness": stored["harness"],
+            "id": exercise["id"],
+            "name": exercise["name"],
+            "description": exercise["description"],
+            "task": exercise["task"],
+            "source": exercise["source"],
+            "harness": exercise["harness"],
+            "generator": exercise["generator"],
         }
     )
 
@@ -176,6 +229,7 @@ async def verify(request: Request, exercise_id: str) -> JSONResponse:
     exercise = store.get_exercise(exercise_id)
     if exercise is None:
         raise HTTPException(status_code=404, detail="exercise not found")
+    learner = _login_required(request)
     body = await request.json()
     source = body.get("source")
     task_id = body.get("task_id", "task_1")
@@ -199,7 +253,6 @@ async def verify(request: Request, exercise_id: str) -> JSONResponse:
 
     start = _time.monotonic()
     result = verify_fix(exercise_id, source, exercise["harness"])
-    learner = request.headers.get("x-learner") or "anonymous"
     telemetry.track(
         "verification_run",
         {
@@ -245,6 +298,7 @@ async def verify_submission(request: Request) -> JSONResponse:
     product still runs it in an isolated subprocess so a learner cannot tamper
     with the verdict (DEC-016 direction).
     """
+    _login_required(request)
     body = await request.json()
     source = body.get("source")
     harness = body.get("harness")
@@ -256,62 +310,58 @@ async def verify_submission(request: Request) -> JSONResponse:
     return JSONResponse(result)
 
 
-# ---- Teacher / student interfaces (US-014..US-016) --------------------------
+# ---- Accounts (US-014..US-016) ---------------------------------------------
 
 
-@app.post("/api/auth/teacher")
-async def teacher_login(request: Request) -> JSONResponse:
-    """Swap to the teacher interface for a valid teacher access key.
+@app.post("/api/auth/register")
+async def register(request: Request) -> JSONResponse:
+    """Create a student account and log it in.
 
-    Returns an opaque session token the client sends back as ``x-session``.
+    Teachers are seeded through the environment; general registration creates
+    student accounts only, so anyone can practise but only seeded teachers can
+    generate exercises.
     """
     body = await request.json()
-    key = body.get("key", "")
-    if not store.is_valid_teacher_key(key):
-        raise HTTPException(status_code=403, detail="invalid teacher key")
-    import secrets
+    username = (body.get("username") or "").strip()
+    password = body.get("password") or ""
+    if not username:
+        raise HTTPException(status_code=400, detail="Username is required.")
+    if len(password) < 4:
+        raise HTTPException(status_code=400, detail="Password must be at least 4 characters.")
+    if not store.create_user(username, password, role="student"):
+        raise HTTPException(status_code=409, detail="That username is already taken.")
+    token = _secrets.token_hex(16)
+    _SESSIONS[token] = username
+    return JSONResponse({"session": token, "role": "student", "username": username})
 
-    token = secrets.token_hex(16)
-    _SESSIONS[token] = "teacher"
-    return JSONResponse({"session": token, "role": "teacher"})
 
-
-@app.post("/api/exercises/teacher")
-async def teacher_create_exercise(request: Request) -> JSONResponse:
-    """Teacher generates an exercise from a prompt and stores it with a name/description.
-
-    The prompt is passed to the generator as the kind name it resolves to; in a
-    fuller implementation the prompt drives LLM generation directly. For now it
-    generates from the catalogue and attaches the teacher's name and description.
-    """
-    _teacher_only(request)
+@app.post("/api/auth/login")
+async def login(request: Request) -> JSONResponse:
+    """Log in with a username and password; returns the session and role."""
     body = await request.json()
-    prompt = body.get("prompt", "")
-    name = body.get("name")
-    description = body.get("description")
-    if not prompt or not name:
-        raise HTTPException(status_code=400, detail="prompt and name are required")
+    username = (body.get("username") or "").strip()
+    password = body.get("password") or ""
+    if not store.verify_password(username, password):
+        raise HTTPException(status_code=403, detail="Invalid username or password.")
+    role = store.get_user(username)["role"]
+    token = _secrets.token_hex(16)
+    _SESSIONS[token] = username
+    return JSONResponse({"session": token, "role": role, "username": username})
 
-    # Resolve the prompt to a kind from the catalogue (the LLM path would use
-    # the prompt directly; this keeps the slice deterministic).
-    kind = next((k for k in generator.KINDS if k in prompt.lower()), "off-by-one")
-    exercise = await generator.create_exercise(kind, prompt)
-    stored = store.save_exercise(
-        kind=kind,
-        task=exercise["task"],
-        generator="teacher:" + exercise["generator"],
-        source=exercise["source"],
-        harness=exercise["harness"],
-        name=name,
-        description=description,
-    )
-    return JSONResponse({"id": stored["id"], "name": stored["name"], "description": stored["description"]})
+
+@app.post("/api/auth/logout")
+async def logout(request: Request) -> JSONResponse:
+    """Invalidate the current session."""
+    token = request.headers.get("x-session")
+    if token:
+        _SESSIONS.pop(token, None)
+    return JSONResponse({"ok": True})
 
 
 @app.get("/api/exercises")
 async def list_available_exercises(request: Request) -> JSONResponse:
     """The exercises available to a learner, with completion markers (US-016, US-019)."""
-    learner = request.headers.get("x-learner") or "anonymous"
+    learner = _current_user(request) or "anonymous"
     completed = store.completed_ids(learner)
     telemetry.track("app_opened", {"learner_id": learner, "first_visit": False})
     items = [
@@ -327,7 +377,7 @@ async def get_exercise(request: Request, exercise_id: str) -> JSONResponse:
     exercise = store.get_exercise(exercise_id)
     if exercise is None:
         raise HTTPException(status_code=404, detail="exercise not found")
-    learner = request.headers.get("x-learner") or "anonymous"
+    learner = _current_user(request) or "anonymous"
     telemetry.track(
         "exercise_started",
         {"learner_id": learner, "exercise_id": exercise_id},
@@ -339,7 +389,7 @@ async def get_exercise(request: Request, exercise_id: str) -> JSONResponse:
             "generator": exercise["generator"],
             "source": exercise["source"],
             "harness": exercise["harness"],
-            "name": exercise.get("name"),
+            "name": exercise["name"],
             "description": exercise.get("description"),
         }
     )

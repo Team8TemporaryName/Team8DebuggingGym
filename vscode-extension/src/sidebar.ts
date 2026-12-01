@@ -2,17 +2,20 @@
 
 import * as vscode from "vscode";
 import {
-  api,
   ExerciseMeta,
+  generateExercise,
   getExercise,
-  headers,
   LibraryItem,
   listLibrary,
-  teacherLogin,
+  login,
+  logout,
+  register,
+  uploadExercise,
   verifyExercise,
 } from "./api";
 import {
   createExerciseFolder,
+  loadExerciseFolder,
   openExerciseFolder,
   runHarnessLocally,
 } from "./exercise";
@@ -35,6 +38,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
   private current?: ExerciseMeta;
   private currentFolder?: vscode.Uri;
   private library: LibraryItem[] = [];
+  private role?: string;
 
   resolveWebviewView(view: vscode.WebviewView): void {
     this.view = view;
@@ -76,21 +80,22 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
   <h3>Debugging Gym</h3>
   <div class="row" style="margin-bottom:0.5rem">
     <span id="role-label" style="flex:1"></span>
-    <button id="login" class="secondary" style="flex:0; width:auto">Teacher login</button>
+    <button id="logout" class="secondary" style="flex:0; width:auto; display:none">Log out</button>
   </div>
-  <div id="loginBox" class="section hidden">
-    <input id="key" type="password" placeholder="Teacher access key">
-    <button id="loginGo">Log in</button>
+  <div id="loginBox" class="section">
+    <input id="username" placeholder="Username">
+    <input id="password" type="password" placeholder="Password">
+    <div class="row">
+      <button id="loginGo">Log in</button>
+      <button id="registerGo" class="secondary">Register</button>
+    </div>
   </div>
   <div id="teacherPanel" class="section hidden">
     <h3>Teacher — create an exercise</h3>
     <label for="prompt">Prompt</label>
     <textarea id="prompt" rows="2" placeholder="e.g. a function that stops one element short"></textarea>
-    <label for="name">Name</label>
-    <input id="name" placeholder="e.g. Off-by-one in total">
-    <label for="desc">Description</label>
-    <input id="desc" placeholder="Short description shown to students">
-    <button id="generate">Generate and store</button>
+    <button id="generate">Generate draft</button>
+    <button id="upload" class="secondary">Upload to server</button>
   </div>
   <div class="section">
     <div class="row">
@@ -110,20 +115,26 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     const libraryEl = document.getElementById('library');
     const statusEl = document.getElementById('status');
     const taskEl = document.getElementById('task');
-    const loginBtn = document.getElementById('login');
+    const logoutBtn = document.getElementById('logout');
     const loginBox = document.getElementById('loginBox');
 
     function setStatus(text) { statusEl.textContent = text; }
 
-    document.getElementById('login').onclick = () =>
-      loginBox.classList.toggle('hidden');
     document.getElementById('loginGo').onclick = () =>
-      vscode.postMessage({ command: 'teacherLogin', key: document.getElementById('key').value });
+      vscode.postMessage({ command: 'login',
+        username: document.getElementById('username').value,
+        password: document.getElementById('password').value });
+    document.getElementById('registerGo').onclick = () =>
+      vscode.postMessage({ command: 'register',
+        username: document.getElementById('username').value,
+        password: document.getElementById('password').value });
+    document.getElementById('logout').onclick = () =>
+      vscode.postMessage({ command: 'logout' });
     document.getElementById('generate').onclick = () =>
       vscode.postMessage({ command: 'teacherGenerate',
-        prompt: document.getElementById('prompt').value,
-        name: document.getElementById('name').value,
-        description: document.getElementById('desc').value });
+        prompt: document.getElementById('prompt').value });
+    document.getElementById('upload').onclick = () =>
+      vscode.postMessage({ command: 'upload' });
     document.getElementById('verify').onclick = () =>
       vscode.postMessage({ command: 'verify' });
     document.getElementById('runLocal').onclick = () =>
@@ -148,9 +159,13 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
           libraryEl.appendChild(div);
         }
       } else if (msg.command === 'role') {
-        document.getElementById('role-label').textContent = msg.role === 'teacher' ? 'Teacher view' : 'Student view';
-        document.getElementById('teacherPanel').classList.toggle('hidden', msg.role !== 'teacher');
-        loginBtn.style.display = msg.role === 'teacher' ? 'none' : 'block';
+        const role = msg.role;
+        const loggedIn = !!role;
+        document.getElementById('role-label').textContent =
+          role === 'teacher' ? 'Teacher view' : role === 'student' ? 'Student view' : '';
+        document.getElementById('teacherPanel').classList.toggle('hidden', role !== 'teacher');
+        logoutBtn.style.display = loggedIn ? 'block' : 'none';
+        loginBox.classList.toggle('hidden', loggedIn);
       } else if (msg.command === 'task') {
         taskEl.style.display = msg.task ? 'block' : 'none';
         if (msg.task) taskEl.textContent = msg.task;
@@ -179,18 +194,26 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
 
   private async handle(msg: {
     command: string;
-    key?: string;
+    username?: string;
+    password?: string;
     prompt?: string;
-    name?: string;
-    description?: string;
     id?: string;
   }): Promise<void> {
     switch (msg.command) {
-      case "teacherLogin":
-        await this.login(msg.key || "");
+      case "login":
+        await this.login(msg.username || "", msg.password || "");
+        break;
+      case "register":
+        await this.register(msg.username || "", msg.password || "");
+        break;
+      case "logout":
+        await this.logout();
         break;
       case "teacherGenerate":
-        await this.teacherGenerate(msg.prompt || "", msg.name || "", msg.description || "");
+        await this.teacherGenerate(msg.prompt || "");
+        break;
+      case "upload":
+        await this.upload();
         break;
       case "verify":
         await this.verify();
@@ -209,29 +232,79 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     }
   }
 
-  private async login(key: string): Promise<void> {
+  private async login(username: string, password: string): Promise<void> {
     try {
-      await teacherLogin(key);
-      this.post({ command: "role", role: "teacher" });
-      this.post({ command: "status", text: "Logged in as teacher." });
+      const auth = await login(username, password);
+      this.role = auth.role;
+      this.post({ command: "role", role: auth.role });
+      this.post({ command: "status", text: `Logged in as ${auth.username}.` });
       await this.refreshLibrary();
     } catch (e) {
       this.post({ command: "status", text: `Login failed: ${String(e)}` });
     }
   }
 
-  private async teacherGenerate(prompt: string, name: string, description: string): Promise<void> {
-    if (!prompt || !name) {
-      this.post({ command: "status", text: "A prompt and a name are required." });
+  private async register(username: string, password: string): Promise<void> {
+    try {
+      const auth = await register(username, password);
+      this.role = auth.role;
+      this.post({ command: "role", role: auth.role });
+      this.post({ command: "status", text: `Registered and logged in as ${auth.username}.` });
+      await this.refreshLibrary();
+    } catch (e) {
+      this.post({ command: "status", text: `Registration failed: ${String(e)}` });
+    }
+  }
+
+  private async logout(): Promise<void> {
+    await logout();
+    this.role = undefined;
+    this.post({ command: "role", role: undefined });
+    this.post({ command: "status", text: "Logged out." });
+  }
+
+  private async teacherGenerate(prompt: string): Promise<void> {
+    if (this.role !== "teacher") {
+      this.post({ command: "status", text: "Please log in as a teacher to generate an exercise." });
+      return;
+    }
+    if (!prompt) {
+      this.post({ command: "status", text: "A prompt is required." });
       return;
     }
     try {
-      await api<{ id: string }>("/api/exercises/teacher", {
-        method: "POST",
-        headers: headers(),
-        body: JSON.stringify({ prompt, name, description }),
+      const ex = await vscode.window.withProgress(
+        { location: vscode.ProgressLocation.Notification, title: "Generating draft…" },
+        async () => generateExercise(prompt),
+      );
+      this.current = ex;
+      this.currentFolder = await createExerciseFolder(ex);
+      await openExerciseFolder(this.currentFolder);
+      this.post({ command: "status", text: "Draft generated. Edit the files, then upload to the server." });
+    } catch (e) {
+      this.post({ command: "status", text: `Error: ${String(e)}` });
+    }
+  }
+
+  private async upload(): Promise<void> {
+    if (this.role !== "teacher") {
+      this.post({ command: "status", text: "Please log in as a teacher to upload an exercise." });
+      return;
+    }
+    if (!this.currentFolder) {
+      this.post({ command: "status", text: "Generate a draft first." });
+      return;
+    }
+    try {
+      const ex = await loadExerciseFolder(this.currentFolder);
+      await uploadExercise({
+        name: ex.name,
+        description: ex.description,
+        task: ex.task,
+        source: ex.source,
+        harness: ex.harness,
       });
-      this.post({ command: "status", text: `Stored exercise "${name}".` });
+      this.post({ command: "status", text: `Uploaded "${ex.name}".` });
       await this.refreshLibrary();
     } catch (e) {
       this.post({ command: "status", text: `Error: ${String(e)}` });
@@ -254,6 +327,10 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
   async verify(): Promise<void> {
     if (!this.current) {
       this.post({ command: "status", text: "Open an exercise first." });
+      return;
+    }
+    if (!this.role) {
+      this.post({ command: "status", text: "Please log in to submit your fix." });
       return;
     }
     try {

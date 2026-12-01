@@ -151,7 +151,7 @@ def _deterministic_exercise(kind: str) -> dict[str, Any]:
     n = secrets.randbelow(1000)
     return {
         "id": f"ex-{secrets.token_hex(4)}",
-        "kind": kind,
+        "name": kind,
         "task": _task_statement(kind, n),
         "source": _program(kind, n),
         "harness": _harness(kind),
@@ -196,7 +196,6 @@ async def _llm_exercise(prompt: str) -> dict[str, Any] | None:
         parsed = json.loads(content)
         return {
             "id": f"ex-{secrets.token_hex(4)}",
-            "kind": kind,
             "task": parsed["task"],
             "source": parsed["source"],
             "harness": parsed["harness"],
@@ -214,5 +213,17 @@ async def create_exercise(kind: str, prompt: str="") -> dict[str, Any]:
     if prompt == "":
       prompt = KINDS[kind]["summary"]
     exercise = await _llm_exercise(prompt) or _deterministic_exercise(kind)
+    exercise.setdefault("name", kind)
     EXERCISES[exercise["id"]] = exercise
     return exercise
+
+
+def title_for_prompt(prompt: str) -> str:
+    """A short human-readable title derived from a prompt."""
+    words = [w.strip(".,;:!?\"'") for w in prompt.split() if w.strip(".,;:!?\"'")]
+    return " ".join(words[:5]).capitalize() if words else "Exercise"
+
+
+def description_for_prompt(prompt: str) -> str:
+    """A short description derived from a prompt."""
+    return prompt.strip()

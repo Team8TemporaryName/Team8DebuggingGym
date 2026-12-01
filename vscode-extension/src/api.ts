@@ -9,12 +9,11 @@ export interface KindMeta {
 /** A stored exercise as returned by the server (US-013, US-016). */
 export interface ExerciseMeta {
   id: string;
-  kind: string;
+  name: string;
   task: string;
   generator: string;
   source: string;
   harness: string;
-  name?: string;
   description?: string;
   completed?: boolean;
 }
@@ -22,8 +21,7 @@ export interface ExerciseMeta {
 /** A row of the server exercise library with a completion marker (US-019). */
 export interface LibraryItem {
   id: string;
-  kind: string;
-  name?: string;
+  name: string;
   description?: string;
   completed: boolean;
 }
@@ -34,9 +32,16 @@ export function baseUrl(): string {
   return (config.get<string>("baseUrl") || "http://localhost:8000").replace(/\/+$/, "");
 }
 
+/** An authenticated session as returned by the login/register endpoints. */
+export interface AuthSession {
+  session: string;
+  role: string;
+  username: string;
+}
+
 /**
- * The teacher session token, held in memory so the interface can be switched.
- * A learner (student) has no token and browses only (US-016).
+ * The session token, held in memory so the interface can be switched.
+ * A user with no token browses only (US-016).
  */
 let sessionToken: string | undefined;
 
@@ -48,7 +53,7 @@ export function getSessionToken(): string | undefined {
   return sessionToken;
 }
 
-/** Request headers with the teacher session attached when present. */
+/** Request headers with the session attached when present. */
 export function headers(extra?: Record<string, string>): Record<string, string> {
   const h: Record<string, string> = { "Content-Type": "application/json", ...(extra || {}) };
   if (sessionToken) {
@@ -67,20 +72,57 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
-/** Log in as a teacher with an access key; returns and stores the session. */
-export async function teacherLogin(key: string): Promise<string> {
-  const data = await api<{ session: string; role: string }>("/api/auth/teacher", {
+/** Log in with a username and password; stores the returned session. */
+export async function login(username: string, password: string): Promise<AuthSession> {
+  const data = await api<AuthSession>("/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ key }),
+    body: JSON.stringify({ username, password }),
   });
   setSessionToken(data.session);
-  return data.session;
+  return data;
+}
+
+/** Register a new student account and log it in; stores the returned session. */
+export async function register(username: string, password: string): Promise<AuthSession> {
+  const data = await api<AuthSession>("/api/auth/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+  setSessionToken(data.session);
+  return data;
+}
+
+/** Log out, discarding the stored session. */
+export async function logout(): Promise<void> {
+  await api("/api/auth/logout", { method: "POST", headers: headers() }).catch(() => {});
+  setSessionToken(undefined);
 }
 
 /** The server's stored exercise library with completion markers. */
 export async function listLibrary(): Promise<LibraryItem[]> {
   return api<LibraryItem[]>("/api/exercises", { headers: headers() });
+}
+
+/** Generate a draft exercise from a prompt (teacher only); it is not stored. */
+export async function generateExercise(prompt: string): Promise<ExerciseMeta> {
+  return api<ExerciseMeta>("/api/generate", {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ prompt }),
+  });
+}
+
+/** Upload an exercise to the server exactly as it is on the teacher's machine. */
+export async function uploadExercise(
+  exercise: Pick<ExerciseMeta, "name" | "description" | "task" | "source" | "harness">,
+): Promise<{ id: string; name: string; description?: string | null }> {
+  return api("/api/exercises", {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify(exercise),
+  });
 }
 
 /** Fetch a stored exercise by id, reading server state not local files. */

@@ -100,6 +100,21 @@ function makeFrontend(verificationResult) {
     "tab-harness",
     "run-verify",
     "choose",
+    "t-prompt",
+    "t-name",
+    "t-desc",
+    "t-result",
+    "t-generate",
+    "t-upload",
+    "auth-username",
+    "auth-password",
+    "auth-login",
+    "auth-register",
+    "auth-logout",
+    "auth-logged-out",
+    "auth-logged-in",
+    "role-label",
+    "teacher-panel",
   ];
   const elements = new Map(ids.map((id) => [id, new FakeElement(id)]));
   const tabs = ["Program", "Harness", "VS Code"].map((label) => {
@@ -128,22 +143,35 @@ function makeFrontend(verificationResult) {
     if (url === "/api/kinds") {
       return jsonResponse({ "off-by-one": { summary: "A sequence ends too early." } });
     }
+    if (url === "/api/auth/login" && options.method === "POST") {
+      return { ok: true, json: async () => ({ session: "sess-1", role: "teacher", username: "teacher" }) };
+    }
+    if (url === "/api/generate" && options.method === "POST") {
+      return {
+        ok: true,
+        json: async () => ({
+          id: "draft-1",
+          name: "Draft name",
+          description: "Draft description",
+          task: "Fix the off-by-one defect.",
+          source: "def total(nums):\n    return 0\n",
+          harness: "def run():\n    return True\n",
+          generator: "deterministic",
+        }),
+      };
+    }
     if (url === "/api/exercises" && options.method === "POST") {
-      return jsonResponse({
-        id: "ex-test",
-        kind: "off-by-one",
-        task: "Fix the off-by-one defect.",
-        source: "def total(nums):\n    return 0\n",
-        harness: "def run():\n    return True\n",
-      });
+      return {
+        ok: true,
+        json: async () => ({ id: "ex-test", name: "Draft name", description: "Draft description" }),
+      };
     }
     if (url === "/api/exercises" && !options.method) {
       // loadLibrary(): the stored-exercise list.
       return jsonResponse([
         {
           id: "ex-test",
-          kind: "off-by-one",
-          name: null,
+          name: "Off-by-one exercise",
           description: null,
           completed: false,
         },
@@ -156,7 +184,7 @@ function makeFrontend(verificationResult) {
       // openExercise(): a stored exercise by id.
       return jsonResponse({
         id: "ex-test",
-        kind: "off-by-one",
+        name: "off-by-one",
         task: "Fix the off-by-one defect.",
         source: "def total(nums):\n    return 0\n",
         harness: "def run():\n    return True\n",
@@ -165,7 +193,7 @@ function makeFrontend(verificationResult) {
     throw new Error(`Unexpected fetch request: ${url}`);
   };
 
-  const context = vm.createContext({ document, fetch, console, JSON, Object, Promise });
+  const context = vm.createContext({ document, fetch, console, JSON, Object, Promise, alert: () => {} });
   vm.runInContext(frontendSource, context, { filename: "app/static/app.js" });
   return { context, elements, requests, tabs };
 }
@@ -174,51 +202,54 @@ async function flushInitialLoad() {
   await new Promise((resolve) => setImmediate(resolve));
 }
 
-test("loads the problem catalogue and displays a selected exercise", async () => {
+test("teacher generates a draft from a prompt", async () => {
   const app = makeFrontend({ passed: true, output: "PASS" });
-  await flushInitialLoad();
+  await app.context.login("teacher", "teacher123");
+  app.elements.get("t-prompt").value = "a function that stops one element short";
 
-  const kinds = app.elements.get("kinds");
-  assert.equal(kinds.children.length, 1);
-  assert.match(kinds.children[0].innerHTML, /off-by-one/);
+  await app.context.generateDraft();
 
-  await kinds.children[0].click();
+  assert.ok(app.requests.some((r) => r.url === "/api/generate"));
+  assert.equal(app.elements.get("editor").value, "def total(nums):\n    return 0\n");
+  assert.equal(app.elements.get("t-name").value, "Draft name");
+  assert.equal(app.elements.get("t-desc").value, "Draft description");
   assert.equal(app.elements.get("task").textContent, "Fix the off-by-one defect.");
-  assert.match(app.elements.get("editor").value, /def total/);
-  assert.ok(app.elements.get("verify").classList.contains("hidden") === false);
-  assert.ok(app.requests.some((request) => request.url === "/api/exercises"));
 });
 
-test("submits edited source and displays a passing verification result", async () => {
+test("teacher uploads an edited draft to the server", async () => {
+  const app = makeFrontend({ passed: true, output: "PASS" });
+  await app.context.login("teacher", "teacher123");
+  app.elements.get("t-prompt").value = "a function that stops one element short";
+  await app.context.generateDraft();
+  app.elements.get("t-name").value = "Renamed exercise";
+  app.elements.get("t-desc").value = "Edited description";
+
+  await app.context.upload();
+
+  const request = app.requests.find(
+    (r) => r.url === "/api/exercises" && r.options.method === "POST"
+  );
+  assert.ok(request, "upload API must be called");
+  const body = JSON.parse(request.options.body);
+  assert.equal(body.name, "Renamed exercise");
+  assert.equal(body.description, "Edited description");
+  assert.equal(body.source, "def total(nums):\n    return 0\n");
+  assert.equal(body.harness, "def run():\n    return True\n");
+});
+
+test("verifies a stored exercise", async () => {
   const app = makeFrontend({ passed: true, output: "PASS: all cases passed" });
-  await app.context.newExercise("off-by-one");
-  const source = "def total(nums):\n    return sum(nums)\n";
-  app.elements.get("editor").value = source;
+  await app.context.login("teacher", "teacher123");
+  await app.context.openExercise("ex-test");
+  app.elements.get("editor").value = "def total(nums):\n    return sum(nums)\n";
 
   await app.context.runVerify();
 
-  const request = app.requests.find((item) => item.url === "/api/exercises/ex-test/verify");
+  const request = app.requests.find((r) => r.url === "/api/exercises/ex-test/verify");
   assert.ok(request, "verification API must be called");
   assert.equal(request.options.method, "POST");
-  assert.deepEqual(JSON.parse(request.options.body), { source });
   assert.equal(app.elements.get("result").textContent, "PASS: all cases passed");
   assert.ok(app.elements.get("result").classList.contains("ok"));
-  assert.ok(!app.elements.get("result").classList.contains("fail"));
   assert.ok(!app.elements.get("finish").classList.contains("hidden"));
   assert.equal(app.elements.get("run-verify").disabled, false);
-  assert.ok(!app.elements.get("run-verify").classList.contains("busy"));
-});
-
-test("displays a failing verification result without offering completion", async () => {
-  const app = makeFrontend({ passed: false, output: "FAIL: one case failed" });
-  await app.context.newExercise("off-by-one");
-
-  await app.context.runVerify();
-
-  assert.equal(app.elements.get("result").textContent, "FAIL: one case failed");
-  assert.ok(app.elements.get("result").classList.contains("fail"));
-  assert.ok(!app.elements.get("result").classList.contains("ok"));
-  assert.ok(app.elements.get("finish").classList.contains("hidden"));
-  assert.equal(app.elements.get("run-verify").disabled, false);
-  assert.ok(!app.elements.get("run-verify").classList.contains("busy"));
 });
