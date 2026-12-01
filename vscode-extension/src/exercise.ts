@@ -25,6 +25,8 @@ export interface ExerciseFiles {
   description?: string;
   /** Additional files (filename -> content) for multi-file exercises. */
   files?: Record<string, string>;
+  /** The correct program (teacher-only; never shown to learners). */
+  solution?: string;
 }
 
 /**
@@ -61,6 +63,13 @@ export async function createExerciseFolder(
 	  vscode.Uri.joinPath(dir, "harness.py"),
 	  Buffer.from(exercise.harness, "utf-8"),
     );
+    // The solution is a teacher-only reference; learners never receive it.
+    if (exercise.solution) {
+      await vscode.workspace.fs.writeFile(
+        vscode.Uri.joinPath(dir, "solution.py"),
+        Buffer.from(exercise.solution, "utf-8"),
+      );
+    }
     await vscode.workspace.fs.writeFile(
 	  vscode.Uri.joinPath(dir, "task.md"),
 	  Buffer.from(exercise.task, "utf-8"),
@@ -161,6 +170,8 @@ export interface SavedExercise {
   id: string;
   /** Additional files (filename -> content) read from the folder. */
   files: Record<string, string>;
+  /** The correct program, read from solution.py when present. */
+  solution: string;
 }
 
 /** Load the program, harness, task, and metadata from an exercise folder. */
@@ -202,6 +213,7 @@ export async function loadExerciseFolder(dir: vscode.Uri): Promise<SavedExercise
     task,
     id,
     files,
+    solution: await read("solution.py"),
   };
 }
 

@@ -140,6 +140,7 @@ async def create_exercise(request: Request) -> JSONResponse:
     description = (body.get("description") or "").strip() or None
     files = _files_field(body)
     visibility = "public" if (body.get("visibility") == "public") else "private"
+    solution = (body.get("solution") or "").strip() or None
     stored = store.save_exercise(
         task=task,
         generator="teacher",
@@ -150,6 +151,7 @@ async def create_exercise(request: Request) -> JSONResponse:
         created_by=username,
         files=files,
         visibility=visibility,
+        solution=solution,
     )
     telemetry.track(
         "exercise_generated",
@@ -196,6 +198,7 @@ async def update_exercise(request: Request, exercise_id: str) -> JSONResponse:
         raise HTTPException(status_code=400, detail="harness is required")
     description = (body.get("description") or "").strip() or None
     visibility = body.get("visibility")
+    solution = (body.get("solution") or "").strip() or None
     updated = store.update_exercise(
         exercise_id,
         name=name,
@@ -205,6 +208,7 @@ async def update_exercise(request: Request, exercise_id: str) -> JSONResponse:
         harness=harness,
         files=_files_field(body),
         visibility=visibility,
+        solution=solution,
     )
     return JSONResponse(
         {"id": updated["id"], "name": updated["name"], "description": updated["description"]}
@@ -226,19 +230,35 @@ async def generate(request: Request) -> JSONResponse:
     if not prompt:
         raise HTTPException(status_code=400, detail="A prompt is required.")
     kind = next((k for k in generator.KINDS if k in prompt.lower()), "off-by-one")
-    exercise = await generator.create_exercise(kind, prompt)
-    exercise["name"] = generator.title_for_prompt(prompt)
-    exercise["description"] = generator.description_for_prompt(prompt)
+    result = await generator.create_exercise(kind, prompt)
+    # The LLM path can fail even after retries. Report that so the caller can
+    # offer the draft as-is or a blank exercise instead of a silently broken one.
+    if result.get("failed"):
+        draft = result.get("draft")
+        if draft:
+            draft["name"] = generator.title_for_prompt(prompt)
+            draft["description"] = generator.description_for_prompt(prompt)
+        return JSONResponse(
+            {
+                "failed": True,
+                "errors": result["errors"],
+                "attempts": result.get("attempts", generator.MAX_ATTEMPTS),
+                "draft": draft,
+            }
+        )
+    result["name"] = generator.title_for_prompt(prompt)
+    result["description"] = generator.description_for_prompt(prompt)
     return JSONResponse(
         {
-            "id": exercise["id"],
-            "name": exercise["name"],
-            "description": exercise["description"],
-            "task": exercise["task"],
-            "source": exercise["source"],
-            "harness": exercise["harness"],
-            "files": exercise.get("files", {}),
-            "generator": exercise["generator"],
+            "id": result["id"],
+            "name": result["name"],
+            "description": result["description"],
+            "task": result["task"],
+            "source": result["source"],
+            "solution": result.get("solution"),
+            "harness": result["harness"],
+            "files": result.get("files", {}),
+            "generator": result["generator"],
         }
     )
 
@@ -597,7 +617,12 @@ async def list_available_exercises(request: Request) -> JSONResponse:
 
 @app.get("/api/exercises/{exercise_id}")
 async def get_exercise(request: Request, exercise_id: str) -> JSONResponse:
-    """Return a stored exercise (program, harness, task) by id (US-013)."""
+    """Return a stored exercise (program, harness, task) by id (US-013).
+
+    Teachers receive the full harness and the solution file. Learners receive
+    only the first few harness cases (the rest are hidden tests) and never the
+    solution, so they cannot read the expected answers.
+    """
     exercise = store.get_exercise(exercise_id)
     if exercise is None:
         raise HTTPException(status_code=404, detail="exercise not found")
@@ -605,6 +630,7 @@ async def get_exercise(request: Request, exercise_id: str) -> JSONResponse:
     if not store.can_access_exercise(exercise_id, username):
         raise HTTPException(status_code=403, detail="This exercise is not assigned to you.")
     learner = username
+    teacher = store.is_teacher(username)
     telemetry.track(
         "exercise_started",
         {"learner_id": learner, "exercise_id": exercise_id},
@@ -615,12 +641,18 @@ async def get_exercise(request: Request, exercise_id: str) -> JSONResponse:
             "task": exercise["task"],
             "generator": exercise["generator"],
             "source": exercise["source"],
-            "harness": exercise["harness"],
+            # Learners see only the first few harness cases; teachers see all.
+            "harness": (
+                exercise["harness"]
+                if teacher
+                else generator.student_harness(exercise["harness"])
+            ),
             "name": exercise["name"],
             "description": exercise.get("description"),
             "files": exercise.get("files", {}),
             "visibility": exercise.get("visibility", "private"),
             "created_by": exercise.get("created_by"),
+            "solution": exercise.get("solution") if teacher else None,
         }
     )
 

@@ -116,6 +116,7 @@ def init_db() -> None:
                 description TEXT,
                 created_by TEXT,
                 files TEXT,
+                solution TEXT,
                 visibility TEXT NOT NULL DEFAULT 'private',
                 created_at TEXT NOT NULL
             );
@@ -164,6 +165,8 @@ def init_db() -> None:
             conn.execute("ALTER TABLE exercises ADD COLUMN files TEXT")
         if "visibility" not in cols:
             conn.execute("ALTER TABLE exercises ADD COLUMN visibility TEXT DEFAULT 'private'")
+        if "solution" not in cols:
+            conn.execute("ALTER TABLE exercises ADD COLUMN solution TEXT")
         conn.commit()
     finally:
         conn.close()
@@ -181,20 +184,22 @@ def save_exercise(
     created_by: str | None = None,
     files: dict[str, str] | None = None,
     visibility: str = "private",
+    solution: str | None = None,
 ) -> dict[str, Any]:
     """Persist an exercise and return its stored row.
 
     ``files`` maps additional filenames to their contents; the main program is
     ``source``. ``visibility`` is ``public`` (any student) or ``private``
-    (assigned students only).
+    (assigned students only). ``solution`` is the correct program that passes
+    the full harness; it is stored for the teacher and never shown to students.
     """
     exercise_id = "ex-" + secrets.token_hex(3)
     conn = _connect()
     try:
         conn.execute(
             """
-            INSERT INTO exercises (id, task, generator, source, harness, name, description, created_by, files, visibility, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO exercises (id, task, generator, source, harness, name, description, created_by, files, visibility, solution, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 exercise_id,
@@ -207,6 +212,7 @@ def save_exercise(
                 created_by,
                 _encode_files(files),
                 visibility if visibility == "public" else "private",
+                solution,
                 datetime.now(timezone.utc).isoformat(),
             ),
         )
@@ -228,6 +234,7 @@ def update_exercise(
     harness: str,
     files: dict[str, str] | None = None,
     visibility: str | None = None,
+    solution: str | None = None,
 ) -> dict[str, Any] | None:
     """Overwrite a stored exercise's fields, optionally including visibility."""
     conn = _connect()
@@ -236,7 +243,7 @@ def update_exercise(
             cur = conn.execute(
                 """
                 UPDATE exercises
-                SET name = ?, description = ?, task = ?, source = ?, harness = ?, files = ?, visibility = ?
+                SET name = ?, description = ?, task = ?, source = ?, harness = ?, files = ?, visibility = ?, solution = ?
                 WHERE id = ?
                 """,
                 (
@@ -247,6 +254,7 @@ def update_exercise(
                     harness,
                     _encode_files(files),
                     visibility if visibility == "public" else "private",
+                    solution,
                     exercise_id,
                 ),
             )
@@ -254,10 +262,10 @@ def update_exercise(
             cur = conn.execute(
                 """
                 UPDATE exercises
-                SET name = ?, description = ?, task = ?, source = ?, harness = ?, files = ?
+                SET name = ?, description = ?, task = ?, source = ?, harness = ?, files = ?, solution = ?
                 WHERE id = ?
                 """,
-                (name, description, task, source, harness, _encode_files(files), exercise_id),
+                (name, description, task, source, harness, _encode_files(files), solution, exercise_id),
             )
         conn.commit()
     finally:

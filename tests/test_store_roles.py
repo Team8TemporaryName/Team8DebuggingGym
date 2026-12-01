@@ -173,7 +173,7 @@ def test_only_owner_can_update_exercise(tmp_path):
     client = _client(tmp_db)
     teacher = _teacher_headers(client)
     stored = _store_exercise(client, teacher)
-    ex = client.get(f"/api/exercises/{stored['id']}").json()
+    ex = client.get(f"/api/exercises/{stored['id']}", headers=teacher).json()
     assert ex["created_by"] == "teacher"
     # A second teacher cannot edit an exercise they did not create.
     store.create_user("other_teacher", "otherpass", role="teacher")

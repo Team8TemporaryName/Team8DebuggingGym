@@ -28,6 +28,13 @@ import {
   runHarnessLocally,
 } from "./exercise";
 
+/** A short, human-readable title derived from a generation prompt. */
+function titleFromPrompt(prompt: string): string {
+  const words = prompt.split(/\s+/).filter((w) => /[\w]/.test(w)).slice(0, 5);
+  const title = words.join(" ");
+  return title ? title[0].toUpperCase() + title.slice(1) : "Exercise";
+}
+
 /**
  * The Debugging Gym sidebar (a WebviewView).
  *
@@ -394,17 +401,69 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       return;
     }
     try {
-      const ex = await vscode.window.withProgress(
+      const result = await vscode.window.withProgress(
         { location: vscode.ProgressLocation.Notification, title: "Generating draft…" },
         async () => generateExercise(prompt),
       );
-      this.current = ex;
-      this.currentFolder = await createExerciseFolder(ex);
-      await openExerciseFolder(this.currentFolder);
-      this.post({ command: "status", text: "Draft generated. Edit the files, then upload to the server." });
+      if (!("failed" in result)) {
+        await this.openDraft(result);
+        return;
+      }
+      await this.handleGenerationFailure(result, prompt);
     } catch (e) {
       this.post({ command: "status", text: `Error: ${String(e)}` });
     }
+  }
+
+  /** Present the failed-generation choice: use the draft as-is or a blank one. */
+  private async handleGenerationFailure(
+    result: { failed: true; errors: string[]; attempts: number; draft: ExerciseMeta | null },
+    prompt: string,
+  ): Promise<void> {
+    const detail = result.errors.join("\n") || "the model could not produce a valid exercise.";
+    if (result.draft) {
+      const choice = await vscode.window.showWarningMessage(
+        `Generation failed after ${result.attempts} attempts:\n${detail}\n\n` +
+          "Use the last draft as-is (it may be incorrect)?",
+        "Use as-is",
+        "Get blank exercise",
+      );
+      if (choice === "Use as-is") {
+        const draft = { ...result.draft, id: result.draft.id || `exercise-${Date.now().toString(36)}` };
+        await this.openDraft(draft);
+      } else {
+        await this.openBlank(prompt);
+      }
+      return;
+    }
+    await vscode.window.showWarningMessage(
+      `Generation failed after ${result.attempts} attempts:\n${detail}\n\n` +
+        "No usable draft was produced; starting a blank exercise.",
+    );
+    await this.openBlank(prompt);
+  }
+
+  /** Open a generated draft (or blank scaffold) in its own folder. */
+  private async openDraft(ex: ExerciseMeta): Promise<void> {
+    this.current = ex;
+    this.currentFolder = await createExerciseFolder(ex);
+    await openExerciseFolder(this.currentFolder);
+    this.post({ command: "status", text: "Draft generated. Edit the files, then upload to the server." });
+  }
+
+  /** Open a blank exercise scaffold the teacher fills in by hand. */
+  private async openBlank(prompt: string): Promise<void> {
+    const draft: ExerciseMeta = {
+      id: `exercise-${Date.now().toString(36)}`,
+      name: titleFromPrompt(prompt),
+      task: "Fix the bug in this program.",
+      source: "# Write the program here.\n",
+      harness: "from exercise import *\n\n# Write your tests here.\n",
+      solution: "# Write the solution here.\n",
+      files: {},
+      generator: "teacher",
+    };
+    await this.openDraft(draft);
   }
 
   private async upload(makePublic: boolean): Promise<void> {
@@ -425,6 +484,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
         source: ex.source,
         harness: ex.harness,
         files: ex.files,
+        solution: ex.solution,
         visibility: makePublic ? "public" : "private",
       });
       this.post({ command: "status", text: `Uploaded "${ex.name}".` });

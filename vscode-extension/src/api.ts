@@ -18,7 +18,18 @@ export interface ExerciseMeta {
   files?: Record<string, string>;
   description?: string;
   completed?: boolean;
+  /** The correct program; only ever returned to a teacher, never a learner. */
+  solution?: string;
 }
+
+/**
+ * The result of a generation request. Either a usable exercise, or a ``failed``
+ * payload when the LLM could not package a verifiable exercise after retries
+ * (the caller offers the last ``draft`` as-is or a blank exercise).
+ */
+export type GenerationResult =
+  | ExerciseMeta
+  | { failed: true; errors: string[]; attempts: number; draft: ExerciseMeta | null };
 
 /** A row of the server exercise library with a completion marker (US-019). */
 export interface LibraryItem {
@@ -122,8 +133,8 @@ export async function logout(): Promise<void> {
 }
 
 /** Generate a draft exercise from a prompt (teacher only); it is not stored. */
-export async function generateExercise(prompt: string): Promise<ExerciseMeta> {
-  return api<ExerciseMeta>("/api/generate", {
+export async function generateExercise(prompt: string): Promise<GenerationResult> {
+  return api<GenerationResult>("/api/generate", {
     method: "POST",
     headers: headers(),
     body: JSON.stringify({ prompt }),
@@ -134,7 +145,7 @@ export async function generateExercise(prompt: string): Promise<ExerciseMeta> {
 export async function uploadExercise(
   exercise: Pick<
     ExerciseMeta,
-    "name" | "description" | "task" | "source" | "harness" | "files"
+    "name" | "description" | "task" | "source" | "harness" | "files" | "solution"
   > & { visibility?: string },
 ): Promise<{ id: string; name: string; description?: string | null }> {
   return api("/api/exercises", {

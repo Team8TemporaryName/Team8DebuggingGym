@@ -86,7 +86,16 @@ function jsonResponse(value) {
   return { json: async () => value };
 }
 
-function makeFrontend(verificationResult) {
+function makeFrontend(verificationResult, generateResult) {
+  const generatePayload = generateResult || {
+    id: "draft-1",
+    name: "Draft name",
+    description: "Draft description",
+    task: "Fix the off-by-one defect.",
+    source: "def total(nums):\n    return 0\n",
+    harness: "def run():\n    return True\n",
+    generator: "deterministic",
+  };
   const ids = [
     "kinds",
     "task",
@@ -170,15 +179,7 @@ function makeFrontend(verificationResult) {
     if (url === "/api/generate" && options.method === "POST") {
       return {
         ok: true,
-        json: async () => ({
-          id: "draft-1",
-          name: "Draft name",
-          description: "Draft description",
-          task: "Fix the off-by-one defect.",
-          source: "def total(nums):\n    return 0\n",
-          harness: "def run():\n    return True\n",
-          generator: "deterministic",
-        }),
+        json: async () => generatePayload,
       };
     }
     if (url === "/api/exercises" && options.method === "POST") {
@@ -265,7 +266,7 @@ function makeFrontend(verificationResult) {
     throw new Error(`Unexpected fetch request: ${url}`);
   };
 
-  const context = vm.createContext({ document, fetch, console, JSON, Object, Promise, alert: () => {} });
+  const context = vm.createContext({ document, fetch, console, JSON, Object, Promise, alert: () => {}, confirm: () => true });
   vm.runInContext(frontendSource, context, { filename: "app/static/app.js" });
   return { context, elements, requests, tabs };
 }
@@ -320,7 +321,7 @@ test("verifies a stored exercise", async () => {
   const request = app.requests.find((r) => r.url === "/api/exercises/ex-test/verify");
   assert.ok(request, "verification API must be called");
   assert.equal(request.options.method, "POST");
-  assert.equal(app.elements.get("result").textContent, "PASS: all cases passed");
+  assert.equal(app.elements.get("result").innerHTML, "PASS: all cases passed");
   assert.ok(app.elements.get("result").classList.contains("ok"));
   assert.ok(!app.elements.get("finish").classList.contains("hidden"));
   assert.equal(app.elements.get("run-verify").disabled, false);
@@ -403,4 +404,51 @@ test("teacher assigns an exercise to a group", async () => {
   const body = JSON.parse(request.options.body);
   assert.equal(body.target_type, "group");
   assert.equal(body.target, "7");
+});
+
+test("ansicolour codes in verification output are rendered as styled HTML", async () => {
+  const app = makeFrontend({ passed: true, output: "" });
+  const html = app.context.ansiToHtml("\x1b[31;1mFAILED\x1b[0m 2 tests, plain");
+  assert.ok(html.includes("FAILED</span>"), `expected a styled span, got: ${html}`);
+  assert.ok(/color:#c00/.test(html), `expected red styling, got: ${html}`);
+  assert.ok(/font-weight:bold/.test(html), `expected bold styling, got: ${html}`);
+  assert.ok(!html.includes("\x1b["), "ANSI escape sequences must be stripped");
+  assert.ok(html.includes("2 tests, plain"));
+});
+
+test("ansiToHtml strips other CSI control sequences", async () => {
+  const app = makeFrontend({ passed: true, output: "" });
+  const html = app.context.ansiToHtml("a\x1b[2Kb\x1b[?25l");
+  assert.ok(!html.includes("\x1b["), "CSI sequences must be removed");
+  assert.ok(html.includes("ab"));
+});
+
+test("generation failure offers the draft as-is or a blank exercise", async () => {
+  const failed = {
+    failed: true,
+    errors: ["Attempt 1: the buggy source passed every case"],
+    attempts: 3,
+    draft: {
+      name: "Broken draft",
+      task: "Fix it",
+      source: "def total(nums):\n    return 0\n",
+      harness: "def run():\n    return True\n",
+      solution: "def total(nums):\n    return 1\n",
+    },
+  };
+  // confirm() returns true -> keep the broken draft as-is.
+  const app = makeFrontend({ passed: true, output: "" }, failed);
+  await app.context.login("teacher", "teacher123");
+  app.elements.get("t-prompt").value = "some prompt";
+  await app.context.generateDraft();
+  assert.equal(app.elements.get("editor").value, "def total(nums):\n    return 0\n");
+  assert.ok(app.elements.get("t-result").textContent.includes("failed after 3 attempts"));
+
+  // confirm() returns false -> start from a blank exercise.
+  const blankApp = makeFrontend({ passed: true, output: "" }, failed);
+  blankApp.context.confirm = () => false;
+  await blankApp.context.login("teacher", "teacher123");
+  blankApp.elements.get("t-prompt").value = "some prompt";
+  await blankApp.context.generateDraft();
+  assert.match(blankApp.elements.get("editor").value, /Write the program here/);
 });

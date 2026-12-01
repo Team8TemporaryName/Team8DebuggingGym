@@ -35,6 +35,110 @@ function renderHighlighted(source) {
   document.getElementById("code").innerHTML = highlightPython(source);
 }
 
+// ---- ANSI escape sequences -> coloured HTML ---------------------------------
+// Pytest runs with --color=yes, so verification output is peppered with SGR
+// escape codes (e.g. "\x1b[31m"). Setting that straight into the DOM via
+// textContent shows the raw codes, so we translate them into styled <span>s
+// and strip any remaining control sequences before rendering.
+const ANSI_COLORS = {
+  30: "#000", 31: "#c00", 32: "#0c0", 33: "#aa0", 34: "#00c",
+  35: "#c0c", 36: "#0cc", 37: "#ccc",
+  90: "#666", 91: "#f00", 92: "#0f0", 93: "#ff0", 94: "#00f",
+  95: "#f0f", 96: "#0ff", 97: "#fff",
+};
+
+function xtermColor(n) {
+  if (n < 16) return ANSI_COLORS[n] || "#000";
+  if (n < 232) {
+    const levels = [0, 95, 135, 175, 215, 255];
+    n -= 16;
+    const r = levels[Math.floor(n / 36)];
+    const g = levels[Math.floor(n / 6) % 6];
+    const b = levels[n % 6];
+    return `rgb(${r},${g},${b})`;
+  }
+  if (n <= 255) {
+    const v = 8 + 10 * (n - 232);
+    return `rgb(${v},${v},${v})`;
+  }
+  return "#000";
+}
+
+function ansiToHtml(raw) {
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const style = { fg: null, bg: null, bold: false, italic: false, underline: false };
+  let open = false;
+  let out = "";
+  const styleToCss = () => {
+    const parts = [];
+    if (style.bold) parts.push("font-weight:bold");
+    if (style.italic) parts.push("font-style:italic");
+    if (style.underline) parts.push("text-decoration:underline");
+    if (style.fg) parts.push(`color:${style.fg}`);
+    if (style.bg) parts.push(`background-color:${style.bg}`);
+    return parts.join(";");
+  };
+  const closeSpan = () => {
+    if (open) {
+      out += "</span>";
+      open = false;
+    }
+  };
+  const apply = (codes) => {
+    closeSpan();
+    for (let i = 0; i < codes.length; i++) {
+      const c = codes[i];
+      if (c === 0) {
+        style.fg = null; style.bg = null; style.bold = false;
+        style.italic = false; style.underline = false;
+      } else if (c === 1) style.bold = true;
+      else if (c === 22) style.bold = false;
+      else if (c === 3) style.italic = true;
+      else if (c === 23) style.italic = false;
+      else if (c === 4) style.underline = true;
+      else if (c === 24) style.underline = false;
+      else if (c >= 30 && c <= 37) style.fg = ANSI_COLORS[c];
+      else if (c >= 90 && c <= 97) style.fg = ANSI_COLORS[c];
+      else if (c === 39) style.fg = null;
+      else if (c >= 40 && c <= 47) style.bg = ANSI_COLORS[c - 10];
+      else if (c >= 100 && c <= 107) style.bg = ANSI_COLORS[c - 10];
+      else if (c === 49) style.bg = null;
+      else if (c === 38 || c === 48) {
+        const isFg = c === 38;
+        if (codes[i + 1] === 5) {
+          const col = xtermColor(codes[i + 2]);
+          if (isFg) style.fg = col; else style.bg = col;
+          i += 2;
+        } else if (codes[i + 1] === 2) {
+          const col = `rgb(${codes[i + 2]},${codes[i + 3]},${codes[i + 4]})`;
+          if (isFg) style.fg = col; else style.bg = col;
+          i += 4;
+        }
+      }
+    }
+    const css = styleToCss();
+    if (css) {
+      out += `<span style="${css}">`;
+      open = true;
+    }
+  };
+  // Tokenize: plain text, SGR colour codes, and any other CSI sequence (stripped).
+  const re = /\x1b\[([0-9;]*)m|\x1b\[[0-9;?]*[A-Za-z]/g;
+  let last = 0;
+  let m;
+  while ((m = re.exec(raw))) {
+    out += esc(raw.slice(last, m.index));
+    if (m[1] !== undefined) {
+      const codes = m[1].split(";").filter((s) => s !== "").map(Number);
+      apply(codes.length ? codes : [0]);
+    }
+    last = re.lastIndex;
+  }
+  out += esc(raw.slice(last));
+  closeSpan();
+  return out;
+}
+
 // ---- Helpers ----------------------------------------------------------------
 
 function headers() {
@@ -204,6 +308,40 @@ async function logout() {
   loadLibrary();
 }
 
+function titleFromPrompt(prompt) {
+  const words = prompt.split(/\s+/).filter((w) => w && /[\w]/.test(w)).slice(0, 5);
+  const title = words.join(" ");
+  return title ? title[0].toUpperCase() + title.slice(1) : "Exercise";
+}
+
+function blankExercise(prompt) {
+  return {
+    name: titleFromPrompt(prompt),
+    description: prompt,
+    task: "Fix the bug in this program.",
+    source: "# Write the program here.\n",
+    harness: "from exercise import *\n\n# Write your tests here.\n",
+    solution: "# Write the solution here.\n",
+  };
+}
+
+function populateDraft(data) {
+  state.exercise = data;
+  state.draft = true;
+  state.editingId = null;
+  refreshTeacherActions();
+  document.getElementById("t-name").value = data.name || "";
+  document.getElementById("t-desc").value = data.description || "";
+  document.getElementById("t-visibility").value = "private";
+  document.getElementById("task").textContent = data.task || "";
+  document.getElementById("result").textContent = "";
+  document.getElementById("result").className = "result";
+  hide("finish");
+  show("exercise");
+  setTab("source");
+  document.getElementById("exercise").scrollIntoView({ behavior: "smooth" });
+}
+
 async function generateDraft() {
   if (state.role !== "teacher") {
     alert("Please log in as a teacher to generate an exercise.");
@@ -226,20 +364,28 @@ async function generateDraft() {
     out.textContent = data.detail || "Generation failed.";
     return;
   }
-  state.exercise = data;
-  state.draft = true;
-  state.editingId = null;
-  refreshTeacherActions();
-  document.getElementById("t-name").value = data.name;
-  document.getElementById("t-desc").value = data.description || "";
-  document.getElementById("t-visibility").value = "private";
-  document.getElementById("task").textContent = data.task;
-  document.getElementById("result").textContent = "";
-  document.getElementById("result").className = "result";
-  hide("finish");
-  show("exercise");
-  setTab("source");
-  document.getElementById("exercise").scrollIntoView({ behavior: "smooth" });
+  // The LLM retried and still could not produce a verifiable exercise. Let the
+  // teacher keep the broken draft as-is or start from a blank one to fill in.
+  if (data.failed) {
+    const detail = (data.errors || []).join("\n") || "the model could not produce a valid exercise.";
+    out.textContent = `Generation failed after ${data.attempts} attempts:\n${detail}`;
+    if (data.draft) {
+      const useAsIs = confirm(
+        `Generation failed after ${data.attempts} attempts:\n${detail}\n\n` +
+          "Use the last draft as-is (it may be incorrect)?\n" +
+          "OK = Use as-is    Cancel = Get a blank exercise"
+      );
+      populateDraft(useAsIs ? data.draft : blankExercise(prompt));
+      return;
+    }
+    alert(
+      `Generation failed after ${data.attempts} attempts:\n${detail}\n\n` +
+        "No usable draft was produced; starting a blank exercise."
+    );
+    populateDraft(blankExercise(prompt));
+    return;
+  }
+  populateDraft(data);
 }
 
 async function upload() {
@@ -266,6 +412,7 @@ async function upload() {
       task: state.exercise.task,
       source: state.exercise.source,
       harness: state.exercise.harness,
+      solution: state.exercise.solution || "",
     }),
   });
   const data = await res.json();
@@ -299,6 +446,7 @@ async function updateExercise() {
       task: state.exercise.task,
       source: state.exercise.source,
       harness: state.exercise.harness,
+      solution: state.exercise.solution || "",
     }),
   });
   const data = await res.json();
@@ -352,7 +500,10 @@ async function runVerify() {
       body: JSON.stringify({ source }),
     });
     const data = await res.json();
-    result.textContent = data.output || (data.passed ? "All cases passed." : "Harness failed.");
+    const out = data.output || (data.passed ? "All cases passed." : "Harness failed.");
+    // The harness output carries ANSI colour codes; render them as HTML and
+    // strip any leftover control sequences so the report is legible.
+    result.innerHTML = ansiToHtml(out);
     result.classList.toggle("ok", !!data.passed);
     result.classList.toggle("fail", !data.passed);
     if (data.passed) {

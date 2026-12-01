@@ -32,6 +32,12 @@
 
     <!-- Exercises tab: library (assigned + public) and the exercise viewer. -->
     <div id="page-exercises">
+      <section id="extension" class="card">
+        <h2>VS Code extension</h2>
+        <p>Install the Debugging Gym extension to debug exercises in your own editor.</p>
+        <a id="ext-download" class="primary button" href="/api/extension/download" download>Download the extension</a>
+      </section>
+
       <section id="browse" class="card">
         <h2>Assigned tasks</h2>
         <div id="library-assigned" class="kinds"><p class="hint">Loading…</p></div>
@@ -57,12 +63,6 @@
         <button id="run-verify" class="primary">Run the harness</button>
         <pre id="result" class="result"></pre>
         <button id="finish" class="primary finish hidden">Finish exercise</button>
-      </section>
-
-      <section id="extension" class="card">
-        <h2>VS Code extension</h2>
-        <p>Install the Debugging Gym extension to debug exercises in your own editor.</p>
-        <a id="ext-download" class="primary button" href="/api/extension/download" download>Download the extension</a>
       </section>
     </div>
 
