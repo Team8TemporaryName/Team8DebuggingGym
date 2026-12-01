@@ -3,7 +3,7 @@
 **Date:** 2026-11-30
 **Sprint:** SPRINT-07
 **Author:** @Doosuur14
-**Source decision:** [DEC-033](../../decisions.md#dec-033) — research and prototype container-based exercise isolation with a refresh/restart action, from the [Week 6 review](../../reports/week-06/meeting-report.md).
+**Source decision:** [DEC-033](../decisions.md#dec-033) — research and prototype container-based exercise isolation with a refresh/restart action, from the [Week 6 review](../../reports/week-06/meeting-report.md).
 
 ## Question
 
@@ -19,8 +19,8 @@ is committed.
 - **Server-side verification** already runs each learner's submission inside the
   `debug-runtime` container, a per-session, resource-limited container that owns
   the uploaded source for the session lifetime and exposes a Debug Adapter
-  Protocol server the learner's VS Code attaches to ([ADR-001](../../architecture/adr/ADR-001.md),
-  [FR-003](../../functional-requirements/fr/FR-003.md)). This is the sandboxing the
+  Protocol server the learner's VS Code attaches to ([ADR-001](../architecture/adr/ADR-001.md),
+  [FR-003](../functional-requirements/fr/FR-003.md)). This is the sandboxing the
   customer asked for and it already exists for the official verdict.
 - **Local verification** (the learner-editable harness run from the terminal) is
   *not* containerised today: `app/harness_runner.py` runs the learner's source
@@ -39,30 +39,30 @@ if they break it — is technically feasible with the existing Docker host and a
 `devcontainer`/remote-container workflow:
 
 - A per-exercise `Dockerfile` is already part of the exercise scaffolding the
-  product exposes to teachers ([DEC-034](../../decisions.md#dec-034)), so a
+  product exposes to teachers ([DEC-034](../decisions.md#dec-034)), so a
   container can be built from the same definition used on the server, giving
   reproducible local and remote environments.
 - VS Code's remote-container support lets the extension open a window attached to
   the sandbox and run its terminals inside it.
 - A refresh/restart action maps to the existing reconnect/restart flow in
-  [FR-004](../../functional-requirements/fr/FR-004.md): tear down the container and
+  [FR-004](../functional-requirements/fr/FR-004.md): tear down the container and
   start a fresh one from the base image.
 
 ## Limitations
 
 - **Resource cost on the shared VM.** A container per learner session already
   strains the single 16 GB / 8 CPU VM of `CON-01`; a local container per learner on
-  top of that must be bounded ([DEC-016](../../decisions.md#dec-016)). The product
+  top of that must be bounded ([DEC-016](../decisions.md#dec-016)). The product
   must cap how many runtimes run at once.
 - **Learner onboarding.** Starting a local container adds setup steps (Docker must
   be installed) that the re-scoped core task deliberately removes from ordinary use
-  ([DEC-027](../../decisions.md#dec-027)). A local sandbox is therefore a separate
+  ([DEC-027](../decisions.md#dec-027)). A local sandbox is therefore a separate
   opt-in experience, not part of the default learner flow.
 - **Work lost on restart.** Restarting a sandbox discards its filesystem state, so
   the refresh/restart action must be paired with the existing per-exercise Git
-  repository ([DEC-018](../../decisions.md#dec-018)) so learner work survives a
+  repository ([DEC-018](../decisions.md#dec-018)) so learner work survives a
   sandbox reset.
-- **No production promise.** As agreed in [DEC-033](../../decisions.md#dec-033), this
+- **No production promise.** As agreed in [DEC-033](../decisions.md#dec-033), this
   is a research/prototype commitment. The full production local-sandbox solution is
   not implemented and is deferred to later sprints; server-side isolation remains
   the authoritative protection.
