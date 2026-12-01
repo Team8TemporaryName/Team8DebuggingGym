@@ -56,7 +56,7 @@ def _write_files(tmp_path: Path, source: str, harness: str, files: dict[str, str
 def _run_local(tmp_path: Path, timeout: int) -> subprocess.CompletedProcess:
     """Run pytest directly on the host (development and tests)."""
     return subprocess.run(
-        [sys.executable, "-m", "pytest", "harness.py", "-q", "--color=yes"],
+        [sys.executable, "-m", "pytest", "harness.py", "-qrN", "--tb=no", "--color=yes"],
         cwd=tmp_path,
         capture_output=True,
         text=True,

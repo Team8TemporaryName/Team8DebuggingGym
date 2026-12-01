@@ -790,6 +790,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       const auth = await register(username, password);
       this.role = auth.role;
       this.username = auth.username;
+	  vscode.window.showInformationMessage(`Registered and logged in as ${auth.username}.`);
       this.post({ command: "status", text: `Registered and logged in as ${auth.username}.` });
       this.render();
       await this.refreshLibrary();
@@ -817,6 +818,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     }
     this.render();
     await this.refreshLibrary();
+    vscode.window.showInformationMessage("Logged out.");
     this.post({ command: "status", text: "Logged out." });
   }
 
@@ -834,6 +836,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       this.activeTab = id;
       this.render();
       await this.ensureFileOpen(open.folder);
+      vscode.window.showInformationMessage(`Opened "${ex.name}".`);
       this.post({ command: "status", text: `Opened "${ex.name}".` });
       if (ex.tracking) {
         this.startTracking(id);
@@ -978,6 +981,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     this.activeTab = ex.id;
     this.render();
     await this.ensureFileOpen(folder);
+    vscode.window.showInformationMessage("Draft generated. Edit the files, then upload to the server.");
     this.post({ command: "status", text: "Draft generated. Edit the files, then upload to the server." });
   }
 
@@ -1130,6 +1134,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
         solution: loaded.solution,
         visibility,
       });
+      vscode.window.showInformationMessage(`Created a copy "${data.name}".`);
       this.post({ command: "status", text: `Created a copy "${data.name}".` });
       // Open the new copy so the teacher owns it.
       await this.open(data.id);
@@ -1146,6 +1151,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       open.exercise = fresh;
       open.name = fresh.name;
       await this.reloadFolderFiles(open.folder);
+      vscode.window.showInformationMessage(`Re-downloaded "${fresh.name}".`);
       this.post({ command: "status", text: `Re-downloaded "${fresh.name}".` });
       this.render();
     } catch (e) {
@@ -1161,6 +1167,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
         this.stopTracking();
         this.activeTab = "available";
       }
+      vscode.window.showInformationMessage("Exercise removed from this machine.");
       this.post({ command: "status", text: "Exercise removed from this machine." });
       this.render();
     } catch (e) {
@@ -1211,6 +1218,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     const groupId = Number(groupIdStr);
     try {
       const group = await addGroupMember(groupId, username);
+      vscode.window.showInformationMessage(`Enrolled ${username} in "${group.name}".`);
       this.post({ command: "status", text: `Enrolled ${username} in "${group.name}".` });
       await this.loadManage();
     } catch (e) {
@@ -1227,6 +1235,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     const groupId = groupIdStr ? Number(groupIdStr) : undefined;
     try {
       await createStudent(username, password, groupId);
+      vscode.window.showInformationMessage(`Created student "${username}".`);
       this.post({ command: "status", text: `Created student "${username}".` });
       await this.loadManage();
     } catch (e) {
@@ -1242,7 +1251,8 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     if (this.role !== "teacher" || !exerciseId || !target) return;
     try {
       await assignExercise(exerciseId, targetType, target);
-      this.post({ command: "status", text: "Assigned." });
+      vscode.window.showInformationMessage("Assigned successfully.");
+      this.post({ command: "status", text: "Assigned successfully." });
       await this.loadAsn(exerciseId);
       await this.loadManage();
     } catch (e) {
@@ -1292,6 +1302,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
 
   private async runLocalHarness(open: OpenExercise): Promise<void> {
     try {
+      vscode.window.showInformationMessage("Running the harness locally…");
       this.post({ command: "status", text: "Running the harness locally…" });
       const { passed, output } = await runLocalTests(open.folder);
       this.showInTerminal(output);
@@ -1320,6 +1331,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     try {
       const source = await this.readSourceFor(open.folder);
       const loaded = await loadExerciseFolder(open.folder);
+      vscode.window.showInformationMessage("Running the harness…");
       this.post({ command: "status", text: "Running the harness…" });
       const result = await verifyExercise(open.exercise.id, source, loaded.files);
       const msg = result.passed
@@ -1342,7 +1354,8 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     return (await loadExerciseFolder(folder)).source;
   }
 
-  private printOutput(raw: string): void {
+  /** Write text to a temp file and print it in the shared Debugging Gym terminal. */
+  private showInTerminal(text: string): void {
     const { tmpdir } = require("os");
     const { writeFileSync } = require("fs");
     const { join } = require("path");

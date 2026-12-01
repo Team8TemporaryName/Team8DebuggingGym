@@ -2,11 +2,5 @@
 <project version="4">
   <component name="VcsDirectoryMappings">
     <mapping directory="" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/app/repos/work/ex-34b452/main" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/app/repos/work/ex-3b08ee/main" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/app/repos/work/ex-5b40ee/main" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/app/repos/work/ex-6e7b34/main" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/app/repos/work/ex-976893/main" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/app/repos/work/ex-b50f6a/main" vcs="Git" />
   </component>
 </project>

@@ -307,7 +307,7 @@ export async function runLocalTests(
   try {
     // ``cwd`` makes this cross-platform (no ``cd ... &&`` chain, which breaks
     // on some Windows shells), and the interpreter is chosen per-OS.
-    const { stdout, stderr } = await execAsync(`${pythonCommand()} -m pytest harness.py -q`, {
+    const { stdout, stderr } = await execAsync(`${pythonCommand()} -m pytest harness.py -q --color=yes`, {
       cwd: dir.fsPath,
       windowsHide: true,
     });
