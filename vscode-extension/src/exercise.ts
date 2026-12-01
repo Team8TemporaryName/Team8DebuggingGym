@@ -1,10 +1,36 @@
 "use strict";
 
 import * as vscode from "vscode";
-import { exec } from "child_process";
+import { exec, execSync } from "child_process";
 import { promisify } from "util";
 
 const execAsync = promisify(exec);
+
+/**
+ * The Python interpreter to run the harness with, detected for the current OS.
+ * On Windows the ``py`` launcher is preferred (it is not always on PATH), with
+ * ``python``/``python3`` as fallbacks; elsewhere ``python3`` then ``python``.
+ * The result is cached, so the probe only runs once.
+ */
+let _pythonCommand: string | null = null;
+function pythonCommand(): string {
+  if (_pythonCommand) return _pythonCommand;
+  const candidates =
+    process.platform === "win32"
+      ? ["py -3", "py", "python", "python3"]
+      : ["python3", "python"];
+  for (const candidate of candidates) {
+    try {
+      execSync(`${candidate} --version`, { stdio: "ignore", windowsHide: true });
+      _pythonCommand = candidate;
+      return candidate;
+    } catch {
+      // Try the next interpreter.
+    }
+  }
+  _pythonCommand = "python";
+  return _pythonCommand;
+}
 
 /**
  * Per-exercise folder management (DEC-018).
@@ -269,17 +295,29 @@ export async function applyExerciseUpdate(
 }
 
 /**
- * Run the exercise's pytest harness locally in a real VS Code terminal.
+ * Run the exercise's pytest harness locally and return the verdict plus output.
  *
- * Running in a terminal gives the learner the live, coloured pytest output
- * (expected vs. got and stack traces on failure) exactly as if they had typed
- * ``python -m pytest harness.py`` themselves. This is the "run the harness
- * yourself" path — the server-side hidden tests still decide the final verdict.
+ * Used by the "Run tests locally" action. The learner still sees the raw pytest
+ * output in the shared "Debugging Gym" terminal, but the extension also learns
+ * whether the harness passed so it can prompt them to verify remotely.
  */
-export function runHarnessLocally(dir: vscode.Uri): void {
-  const terminal = gymTerminal();
-  terminal.show(true);
-  terminal.sendText(`cd "${dir.fsPath}" && python -m pytest harness.py -q`);
+export async function runLocalTests(
+  dir: vscode.Uri,
+): Promise<{ passed: boolean; output: string }> {
+  try {
+    // ``cwd`` makes this cross-platform (no ``cd ... &&`` chain, which breaks
+    // on some Windows shells), and the interpreter is chosen per-OS.
+    const { stdout, stderr } = await execAsync(`${pythonCommand()} -m pytest harness.py -q`, {
+      cwd: dir.fsPath,
+      windowsHide: true,
+    });
+    const output = (stdout || stderr).trim();
+    return { passed: true, output: output || "All tests passed." };
+  } catch (e) {
+    const err = e as { stdout?: string; stderr?: string; message?: string };
+    const output = [err.stdout, err.stderr].filter(Boolean).join("\n").trim();
+    return { passed: false, output: output || err.message || "Tests failed." };
+  }
 }
 
 /**

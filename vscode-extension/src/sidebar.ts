@@ -38,7 +38,7 @@ import {
   loadExerciseFolder,
   openExerciseFolder,
   overwriteExerciseFolder,
-  runHarnessLocally,
+  runLocalTests,
 } from "./exercise";
 
 /** A short, human-readable title derived from a generation prompt. */
@@ -308,7 +308,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
   <div id="view-create" class="view">
     <h3>Create exercise</h3>
     <input id="create-name" placeholder="Name (optional)">
-    <textarea id="create-prompt" rows="3" placeholder="Describe the exercise, e.g. a function that stops one element short"></textarea>
+    <textarea id="create-prompt" rows="3" placeholder="Put the prompt to generate an exersizes, e.g. a function that stops one element short of an end of a sequence"></textarea>
     <button id="create-generate">Generate exercise</button>
     <button id="create-template" class="secondary">Generate empty template</button>
     <div id="status" class="status"></div>
@@ -418,7 +418,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
           renderLibrary('library-public', msg.public);
           renderLibrary('library-private', msg.private);
         } else {
-          renderLibrary('library-assigned', msg.assigned || []);
+          renderAssignedLibrary('library-assigned', msg.assigned || []);
           renderLibrary('library-public', msg.public || []);
         }
       } else if (msg.command === 'exercise') {
@@ -1026,7 +1026,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
         await this.verifyOpen(open);
         break;
       case "runLocal":
-        runHarnessLocally(open.folder);
+        await this.runLocalHarness(open);
         break;
       case "redownload":
         await this.redownload(open);
@@ -1287,7 +1287,24 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       this.notifyError("Open an exercise first.");
       return;
     }
-    runHarnessLocally(open.folder);
+    await this.runLocalHarness(open);
+  }
+
+  private async runLocalHarness(open: OpenExercise): Promise<void> {
+    try {
+      this.post({ command: "status", text: "Running the harness locally…" });
+      const { passed, output } = await runLocalTests(open.folder);
+      this.showInTerminal(output);
+      if (passed) {
+        vscode.window.showInformationMessage(
+          "All tests pass locally. Run 'Verify fix' to submit it to the server so it counts.",
+        );
+      } else {
+        vscode.window.showErrorMessage("The harness still fails. Keep debugging.");
+      }
+    } catch (e) {
+      this.notifyError(e);
+    }
   }
 
   private async verifyOpen(open: OpenExercise): Promise<void> {
@@ -1330,10 +1347,16 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     const { writeFileSync } = require("fs");
     const { join } = require("path");
     const file = join(tmpdir(), `debugging-gym-${Date.now()}.log`);
-    writeFileSync(file, raw, "utf-8");
+    writeFileSync(file, text, "utf-8");
     const terminal = gymTerminal();
     terminal.show(true);
-    terminal.sendText(`cat "${file}"`);
+    // `cat` is unavailable in Windows cmd, so use `type` there.
+    const print = process.platform === "win32" ? "type" : "cat";
+    terminal.sendText(`${print} "${file}"`);
+  }
+
+  private printOutput(raw: string): void {
+    this.showInTerminal(raw);
   }
 
   private async reloadFolderFiles(folder: vscode.Uri): Promise<void> {

@@ -105,9 +105,16 @@ def _index_html() -> str:
     return (STATIC_DIR / "index.html").read_text(encoding="utf-8")
 
 
-def _public_base_url() -> str:
-    """The externally reachable base URL, used to build git clone URLs."""
-    return os.environ.get("PUBLIC_BASE_URL", "http://localhost:8000").rstrip("/")
+def _git_base_url() -> str:
+    """The externally reachable base URL, used to build git clone URLs.
+
+    The git server is served on the same app, so the clone URL is built from the
+    address the app is bound to: ``APP_HOST`` / ``APP_PORT`` (the same values
+    uvicorn runs with), defaulting to ``http://localhost:8000``.
+    """
+    host = os.environ.get("APP_HOST", "localhost")
+    port = os.environ.get("APP_PORT", "8000")
+    return f"http://{host}:{port}"
 
 
 def _repo_files(exercise: dict) -> dict[str, str]:
@@ -231,7 +238,7 @@ async def git_credentials(request: Request) -> JSONResponse:
         {
             "username": creds["username"],
             "password": creds["password"],
-            "base_url": f"{_public_base_url()}/git",
+            "base_url": f"{_git_base_url()}/git",
         }
     )
 
@@ -803,7 +810,7 @@ async def get_exercise(request: Request, exercise_id: str) -> JSONResponse:
             # never on public ones.
             "tracking": (not teacher) and store.assigned_to_user(username, exercise_id),
             "git_clone_url": (
-                f"{_public_base_url()}/git/{exercise_id}.git" if teacher else None
+                f"{_git_base_url()}/git/{exercise_id}.git" if teacher else None
             ),
         }
     )

@@ -42,6 +42,24 @@ no network or budget. To use the LLM, set `LLM_API_KEY` to your provider key
 and, if needed, `LLM_ENDPOINT` and `LLM_MODEL`. `.env` is git-ignored and never
 committed.
 
+### Git clone URLs
+
+When a teacher copies the **git clone URL** for one of their exercises, the
+link is built from the address the app is served on. Because the git server runs
+on the same app, there are no separate git variables — the URL uses the app's
+own `APP_HOST` and `APP_PORT` (default `localhost:8000`). If that default is
+wrong for your setup (for example the port is taken, or you clone from another
+machine), set `APP_HOST` and `APP_PORT` in `.env` to the address the app is
+served on and launch uvicorn on the same port, e.g.:
+
+```bash
+APP_HOST=10.93.26.223 APP_PORT=9000 uvicorn app.main:app --host 0.0.0.0 --port 9000
+```
+
+`APP_HOST` must be reachable from wherever you will `git clone`. Also update the
+VS Code extension's `debuggingGym.baseUrl` setting to the same address so the
+extension can reach the API.
+
 ## Run the product
 
 Start the web server:
