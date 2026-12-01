@@ -28,9 +28,11 @@ import json
 import os
 import re
 import secrets
+import warnings
 from typing import Any
 
 import httpx
+import urllib3
 
 from .harness_runner import verify_fix
 
@@ -272,7 +274,12 @@ def student_harness(full_harness: str) -> str:
 
 
 def _llm_exercise(prompt: str, feedback: str = "") -> dict[str, Any] | None:
-    """Try to generate an exercise through the LLM; None if unavailable or unusable."""
+    """Try to generate an exercise through the LLM.
+
+    Returns an exercise dict on success, ``None`` when no API key is configured,
+    or raises :class:`_LLMError` with a specific reason when the request could
+    not be completed or the response was unusable.
+    """
     if not LLM_API_KEY:
         return None
     instruction = (
@@ -296,58 +303,99 @@ def _llm_exercise(prompt: str, feedback: str = "") -> dict[str, Any] | None:
             "again, returning exactly the same JSON structure:\n" + feedback
         )
     try:
-        resp = httpx.post(
-            LLM_ENDPOINT,
-            headers={"Authorization": f"Bearer {LLM_API_KEY}"},
-            data=json.dumps(
-                {
-                    "model": LLM_MODEL,
-                    "messages": [{"role": "user", "content": instruction}],
-                }
-            ),
-            timeout=20.0,
-        )
+        with warnings.catch_warnings():
+            # Self-hosted LLM endpoints often use plain HTTP or self-signed
+            # certificates; skip TLS verification so prompting still works.
+            warnings.simplefilter("ignore", urllib3.exceptions.InsecureRequestWarning)
+            resp = httpx.post(
+                LLM_ENDPOINT,
+                headers={"Authorization": f"Bearer {LLM_API_KEY}"},
+                data=json.dumps(
+                    {
+                        "model": LLM_MODEL,
+                        "messages": [{"role": "user", "content": instruction}],
+                    }
+                ),
+                timeout=20.0,
+                verify=False,
+            )
+    except httpx.TransportError as e:  # connection refused, DNS, timeout, TLS, ...
+        raise _LLMError(
+            f"could not reach the model server at {LLM_ENDPOINT} "
+            "(connection or timeout error)"
+        ) from e
+    try:
         resp.raise_for_status()
-        content = resp.json()["choices"][0]["message"]["content"]
-
+    except httpx.HTTPStatusError as e:
+        raise _LLMError(f"the model server returned HTTP {resp.status_code}") from e
+    try:
+        data = resp.json()
+        content = data["choices"][0]["message"]["content"]
+    except (ValueError, KeyError, TypeError, IndexError) as e:
+        raise _LLMError("the model server returned an unexpected response body") from e
+    try:
         parsed = json.loads(content)
-        # A usable exercise needs all four core fields.
-        for key in ("source", "solution", "harness", "task"):
-            if not isinstance(parsed.get(key), str) or not parsed[key].strip():
-                return None
-        files = parsed.get("files")
-        if not isinstance(files, dict):
-            files = {}
-        return {
-            "task": parsed["task"],
-            "source": parsed["source"],
-            "solution": parsed["solution"],
-            "harness": parsed["harness"],
-            "files": files,
-            "generator": "llm",
-        }
-    except Exception as e:  # noqa: BLE001 - network/parse errors map to a retry
-        print(e)
-        return None
+    except ValueError as e:
+        raise _LLMError("the model returned output that is not valid JSON") from e
+    # A usable exercise needs all four core fields.
+    for key in ("source", "solution", "harness", "task"):
+        if not isinstance(parsed.get(key), str) or not parsed[key].strip():
+            raise _LLMError(
+                "the model returned JSON missing the required string fields "
+                "(source, solution, harness, task)"
+            )
+    files = parsed.get("files")
+    if files is None:
+        files = {}
+    elif not isinstance(files, dict):
+        raise _LLMError("the model returned a malformed 'files' field")
+    return {
+        "task": parsed["task"],
+        "source": parsed["source"],
+        "solution": parsed["solution"],
+        "harness": parsed["harness"],
+        "files": files,
+        "generator": "llm",
+    }
+
+
+class _LLMError(Exception):
+    """A specific reason why LLM exercise generation could not complete."""
 
 
 def _verify_generated(raw: dict[str, Any]) -> dict[str, Any]:
     """Check a generated exercise: buggy source must fail, solution must pass."""
-    source = raw.get("source")
-    solution = raw.get("solution")
-    harness = raw.get("harness")
-    if not source or not solution or not harness:
-        return {"ok": False, "error": "the response was missing source/solution/harness."}
+    missing = [k for k in ("source", "solution", "harness") if not raw.get(k)]
+    if missing:
+        return {
+            "ok": False,
+            "error": f"the response was missing: {', '.join(missing)}.",
+        }
+    source = raw["source"]
+    solution = raw["solution"]
+    harness = raw["harness"]
+    test_count = len(_split_harness(harness)[1])
+    if test_count == 0:
+        return {
+            "ok": False,
+            "error": "the harness defines no tests, so nothing could be verified.",
+        }
     buggy = verify_fix("gen-buggy", source, harness, raw.get("files"))
     sol = verify_fix("gen-solution", solution, harness, raw.get("files"))
     problems = []
     if buggy["passed"]:
-        problems.append("the buggy 'source' passed every harness case (it must fail at least one)")
+        problems.append(
+            f"the buggy 'source' passed all {test_count} harness cases; it must fail at "
+            "least one so there is actually something to debug"
+        )
     if not sol["passed"]:
-        problems.append("the 'solution' did not pass every harness case")
+        problems.append(
+            f"the 'solution' failed at least one of the {test_count} harness cases and "
+            "is therefore not a correct answer"
+        )
     if problems:
-        return {"ok": False, "error": "; ".join(problems)}
-    return {"ok": True}
+        return {"ok": False, "error": "; ".join(problems) + ".", "test_count": test_count}
+    return {"ok": True, "test_count": test_count}
 
 
 def _generate_with_llm(kind: str, prompt: str) -> dict[str, Any]:
@@ -356,10 +404,20 @@ def _generate_with_llm(kind: str, prompt: str) -> dict[str, Any]:
     feedback = ""
     last: dict[str, Any] | None = None
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        raw = _llm_exercise(prompt, feedback)
+        try:
+            raw = _llm_exercise(prompt, feedback)
+        except _LLMError as e:
+            errors.append(f"Attempt {attempt}: {e}")
+            # A transient network/server failure is worth retrying as-is.
+            feedback = (
+                "The previous attempt did not complete. Return a valid exercise "
+                "with the requested JSON structure."
+            )
+            continue
         if raw is None:
             errors.append(
-                f"Attempt {attempt}: the model did not return a usable exercise."
+                f"Attempt {attempt}: no LLM API key is configured, so generation "
+                "fell back to nothing usable."
             )
             feedback = (
                 "The response was not valid JSON with non-empty string keys "

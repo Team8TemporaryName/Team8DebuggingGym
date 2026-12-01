@@ -99,6 +99,31 @@ def test_verify_generated_rejects_solution_that_fails():
     assert "solution" in verdict["error"]
 
 
+def test_verify_generated_reports_test_count():
+    """Verification failures state how many harness cases were involved."""
+    ex = _run(generator.create_exercise("off-by-one"))
+    bad = dict(ex, source=ex["solution"])  # bug missing -> passes everything
+    verdict = generator._verify_generated(bad)
+    assert verdict["ok"] is False
+    assert f"passed all {generator.TEST_COUNT} harness cases" in verdict["error"]
+
+
+def test_verify_generated_lists_missing_fields():
+    """A response missing required fields names them individually."""
+    ex = _run(generator.create_exercise("off-by-one"))
+    verdict = generator._verify_generated({k: v for k, v in ex.items() if k != "solution"})
+    assert verdict["ok"] is False
+    assert "solution" in verdict["error"]
+
+
+def test_verify_generated_rejects_harness_with_no_tests():
+    """A harness with no test functions cannot be verified."""
+    ex = _run(generator.create_exercise("off-by-one"))
+    verdict = generator._verify_generated(dict(ex, harness="from exercise import *\n\n"))
+    assert verdict["ok"] is False
+    assert "no tests" in verdict["error"]
+
+
 # --- LLM retry / failure contract --------------------------------------------
 
 
@@ -117,6 +142,49 @@ def test_llm_failure_after_retries_reports_failed(monkeypatch):
     assert calls["n"] == generator.MAX_ATTEMPTS
     assert result["attempts"] == generator.MAX_ATTEMPTS
     assert result["draft"] is None
+
+
+def test_llm_connection_error_reports_specific_reason(monkeypatch):
+    """A connection error surfaces a distinct, informative message."""
+    monkeypatch.setattr(generator, "LLM_API_KEY", "test-key")
+
+    def broken(prompt, feedback=""):
+        raise generator._LLMError("could not reach the model server (connection or timeout error)")
+
+    monkeypatch.setattr(generator, "_llm_exercise", broken)
+    result = _run(generator.create_exercise("off-by-one", "some prompt"))
+    assert result["failed"] is True
+    assert all("Attempt " in e for e in result["errors"])
+    assert all("could not reach the model server" in e for e in result["errors"])
+
+
+def test_llm_invalid_json_reports_specific_reason(monkeypatch):
+    """Malformed model output surfaces a distinct, informative message."""
+    monkeypatch.setattr(generator, "LLM_API_KEY", "test-key")
+
+    def malformed(prompt, feedback=""):
+        raise generator._LLMError("the model returned output that is not valid JSON")
+
+    monkeypatch.setattr(generator, "_llm_exercise", malformed)
+    result = _run(generator.create_exercise("off-by-one", "some prompt"))
+    assert result["failed"] is True
+    assert all("not valid JSON" in e for e in result["errors"])
+
+
+def test_llm_missing_fields_reports_specific_reason(monkeypatch):
+    """A response missing required fields surfaces a distinct message."""
+    monkeypatch.setattr(generator, "LLM_API_KEY", "test-key")
+
+    def missing(prompt, feedback=""):
+        raise generator._LLMError(
+            "the model returned JSON missing the required string fields "
+            "(source, solution, harness, task)"
+        )
+
+    monkeypatch.setattr(generator, "_llm_exercise", missing)
+    result = _run(generator.create_exercise("off-by-one", "some prompt"))
+    assert result["failed"] is True
+    assert all("missing the required string fields" in e for e in result["errors"])
 
 
 def test_llm_retries_then_succeeds(monkeypatch):
