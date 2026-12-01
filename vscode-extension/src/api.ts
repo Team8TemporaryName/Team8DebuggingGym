@@ -24,6 +24,8 @@ export interface ExerciseMeta {
   tracking?: boolean;
   /** The git clone URL for the teacher who owns the exercise. */
   git_clone_url?: string;
+  /** The username of the teacher who created the exercise (teachers only). */
+  created_by?: string;
 }
 
 /**
@@ -159,6 +161,21 @@ export async function uploadExercise(
   });
 }
 
+/** Update a stored exercise (owner teacher only). */
+export async function updateExercise(
+  id: string,
+  exercise: Pick<
+    ExerciseMeta,
+    "name" | "description" | "task" | "source" | "harness" | "files" | "solution"
+  > & { visibility?: string },
+): Promise<{ id: string; name: string; description?: string | null }> {
+  return api(`/api/exercises/${id}`, {
+    method: "PUT",
+    headers: headers(),
+    body: JSON.stringify(exercise),
+  });
+}
+
 /**
  * The server's stored exercise library with completion markers, merged from the
  * "assigned tasks" and "public tasks" views so a student sees both their
@@ -175,6 +192,16 @@ export async function listLibrary(): Promise<LibraryItem[]> {
     seen.add(item.id);
     return true;
   });
+}
+
+/** The learner's assigned exercises (private, specifically assigned to them). */
+export async function listAssignedExercises(): Promise<LibraryItem[]> {
+  return api<LibraryItem[]>("/api/exercises?view=assigned", { headers: headers() });
+}
+
+/** The public exercises any learner can browse. */
+export async function listPublicExercises(): Promise<LibraryItem[]> {
+  return api<LibraryItem[]>("/api/exercises?view=public", { headers: headers() });
 }
 
 /** Fetch a stored exercise by id, reading server state not local files. */

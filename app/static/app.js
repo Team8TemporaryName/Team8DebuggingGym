@@ -185,8 +185,13 @@ function ownsExercise(ex) {
 }
 
 function refreshTeacherActions() {
+  const isOwned = state.editingId !== null;
+  const viewingExisting = state.role === "teacher" && state.exercise && !state.draft;
   document.getElementById("t-upload").classList.toggle("hidden", !state.draft);
-  document.getElementById("t-update").classList.toggle("hidden", state.editingId === null);
+  // Teachers editing their own exercise update it; viewing someone else's, they
+  // can create their own copy instead.
+  document.getElementById("t-update").classList.toggle("hidden", !isOwned);
+  document.getElementById("t-copy").classList.toggle("hidden", !(viewingExisting && !isOwned));
 }
 
 // ---- Progress tracking (server-side git on the learner's behalf) ------------
@@ -265,14 +270,15 @@ async function openExercise(id) {
   show("exercise");
   show("verify");
   setTab("source");
-  // When a teacher opens one of their own exercises, populate the editable
-  // name/description/visibility fields so they can edit and update the server.
-  if (ownsExercise(ex)) {
-    state.editingId = ex.id;
+  // A teacher opening any exercise sees the editable name/description/visibility
+  // fields, so they can update their own exercise or create a copy of someone
+  // else's (the Update/Create copy button reflects the ownership).
+  if (state.role === "teacher") {
     document.getElementById("t-name").value = ex.name || "";
     document.getElementById("t-desc").value = ex.description || "";
     document.getElementById("t-visibility").value =
       ex.visibility === "public" ? "public" : "private";
+    state.editingId = ownsExercise(ex) ? ex.id : null;
   } else {
     state.editingId = null;
   }
@@ -447,12 +453,17 @@ async function generateDraft() {
 }
 
 async function upload() {
+  await publishNew("Uploaded");
+}
+
+/** Publish the current exercise as a new exercise owned by the teacher. */
+async function publishNew(verb) {
   if (state.role !== "teacher") {
     alert("Please log in as a teacher to upload an exercise.");
     return;
   }
   if (!state.exercise) {
-    alert("Generate a draft first.");
+    alert("Nothing to upload.");
     return;
   }
   setTab(state.activeTab);
@@ -474,14 +485,21 @@ async function upload() {
     }),
   });
   const data = await res.json();
-  out.textContent = res.ok ? `Uploaded "${data.name}".` : (data.detail || "Upload failed.");
+  out.textContent = res.ok ? `${verb} "${data.name}".` : (data.detail || "Upload failed.");
   if (res.ok) {
+    // The on-screen exercise is now the new, teacher-owned copy.
     state.draft = false;
+    state.exercise.id = data.id;
     state.editingId = data.id;
     refreshTeacherActions();
     loadLibrary();
     loadManage();
   }
+}
+
+/** Copy another teacher's exercise so it belongs to the current teacher. */
+async function createCopy() {
+  await publishNew("Created a copy");
 }
 
 async function updateExercise() {
@@ -789,6 +807,7 @@ document.getElementById("auth-logout").addEventListener("click", logout);
 document.getElementById("t-generate").addEventListener("click", generateDraft);
 document.getElementById("t-upload").addEventListener("click", upload);
 document.getElementById("t-update").addEventListener("click", updateExercise);
+document.getElementById("t-copy").addEventListener("click", createCopy);
 document.getElementById("grp-create").addEventListener("click", createGroup);
 document.getElementById("stu-create").addEventListener("click", createStudent);
 document.getElementById("asn-add").addEventListener("click", assignExercise);

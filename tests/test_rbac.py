@@ -267,6 +267,47 @@ def test_group_deletion_removes_memberships(tmp_path):
     assert client.get(f"/api/exercises/{ex['id']}", headers=student["headers"]).status_code == 403
 
 
+def test_teacher_can_view_and_copy_another_teachers_exercise(tmp_path):
+    """A teacher can open another teacher's exercise and create their own copy."""
+    client = _client(str(tmp_path / "gym.db"))
+    teacher_a = _teacher_headers(client)
+    ex_a = _store_exercise(client, teacher_a, "private")
+
+    # A second teacher can read the full exercise (harness + solution).
+    store.create_user("teacher_b", "otherpass", role="teacher")
+    teacher_b = {
+        "x-session": client.post(
+            "/api/auth/login", json={"username": "teacher_b", "password": "otherpass"}
+        ).json()["session"]
+    }
+    viewed = client.get(f"/api/exercises/{ex_a['id']}", headers=teacher_b)
+    assert viewed.status_code == 200
+    assert viewed.json()["source"]
+    assert "solution" in viewed.json()
+
+    # Teacher B makes a copy: a brand new exercise owned by them.
+    body = viewed.json()
+    copied = client.post(
+        "/api/exercises",
+        headers=teacher_b,
+        json={
+            "name": "Copied exercise",
+            "description": body.get("description") or "",
+            "task": body["task"],
+            "source": body["source"],
+            "solution": body["solution"] or "",
+            "harness": body["harness"],
+            "visibility": "private",
+        },
+    )
+    assert copied.status_code == 200
+    new_id = copied.json()["id"]
+    assert new_id != ex_a["id"]
+    fetched = client.get(f"/api/exercises/{new_id}", headers=teacher_b).json()
+    assert fetched["name"] == "Copied exercise"
+    assert fetched["created_by"] == "teacher_b"
+
+
 def test_default_visibility_is_private(tmp_path):
     """An upload without a visibility field defaults to private."""
     client = _client(str(tmp_path / "gym.db"))

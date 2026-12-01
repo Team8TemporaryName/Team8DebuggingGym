@@ -116,6 +116,7 @@ function makeFrontend(verificationResult, generateResult) {
     "t-generate",
     "t-upload",
     "t-update",
+    "t-copy",
     "auth-username",
     "auth-password",
     "auth-login",
@@ -250,6 +251,20 @@ function makeFrontend(verificationResult, generateResult) {
         source: "def total(nums):\n    return 0\n",
         harness: "def run():\n    return True\n",
         created_by: "teacher",
+        visibility: "private",
+      });
+    }
+    if (url === "/api/exercises/ex-other" && !options.method) {
+      // A stored exercise created by a DIFFERENT teacher.
+      return jsonResponse({
+        id: "ex-other",
+        name: "Someone else's exercise",
+        task: "Fix it.",
+        source: "def total(nums):\n    return 0\n",
+        harness: "def run():\n    return True\n",
+        solution: "def total(nums):\n    return sum(nums)\n",
+        created_by: "another_teacher",
+        visibility: "public",
       });
     }
     if (url === "/api/exercises/multi" && !options.method) {
@@ -451,4 +466,29 @@ test("generation failure offers the draft as-is or a blank exercise", async () =
   blankApp.elements.get("t-prompt").value = "some prompt";
   await blankApp.context.generateDraft();
   assert.match(blankApp.elements.get("editor").value, /Write the program here/);
+});
+
+test("teacher can create a copy of another teacher's exercise", async () => {
+  const app = makeFrontend({ passed: true, output: "" });
+  await app.context.login("teacher", "teacher123");
+  await app.context.openExercise("ex-other");
+
+  // The editable fields are populated even though the exercise is not owned.
+  assert.equal(app.elements.get("t-name").value, "Someone else's exercise");
+  assert.equal(app.elements.get("t-visibility").value, "public");
+  // Update is hidden; Create copy is shown instead.
+  assert.ok(app.elements.get("t-update").classList.contains("hidden"));
+  assert.ok(!app.elements.get("t-copy").classList.contains("hidden"));
+
+  app.elements.get("t-name").value = "My copy";
+  await app.context.createCopy();
+
+  const request = app.requests.find(
+    (r) => r.url === "/api/exercises" && r.options.method === "POST"
+  );
+  assert.ok(request, "create-copy must POST a new exercise");
+  const body = JSON.parse(request.options.body);
+  assert.equal(body.name, "My copy");
+  assert.equal(body.source, "def total(nums):\n    return 0\n");
+  assert.equal(body.solution, "def total(nums):\n    return sum(nums)\n");
 });

@@ -13,8 +13,9 @@ import {
   GroupInfo,
   LibraryItem,
   listAssignments,
+  listAssignedExercises,
   listGroups,
-  listLibrary,
+  listPublicExercises,
   listStudents,
   login,
   logout,
@@ -24,14 +25,17 @@ import {
   trackRebase,
   trackStart,
   trackStatus,
+  updateExercise,
   uploadExercise,
   verifyExercise,
 } from "./api";
 import {
   applyExerciseUpdate,
   createExerciseFolder,
+  deleteExerciseFolder,
   loadExerciseFolder,
   openExerciseFolder,
+  overwriteExerciseFolder,
   runHarnessLocally,
 } from "./exercise";
 
@@ -42,29 +46,35 @@ function titleFromPrompt(prompt: string): string {
   return title ? title[0].toUpperCase() + title.slice(1) : "Exercise";
 }
 
+interface OpenExercise {
+  id: string;
+  name: string;
+  folder: vscode.Uri;
+  exercise: ExerciseMeta;
+  /** Whether this is a local draft not yet stored on the server. */
+  isDraft: boolean;
+}
+
 /**
  * The Debugging Gym sidebar (a WebviewView).
  *
- * The primary learner/teacher surface (DEC-015). It matches the web app:
- * students browse the server-stored exercises and solve them; a teacher can
- * log in with an access key and generate new exercises from a prompt, stored
- * on the server. Verification always reads the server-stored harness (US-013),
- * and the library shows a completion marker once an exercise is solved
- * (US-019).
+ * The interface is organised into tabs: an "Available exercises" list (with
+ * assigned and public sections), teacher-only "Manage groups and assignments"
+ * and "Create exercise" tabs, and one tab per open exercise. Teachers see
+ * management tools (name/description + Update/Upload/Create copy) at the top
+ * of an exercise tab.
  */
-
 export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
   public static readonly viewType = "debuggingGym.sidebar";
 
   private view?: vscode.WebviewView;
-  private current?: ExerciseMeta;
-  private currentFolder?: vscode.Uri;
-  private library: LibraryItem[] = [];
   private role?: string;
+  private username?: string;
   private groups: GroupInfo[] = [];
   private students: string[] = [];
+  private openExercises: Map<string, OpenExercise> = new Map();
+  private activeTab = "available";
   private trackTimer?: NodeJS.Timeout;
-  private trackingId?: string;
   private updateShown = false;
 
   resolveWebviewView(view: vscode.WebviewView): void {
@@ -74,7 +84,16 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     view.webview.onDidReceiveMessage(async (msg) => {
       await this.handle(msg);
     });
+    // Re-render when the view becomes visible again so the session and the
+    // exercise list survive switching activity-bar tabs.
+    view.onDidChangeVisibility(() => {
+      this.render();
+      void this.refreshLibrary();
+      if (this.role === "teacher") void this.loadManage();
+    });
+    this.render();
     void this.refreshLibrary();
+    if (this.role === "teacher") void this.loadManage();
   }
 
   private html(): string {
@@ -83,164 +102,196 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
 <head>
 <meta charset="UTF-8">
 <style>
-  body { font-family: var(--vscode-font-family); color: var(--vscode-foreground); padding: 0.5rem; }
+  body { font-family: var(--vscode-font-family); color: var(--vscode-foreground); padding: 0.25rem 0.5rem; }
   h3 { margin: 0 0 0.5rem; }
-  button { display: block; width: 100%; margin: 0.25rem 0; padding: 0.4rem;
-    background: var(--vscode-button-background); color: var(--vscode-button-foreground);
-    border: none; cursor: pointer; }
+  .tabbar { display: flex; flex-wrap: wrap; gap: 0.2rem; margin-bottom: 0.5rem; }
+  .tab { display: flex; align-items: center; gap: 0.25rem; background: var(--vscode-button-secondaryBackground);
+    color: var(--vscode-button-secondaryForeground); border: 1px solid transparent; cursor: pointer;
+    padding: 0.2rem 0.5rem; font-size: 0.85rem; }
+  .tab.active { border-color: var(--vscode-focusBorder, #007acc); }
+  .tab .x { background: none; border: none; color: inherit; cursor: pointer; padding: 0 0.15rem; font-size: 0.9rem; line-height: 1; }
+  .tab .x:hover { opacity: 0.7; }
+  button { background: var(--vscode-button-background); color: var(--vscode-button-foreground);
+    border: none; cursor: pointer; padding: 0.4rem 0.6rem; }
   button.secondary { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
+  .row { display: flex; gap: 0.25rem; }
+  .row button { flex: 1; }
   input, select, textarea { width: 100%; box-sizing: border-box; margin: 0.25rem 0;
     background: var(--vscode-input-background); color: var(--vscode-input-foreground);
     border: 1px solid var(--vscode-input-border, transparent); }
-  .section { margin-top: 1rem; }
-  .item { margin: 0.25rem 0; cursor: pointer; padding: 0.25rem; }
+  textarea { resize: vertical; }
+  .section { margin-top: 0.75rem; }
+  .view { display: none; }
+  .view.active { display: block; }
+  .item { margin: 0.2rem 0; cursor: pointer; padding: 0.2rem; }
   .item:hover { text-decoration: underline; }
   .done::after { content: " ✓"; color: var(--vscode-charts-green, green); }
   .status { margin-top: 0.5rem; font-style: italic; white-space: pre-wrap; }
   .task { margin-top: 0.5rem; padding: 0.4rem; background: var(--vscode-editor-inactiveSelectionBackground); white-space: pre-wrap; }
-  .row { display: flex; gap: 0.25rem; }
-  .row button { flex: 1; }
-  .hidden { display: none; }
+  .muted { color: var(--vscode-descriptionForeground); }
+  .hidden { display: none !important; }
+  .check { display: flex; align-items: center; gap: 0.35rem; margin: 0.25rem 0; }
+  .check input { width: auto; margin: 0; }
 </style>
 </head>
 <body>
-  <h3>Debugging Gym</h3>
-  <div class="row" style="margin-bottom:0.5rem">
-    <span id="role-label" style="flex:1"></span>
-    <button id="logout" class="secondary" style="flex:0; width:auto; display:none">Log out</button>
-  </div>
-  <div id="loginBox" class="section">
-    <input id="username" placeholder="Username">
-    <input id="password" type="password" placeholder="Password">
-    <div class="row">
-      <button id="loginGo">Log in</button>
-      <button id="registerGo" class="secondary">Register</button>
+  <div class="tabbar" id="tabbar"></div>
+
+  <!-- Available exercises -->
+  <div id="view-available" class="view">
+    <h3 id="assigned-heading">Assigned exercises</h3>
+    <div id="library-assigned"><span class="status">Loading…</span></div>
+    <div id="public-block">
+      <h3>Public exercises</h3>
+      <div id="library-public"><span class="status">Loading…</span></div>
+    </div>
+    <div class="row section">
+      <button id="refresh" class="secondary">↻ Refresh</button>
+      <button id="logout" class="secondary hidden">Log out</button>
+    </div>
+    <div id="loginBox" class="section hidden">
+      <input id="username" placeholder="Username">
+      <input id="password" type="password" placeholder="Password">
+      <div class="row">
+        <button id="loginGo">Log in</button>
+        <button id="registerGo" class="secondary">Register</button>
+      </div>
     </div>
   </div>
-  <div id="teacherPanel" class="section hidden">
-    <h3>Teacher — create an exercise</h3>
-    <label for="prompt">Prompt</label>
-    <textarea id="prompt" rows="2" placeholder="e.g. a function that stops one element short"></textarea>
-    <button id="generate">Generate draft</button>
-    <label style="margin-top:0.5rem"><input type="checkbox" id="makePublic"> Make this exercise public</label>
-    <button id="upload" class="secondary">Upload to server</button>
-    <button id="gitClone" class="secondary">Copy git clone URL</button>
-    <details id="manageSection" class="section">
-      <summary>Manage groups &amp; assignments</summary>
-      <h3>Groups</h3>
-      <div class="row">
-        <input id="grpName" placeholder="Group name">
-        <button id="grpCreate" class="secondary">Create</button>
-      </div>
-      <div id="grpList"></div>
-      <h3>New student account</h3>
-      <input id="stuName" placeholder="Username">
-      <input id="stuPass" type="password" placeholder="Password">
-      <select id="stuGroup"></select>
-      <button id="stuCreate" class="secondary">Create student</button>
-      <h3>Assign exercise</h3>
-      <select id="asnExercise"></select>
-      <div class="row">
-        <select id="asnType">
-          <option value="group">Group</option>
-          <option value="student">Student</option>
-        </select>
-        <select id="asnTarget"></select>
-      </div>
-      <button id="asnGo" class="secondary">Assign</button>
-      <div id="asnList"></div>
-    </details>
-  </div>
-  <div class="section">
+
+  <!-- Manage groups and assignments (teacher) -->
+  <div id="view-manage" class="view">
+    <h3>Groups</h3>
     <div class="row">
-      <h3 style="flex:1">Exercises on the server</h3>
-      <button id="refresh" title="Refresh" style="flex:0; width:auto">↻</button>
+      <input id="grpName" placeholder="Group name">
+      <button id="grpCreate" class="secondary">Create</button>
     </div>
-    <div id="library"><span class="status">Loading…</span></div>
+    <div id="grpList"></div>
+    <h3>New student account</h3>
+    <input id="stuName" placeholder="Username">
+    <input id="stuPass" type="password" placeholder="Password">
+    <select id="stuGroup"></select>
+    <button id="stuCreate" class="secondary">Create student</button>
+    <h3>Assign exercise</h3>
+    <select id="asnExercise"></select>
+    <div class="row">
+      <select id="asnType">
+        <option value="group">Group</option>
+        <option value="student">Student</option>
+      </select>
+      <select id="asnTarget"></select>
+    </div>
+    <button id="asnGo" class="secondary">Assign</button>
+    <div id="asnList"></div>
   </div>
-  <div id="task" class="task" style="display:none"></div>
-  <div id="actionButtons" class="section hidden">
-    <button id="verify" class="secondary">Verify fix against the harness</button>
-    <button id="runLocal" class="secondary">Run tests locally</button>
+
+  <!-- Create exercise (teacher) -->
+  <div id="view-create" class="view">
+    <h3>Create exercise</h3>
+    <input id="create-name" placeholder="Name (optional)">
+    <textarea id="create-prompt" rows="3" placeholder="Describe the exercise, e.g. a function that stops one element short"></textarea>
+    <button id="create-generate">Generate exercise</button>
+    <button id="create-template" class="secondary">Generate empty template</button>
+    <div id="status" class="status"></div>
   </div>
-  <div id="status" class="status"></div>
+
+  <!-- Active exercise -->
+  <div id="view-exercise" class="view">
+    <h3 id="ex-title"></h3>
+    <p id="ex-desc" class="muted"></p>
+    <div id="ex-manage" class="hidden">
+      <input id="ex-name" placeholder="Exercise name">
+      <textarea id="ex-desc-input" placeholder="Description"></textarea>
+      <label class="check"><input type="checkbox" id="ex-public"> Make this exercise public</label>
+      <div class="row">
+        <button id="ex-update" class="secondary hidden">Update</button>
+        <button id="ex-upload" class="secondary hidden">Upload</button>
+        <button id="ex-copy" class="secondary hidden">Create copy</button>
+      </div>
+      <button id="ex-gitclone" class="secondary hidden">Copy git clone URL</button>
+    </div>
+    <div id="ex-task" class="task"></div>
+    <div class="row section">
+      <button id="ex-verify" class="secondary">Verify fix</button>
+      <button id="ex-runlocal" class="secondary">Run tests locally</button>
+    </div>
+    <div class="row section">
+      <button id="ex-redownload" class="secondary">Redownload</button>
+      <button id="ex-delete" class="secondary">Delete from local</button>
+    </div>
+  </div>
+
   <script>
     const vscode = acquireVsCodeApi();
-    const libraryEl = document.getElementById('library');
-    const statusEl = document.getElementById('status');
-    const taskEl = document.getElementById('task');
-    const logoutBtn = document.getElementById('logout');
-    const loginBox = document.getElementById('loginBox');
-    let manageData = null;
+    const tabbar = document.getElementById('tabbar');
+    let active = 'available';
+    let exData = null;
 
-    function setStatus(text) { statusEl.textContent = text; }
+    function setStatus(text) { document.getElementById('status').textContent = text; }
 
-    document.getElementById('loginGo').onclick = () =>
-      vscode.postMessage({ command: 'login',
-        username: document.getElementById('username').value,
-        password: document.getElementById('password').value });
-    document.getElementById('registerGo').onclick = () =>
-      vscode.postMessage({ command: 'register',
-        username: document.getElementById('username').value,
-        password: document.getElementById('password').value });
-    document.getElementById('logout').onclick = () =>
-      vscode.postMessage({ command: 'logout' });
-    document.getElementById('generate').onclick = () =>
-      vscode.postMessage({ command: 'teacherGenerate',
-        prompt: document.getElementById('prompt').value });
-    document.getElementById('upload').onclick = () =>
-      vscode.postMessage({ command: 'upload',
-        public: document.getElementById('makePublic').checked });
-    document.getElementById('gitClone').onclick = () =>
-      vscode.postMessage({ command: 'copyGitClone' });
-    document.getElementById('verify').onclick = () =>
-      vscode.postMessage({ command: 'verify' });
-    document.getElementById('runLocal').onclick = () =>
-      vscode.postMessage({ command: 'runLocal' });
-    document.getElementById('refresh').onclick = () =>
-      vscode.postMessage({ command: 'refresh' });
-    document.getElementById('grpCreate').onclick = () =>
-      vscode.postMessage({ command: 'manageCreateGroup',
-        name: document.getElementById('grpName').value });
-    document.getElementById('stuCreate').onclick = () =>
-      vscode.postMessage({ command: 'manageCreateStudent',
-        username: document.getElementById('stuName').value,
-        password: document.getElementById('stuPass').value,
-        groupId: document.getElementById('stuGroup').value });
-    document.getElementById('asnGo').onclick = () =>
-      vscode.postMessage({ command: 'manageAssign',
-        exerciseId: document.getElementById('asnExercise').value,
-        targetType: document.getElementById('asnType').value,
-        target: document.getElementById('asnTarget').value });
-    document.getElementById('asnType').onchange = () => {
-      if (!manageData) return;
-      const target = document.getElementById('asnTarget');
-      const groups = manageData.groups.map(g => '<option value="' + g.id + '">' + g.name + '</option>');
-      const students = manageData.students.map(s => '<option value="' + s + '">' + s + '</option>');
-      target.innerHTML = (document.getElementById('asnType').value === 'group' ? groups : students).join('') || '<option value="">None</option>';
-    };
+    function renderTabs(tabs) {
+      tabbar.innerHTML = '';
+      for (const t of tabs) {
+        const btn = document.createElement('button');
+        btn.className = 'tab' + (t.key === active ? ' active' : '');
+        if (t.closable) {
+          const x = document.createElement('button');
+          x.className = 'x';
+          x.textContent = '✕';
+          x.onclick = (e) => { e.stopPropagation(); vscode.postMessage({ command: 'closeExercise', id: t.key }); };
+          btn.appendChild(x);
+        }
+        const label = document.createElement('span');
+        label.textContent = t.name;
+        btn.appendChild(label);
+        btn.onclick = () => vscode.postMessage({ command: t.closable ? 'switchExercise' : 'switchTab', tab: t.key, id: t.key });
+        tabbar.appendChild(btn);
+      }
+    }
 
-    function fillAsnTarget() {
-      if (!manageData) return;
-      document.getElementById('asnType').onchange();
+    function showView(name) {
+      for (const v of ['available', 'manage', 'create', 'exercise']) {
+        document.getElementById('view-' + v).classList.toggle('active', v === name);
+      }
     }
 
     window.addEventListener('message', event => {
       const msg = event.data;
-      if (msg.command === 'library') {
-        libraryEl.innerHTML = '';
-        if (!msg.items.length) {
-          libraryEl.innerHTML = '<span class="status">No exercises on the server yet.</span>';
-          return;
+      if (msg.command === 'render') {
+        active = msg.active;
+        renderTabs(msg.tabs);
+        const isTeacher = msg.role === 'teacher';
+        // Auth controls in the available view.
+        const loggedIn = !!msg.role;
+        document.getElementById('logout').classList.toggle('hidden', !loggedIn);
+        document.getElementById('loginBox').classList.toggle('hidden', loggedIn || isTeacher);
+        // A teacher sees all exercises as their accessible set.
+        document.getElementById('assigned-heading').textContent = isTeacher ? 'All exercises' : 'Assigned exercises';
+        document.getElementById('public-block').classList.toggle('hidden', isTeacher);
+        if (msg.tabs.find(t => t.key === active)) {
+          if (active === 'manage') showView('manage');
+          else if (active === 'create') showView('create');
+          else if (active === 'available') showView('available');
+          else showView('exercise');
+        } else {
+          active = 'available';
+          showView('available');
         }
-        for (const item of msg.items) {
-          const div = document.createElement('div');
-          div.className = 'item' + (item.completed ? ' done' : '');
-          div.textContent = item.name;
-          if (item.description) div.title = item.description;
-          div.onclick = () => vscode.postMessage({ command: 'open', id: item.id });
-          libraryEl.appendChild(div);
-        }
+      } else if (msg.command === 'library') {
+        renderLibrary('library-assigned', msg.assigned);
+        renderLibrary('library-public', msg.public);
+      } else if (msg.command === 'exercise') {
+        exData = msg.data;
+        document.getElementById('ex-title').textContent = msg.data.name;
+        document.getElementById('ex-desc').textContent = msg.data.description || '';
+        document.getElementById('ex-task').textContent = msg.data.task;
+        document.getElementById('ex-manage').classList.toggle('hidden', !msg.data.canManage);
+        document.getElementById('ex-name').value = msg.data.name;
+        document.getElementById('ex-desc-input').value = msg.data.description || '';
+        document.getElementById('ex-update').classList.toggle('hidden', msg.data.action !== 'update');
+        document.getElementById('ex-upload').classList.toggle('hidden', msg.data.action !== 'upload');
+        document.getElementById('ex-copy').classList.toggle('hidden', msg.data.action !== 'copy');
+        document.getElementById('ex-gitclone').classList.toggle('hidden', !msg.data.isOwner);
       } else if (msg.command === 'manage') {
         manageData = msg;
         const stuGroup = document.getElementById('stuGroup');
@@ -252,9 +303,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
         fillAsnTarget();
         const grpList = document.getElementById('grpList');
         grpList.innerHTML = '';
-        if (!msg.groups.length) {
-          grpList.innerHTML = '<span class="status">No groups yet.</span>';
-        }
+        if (!msg.groups.length) grpList.innerHTML = '<span class="status">No groups yet.</span>';
         for (const g of msg.groups) {
           const row = document.createElement('div');
           row.className = 'item';
@@ -273,22 +322,69 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
           ? 'Assigned to: ' + msg.assignments.map(a =>
               a.target_type === 'group' ? 'group #' + a.target : 'student ' + a.target).join(', ')
           : 'Not assigned yet.';
-      } else if (msg.command === 'role') {
-        const role = msg.role;
-        const loggedIn = !!role;
-        document.getElementById('role-label').textContent =
-          role === 'teacher' ? 'Teacher view' : role === 'student' ? 'Student view' : '';
-        document.getElementById('teacherPanel').classList.toggle('hidden', role !== 'teacher');
-        logoutBtn.style.display = loggedIn ? 'block' : 'none';
-        loginBox.classList.toggle('hidden', loggedIn);
-      } else if (msg.command === 'task') {
-        taskEl.style.display = msg.task ? 'block' : 'none';
-        if (msg.task) taskEl.textContent = msg.task;
-        document.getElementById('actionButtons').classList.toggle('hidden', !msg.task);
       } else if (msg.command === 'status') {
         setStatus(msg.text);
       }
     });
+
+    function renderLibrary(id, items) {
+      const box = document.getElementById(id);
+      box.innerHTML = '';
+      if (!items.length) { box.innerHTML = '<span class="status">Nothing here yet.</span>'; return; }
+      for (const item of items) {
+        const div = document.createElement('div');
+        div.className = 'item' + (item.completed ? ' done' : '');
+        div.textContent = item.name;
+        if (item.description) div.title = item.description;
+        div.onclick = () => vscode.postMessage({ command: 'open', id: item.id });
+        box.appendChild(div);
+      }
+    }
+
+    // --- static tab + auth wiring ---
+    document.getElementById('refresh').onclick = () => vscode.postMessage({ command: 'refresh' });
+    document.getElementById('loginGo').onclick = () => vscode.postMessage({ command: 'login',
+      username: document.getElementById('username').value, password: document.getElementById('password').value });
+    document.getElementById('registerGo').onclick = () => vscode.postMessage({ command: 'register',
+      username: document.getElementById('username').value, password: document.getElementById('password').value });
+    document.getElementById('logout').onclick = () => vscode.postMessage({ command: 'logout' });
+
+    // --- create exercise ---
+    document.getElementById('create-generate').onclick = () => vscode.postMessage({ command: 'createGenerate',
+      name: document.getElementById('create-name').value, prompt: document.getElementById('create-prompt').value });
+    document.getElementById('create-template').onclick = () => vscode.postMessage({ command: 'createTemplate',
+      name: document.getElementById('create-name').value });
+
+    // --- exercise actions ---
+    const action = (a) => vscode.postMessage({ command: 'exerciseAction', action: a, id: exData && exData.id,
+      name: document.getElementById('ex-name').value, description: document.getElementById('ex-desc-input').value,
+      public: document.getElementById('ex-public').checked });
+    document.getElementById('ex-update').onclick = () => action('update');
+    document.getElementById('ex-upload').onclick = () => action('upload');
+    document.getElementById('ex-copy').onclick = () => action('copy');
+    document.getElementById('ex-verify').onclick = () => action('verify');
+    document.getElementById('ex-runlocal').onclick = () => action('runLocal');
+    document.getElementById('ex-redownload').onclick = () => action('redownload');
+    document.getElementById('ex-delete').onclick = () => action('delete');
+    document.getElementById('ex-gitclone').onclick = () => action('gitClone');
+
+    // --- manage ---
+    document.getElementById('grpCreate').onclick = () => vscode.postMessage({ command: 'manageCreateGroup',
+      name: document.getElementById('grpName').value });
+    document.getElementById('stuCreate').onclick = () => vscode.postMessage({ command: 'manageCreateStudent',
+      username: document.getElementById('stuName').value, password: document.getElementById('stuPass').value,
+      groupId: document.getElementById('stuGroup').value });
+    document.getElementById('asnGo').onclick = () => vscode.postMessage({ command: 'manageAssign',
+      exerciseId: document.getElementById('asnExercise').value, targetType: document.getElementById('asnType').value,
+      target: document.getElementById('asnTarget').value });
+    document.getElementById('asnType').onchange = fillAsnTarget;
+    function fillAsnTarget() {
+      if (!manageData) return;
+      const groups = manageData.groups.map(g => '<option value="' + g.id + '">' + g.name + '</option>');
+      const students = manageData.students.map(s => '<option value="' + s + '">' + s + '</option>');
+      document.getElementById('asnTarget').innerHTML =
+        (document.getElementById('asnType').value === 'group' ? groups : students).join('') || '<option value="">None</option>';
+    }
   </script>
 </body>
 </html>`;
@@ -298,23 +394,90 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     this.view?.webview.postMessage(msg);
   }
 
+  // ---- Rendering -----------------------------------------------------------
+
+  private tabsPayload(): { key: string; name: string; closable: boolean }[] {
+    const tabs = [{ key: "available", name: "Available exercises", closable: false }];
+    if (this.role === "teacher") {
+      tabs.push({ key: "manage", name: "Manage groups and assignments", closable: false });
+      tabs.push({ key: "create", name: "Create exercise", closable: false });
+    }
+    for (const [id, open] of this.openExercises) {
+      tabs.push({ key: id, name: open.name, closable: true });
+    }
+    return tabs;
+  }
+
+  private render(): void {
+    if (!this.openExercises.has(this.activeTab)) {
+      this.activeTab = "available";
+    }
+    this.post({
+      command: "render",
+      role: this.role,
+      tabs: this.tabsPayload(),
+      active: this.activeTab,
+    });
+    const open = this.openExercises.get(this.activeTab);
+    if (open) {
+      this.postExercise(open);
+    }
+  }
+
+  private postExercise(open: OpenExercise): void {
+    const isTeacher = this.role === "teacher";
+    const isDraft = open.isDraft;
+    const isOwner =
+      isTeacher && (isDraft || (!!this.username && open.exercise.created_by === this.username));
+    const action = isDraft ? "upload" : isOwner ? "update" : "copy";
+    this.post({
+      command: "exercise",
+      data: {
+        id: open.id,
+        name: open.name,
+        description: open.exercise.description || "",
+        task: open.exercise.task,
+        isTeacher,
+        isDraft,
+        isOwner,
+        action,
+        canManage: isTeacher,
+      },
+    });
+  }
+
   async refreshLibrary(): Promise<void> {
     try {
-      this.library = await listLibrary();
-      this.post({ command: "library", items: this.library });
+      let assigned: LibraryItem[];
+      let publicEx: LibraryItem[];
+      if (this.role === "teacher") {
+        assigned = await listAssignedExercises();
+        publicEx = [];
+      } else {
+        [assigned, publicEx] = await Promise.all([
+          listAssignedExercises(),
+          listPublicExercises(),
+        ]);
+      }
+      this.post({ command: "library", assigned, public: publicEx, teacher: this.role === "teacher" });
     } catch (e) {
       this.post({ command: "status", text: `Cannot reach the Debugging Gym server: ${String(e)}` });
     }
   }
+
+  // ---- Messages ------------------------------------------------------------
 
   private async handle(msg: {
     command: string;
     username?: string;
     password?: string;
     prompt?: string;
-    id?: string;
-    public?: boolean;
     name?: string;
+    id?: string;
+    tab?: string;
+    action?: string;
+    description?: string;
+    public?: boolean;
     groupId?: string;
     exerciseId?: string;
     targetType?: string;
@@ -330,20 +493,39 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       case "logout":
         await this.logout();
         break;
-      case "teacherGenerate":
-        await this.teacherGenerate(msg.prompt || "");
+      case "switchTab":
+        this.activeTab = msg.tab || "available";
+        if (this.activeTab === "manage") await this.loadManage();
+        this.render();
         break;
-      case "upload":
-        await this.upload(msg.public === true);
+      case "switchExercise":
+        if (msg.id) await this.switchExercise(msg.id);
         break;
-      case "verify":
-        await this.verify();
-        break;
-      case "runLocal":
-        await this.runLocal();
+      case "closeExercise":
+        if (msg.id) await this.closeExercise(msg.id);
         break;
       case "refresh":
         await this.refreshLibrary();
+        break;
+      case "open":
+        if (msg.id) await this.open(msg.id);
+        break;
+      case "createGenerate":
+        await this.createGenerate(msg.name || "", msg.prompt || "");
+        break;
+      case "createTemplate":
+        await this.createTemplate(msg.name || "");
+        break;
+      case "exerciseAction":
+        if (msg.id && msg.action) {
+          await this.exerciseAction(
+            msg.id,
+            msg.action,
+            msg.name || "",
+            msg.description || "",
+            msg.public === true,
+          );
+        }
         break;
       case "manageCreateGroup":
         await this.manageCreateGroup(msg.name || "");
@@ -361,23 +543,18 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
           msg.target || "",
         );
         break;
-      case "copyGitClone":
-        await this.copyGitClone();
-        break;
-      case "open":
-        if (msg.id) {
-          await this.open(msg.id);
-        }
-        break;
     }
   }
+
+  // ---- Auth ----------------------------------------------------------------
 
   private async login(username: string, password: string): Promise<void> {
     try {
       const auth = await login(username, password);
       this.role = auth.role;
-      this.post({ command: "role", role: auth.role });
+      this.username = auth.username;
       this.post({ command: "status", text: `Logged in as ${auth.username}.` });
+      this.render();
       await this.refreshLibrary();
       if (this.role === "teacher") await this.loadManage();
     } catch (e) {
@@ -389,8 +566,9 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     try {
       const auth = await register(username, password);
       this.role = auth.role;
-      this.post({ command: "role", role: auth.role });
+      this.username = auth.username;
       this.post({ command: "status", text: `Registered and logged in as ${auth.username}.` });
+      this.render();
       await this.refreshLibrary();
       if (this.role === "teacher") await this.loadManage();
     } catch (e) {
@@ -401,14 +579,67 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
   private async logout(): Promise<void> {
     await logout();
     this.role = undefined;
+    this.username = undefined;
     this.groups = [];
     this.students = [];
     this.stopTracking();
-    this.post({ command: "role", role: undefined });
+    this.render();
+    await this.refreshLibrary();
     this.post({ command: "status", text: "Logged out." });
   }
 
-  private async teacherGenerate(prompt: string): Promise<void> {
+  // ---- Tabs and exercises --------------------------------------------------
+
+  private async open(id: string): Promise<void> {
+    try {
+      const ex = await getExercise(id);
+      let open = this.openExercises.get(id);
+      if (!open) {
+        const folder = await createExerciseFolder(ex);
+        open = { id, name: ex.name, folder, exercise: ex, isDraft: false };
+        this.openExercises.set(id, open);
+      }
+      this.activeTab = id;
+      this.render();
+      await this.ensureFileOpen(open.folder);
+      this.post({ command: "status", text: `Opened "${ex.name}".` });
+      if (ex.tracking) {
+        this.startTracking(id);
+      } else {
+        this.stopTracking();
+      }
+    } catch (e) {
+      this.post({ command: "status", text: `Error: ${String(e)}` });
+    }
+  }
+
+  private async switchExercise(id: string): Promise<void> {
+    const open = this.openExercises.get(id);
+    if (!open) return;
+    this.activeTab = id;
+    this.render();
+    await this.ensureFileOpen(open.folder);
+  }
+
+  private async closeExercise(id: string): Promise<void> {
+    this.openExercises.delete(id);
+    if (this.activeTab === id) {
+      this.stopTracking();
+      this.activeTab = "available";
+    }
+    this.render();
+  }
+
+  /** Open the exercise file if the current editor is not in the exercise dir. */
+  private async ensureFileOpen(folder: vscode.Uri): Promise<void> {
+    const active = vscode.window.activeTextEditor;
+    if (active && active.document.fileName.startsWith(folder.fsPath)) return;
+    await openExerciseFolder(folder);
+  }
+
+  // ---- Create exercise (teacher) -------------------------------------------
+
+  private async createGenerate(name: string, prompt: string): Promise<void> {
     if (this.role !== "teacher") {
       this.post({ command: "status", text: "Please log in as a teacher to generate an exercise." });
       return;
@@ -423,19 +654,28 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
         async () => generateExercise(prompt),
       );
       if (!("failed" in result)) {
-        await this.openDraft(result);
+        const draft = name ? { ...result, name } : result;
+        await this.openDraft(draft);
         return;
       }
-      await this.handleGenerationFailure(result, prompt);
+      await this.handleGenerationFailure(result, name || prompt);
     } catch (e) {
       this.post({ command: "status", text: `Error: ${String(e)}` });
     }
   }
 
+  private async createTemplate(name: string): Promise<void> {
+    if (this.role !== "teacher") {
+      this.post({ command: "status", text: "Please log in as a teacher to create an exercise." });
+      return;
+    }
+    await this.openBlank(name);
+  }
+
   /** Present the failed-generation choice: use the draft as-is or a blank one. */
   private async handleGenerationFailure(
     result: { failed: true; errors: string[]; attempts: number; draft: ExerciseMeta | null },
-    prompt: string,
+    name: string,
   ): Promise<void> {
     const detail = result.errors.join("\n") || "the model could not produce a valid exercise.";
     if (result.draft) {
@@ -446,10 +686,14 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
         "Get blank exercise",
       );
       if (choice === "Use as-is") {
-        const draft = { ...result.draft, id: result.draft.id || `exercise-${Date.now().toString(36)}` };
+        const draft = {
+          ...result.draft,
+          id: result.draft.id || `exercise-${Date.now().toString(36)}`,
+          name: name || result.draft.name,
+        };
         await this.openDraft(draft);
       } else {
-        await this.openBlank(prompt);
+        await this.openBlank(name);
       }
       return;
     }
@@ -457,22 +701,24 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       `Generation failed after ${result.attempts} attempts:\n${detail}\n\n` +
         "No usable draft was produced; starting a blank exercise.",
     );
-    await this.openBlank(prompt);
+    await this.openBlank(name);
   }
 
-  /** Open a generated draft (or blank scaffold) in its own folder. */
+  /** Open a generated draft (or blank scaffold) in its own tab. */
   private async openDraft(ex: ExerciseMeta): Promise<void> {
-    this.current = ex;
-    this.currentFolder = await createExerciseFolder(ex);
-    await openExerciseFolder(this.currentFolder);
+    const folder = await createExerciseFolder(ex);
+    this.openExercises.set(ex.id, { id: ex.id, name: ex.name, folder, exercise: ex, isDraft: true });
+    this.activeTab = ex.id;
+    this.render();
+    await this.ensureFileOpen(folder);
     this.post({ command: "status", text: "Draft generated. Edit the files, then upload to the server." });
   }
 
   /** Open a blank exercise scaffold the teacher fills in by hand. */
-  private async openBlank(prompt: string): Promise<void> {
+  private async openBlank(name: string): Promise<void> {
     const draft: ExerciseMeta = {
       id: `exercise-${Date.now().toString(36)}`,
-      name: titleFromPrompt(prompt),
+      name: name || titleFromPrompt("Exercise"),
       task: "Fix the bug in this program.",
       source: "# Write the program here.\n",
       harness: "from exercise import *\n\n# Write your tests here.\n",
@@ -483,33 +729,163 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     await this.openDraft(draft);
   }
 
-  private async upload(makePublic: boolean): Promise<void> {
-    if (this.role !== "teacher") {
-      this.post({ command: "status", text: "Please log in as a teacher to upload an exercise." });
+  // ---- Exercise actions (teacher + learner) --------------------------------
+
+  private async exerciseAction(
+    id: string,
+    action: string,
+    name: string,
+    description: string,
+    makePublic: boolean,
+  ): Promise<void> {
+    const open = this.openExercises.get(id);
+    if (!open) {
+      this.post({ command: "status", text: "Open the exercise first." });
       return;
     }
-    if (!this.currentFolder) {
-      this.post({ command: "status", text: "Generate a draft first." });
-      return;
+    const visibility = makePublic ? "public" : "private";
+    switch (action) {
+      case "update":
+        await this.updateOpen(open, name, description, visibility);
+        break;
+      case "upload":
+        await this.uploadOpen(open, name, description, visibility);
+        break;
+      case "copy":
+        await this.copyOpen(open, name, description, visibility);
+        break;
+      case "verify":
+        await this.verifyOpen(open);
+        break;
+      case "runLocal":
+        runHarnessLocally(open.folder);
+        break;
+      case "redownload":
+        await this.redownload(open);
+        break;
+      case "delete":
+        await this.deleteOpen(open);
+        break;
+      case "gitClone":
+        await this.copyGitClone(open);
+        break;
     }
+  }
+
+  private async updateOpen(
+    open: OpenExercise,
+    name: string,
+    description: string,
+    visibility: string,
+  ): Promise<void> {
     try {
-      const ex = await loadExerciseFolder(this.currentFolder);
-      await uploadExercise({
-        name: ex.name,
-        description: ex.description,
-        task: ex.task,
-        source: ex.source,
-        harness: ex.harness,
-        files: ex.files,
-        solution: ex.solution,
-        visibility: makePublic ? "public" : "private",
+      const loaded = await loadExerciseFolder(open.folder);
+      await updateExercise(open.exercise.id, {
+        name: name || loaded.name,
+        description,
+        task: loaded.task,
+        source: loaded.source,
+        harness: loaded.harness,
+        files: loaded.files,
+        solution: loaded.solution,
+        visibility,
       });
-      this.post({ command: "status", text: `Uploaded "${ex.name}".` });
+      open.name = name || loaded.name;
+      this.post({ command: "status", text: `Updated "${open.name}".` });
+      this.render();
       await this.refreshLibrary();
     } catch (e) {
       this.post({ command: "status", text: `Error: ${String(e)}` });
     }
   }
+
+  private async uploadOpen(
+    open: OpenExercise,
+    name: string,
+    description: string,
+    visibility: string,
+  ): Promise<void> {
+    try {
+      const loaded = await loadExerciseFolder(open.folder);
+      const data = await uploadExercise({
+        name: name || loaded.name,
+        description,
+        task: loaded.task,
+        source: loaded.source,
+        harness: loaded.harness,
+        files: loaded.files,
+        solution: loaded.solution,
+        visibility,
+      });
+      open.isDraft = false;
+      open.exercise.id = data.id;
+      open.exercise.created_by = this.username;
+      open.name = data.name;
+      this.post({ command: "status", text: `Uploaded "${data.name}".` });
+      this.render();
+      await this.refreshLibrary();
+    } catch (e) {
+      this.post({ command: "status", text: `Error: ${String(e)}` });
+    }
+  }
+
+  private async copyOpen(
+    open: OpenExercise,
+    name: string,
+    description: string,
+    visibility: string,
+  ): Promise<void> {
+    try {
+      const loaded = await loadExerciseFolder(open.folder);
+      const data = await uploadExercise({
+        name: name || loaded.name,
+        description,
+        task: loaded.task,
+        source: loaded.source,
+        harness: loaded.harness,
+        files: loaded.files,
+        solution: loaded.solution,
+        visibility,
+      });
+      this.post({ command: "status", text: `Created a copy "${data.name}".` });
+      // Open the new copy so the teacher owns it.
+      await this.open(data.id);
+      await this.refreshLibrary();
+    } catch (e) {
+      this.post({ command: "status", text: `Error: ${String(e)}` });
+    }
+  }
+
+  private async redownload(open: OpenExercise): Promise<void> {
+    try {
+      const fresh = await getExercise(open.exercise.id);
+      await overwriteExerciseFolder(open.folder, fresh);
+      open.exercise = fresh;
+      open.name = fresh.name;
+      await this.reloadFolderFiles(open.folder);
+      this.post({ command: "status", text: `Re-downloaded "${fresh.name}".` });
+      this.render();
+    } catch (e) {
+      this.post({ command: "status", text: `Error: ${String(e)}` });
+    }
+  }
+
+  private async deleteOpen(open: OpenExercise): Promise<void> {
+    try {
+      await deleteExerciseFolder(open.folder);
+      this.openExercises.delete(open.id);
+      if (this.activeTab === open.id) {
+        this.stopTracking();
+        this.activeTab = "available";
+      }
+      this.post({ command: "status", text: "Exercise removed from this machine." });
+      this.render();
+    } catch (e) {
+      this.post({ command: "status", text: `Error: ${String(e)}` });
+    }
+  }
+
+  // ---- Manage groups and assignments ---------------------------------------
 
   private async loadManage(): Promise<void> {
     if (this.role !== "teacher") return;
@@ -517,19 +893,12 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       const [groups, students, exercises] = await Promise.all([
         listGroups(),
         listStudents(),
-        listLibrary(),
+        listAssignedExercises(),
       ]);
       this.groups = groups;
       this.students = students.map((s) => s.username);
-      this.post({
-        command: "manage",
-        groups,
-        students: this.students,
-        exercises,
-      });
-      if (exercises.length) {
-        await this.loadAsn(exercises[0].id);
-      }
+      this.post({ command: "manage", groups, students: this.students, exercises });
+      if (exercises.length) await this.loadAsn(exercises[0].id);
     } catch (e) {
       this.post({ command: "status", text: `Cannot load management data: ${String(e)}` });
     }
@@ -537,9 +906,8 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
 
   private async loadAsn(exerciseId: string): Promise<void> {
     try {
-      const assignments = await listAssignments(exerciseId);
-      this.post({ command: "assignList", assignments });
-    } catch (e) {
+      this.post({ command: "assignList", assignments: await listAssignments(exerciseId) });
+    } catch {
       this.post({ command: "assignList", assignments: [] });
     }
   }
@@ -604,172 +972,74 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     }
   }
 
-  private async open(id: string): Promise<void> {
-    try {
-      const ex = await getExercise(id);
-      this.current = ex;
-      this.currentFolder = await createExerciseFolder(ex);
-      await openExerciseFolder(this.currentFolder);
-      this.post({ command: "task", task: ex.task });
-      this.post({ command: "status", text: `Opened "${ex.name}".` });
-      // Track progress only on assigned (private) exercises, never on public ones.
-      if (ex.tracking && this.currentFolder) {
-        this.startTracking(ex.id);
-      } else {
-        this.stopTracking();
-      }
-    } catch (e) {
-      this.post({ command: "status", text: `Error: ${String(e)}` });
-    }
-  }
-
-  // ---- Progress tracking (server-side git on the learner's behalf) ----------
-
-  private startTracking(exerciseId: string): void {
-    this.stopTracking();
-    this.trackingId = exerciseId;
-    this.updateShown = false;
-    void trackStart(exerciseId).catch(() => {});
-    void this.trackTick();
-    this.trackTimer = setInterval(() => void this.trackTick(), 60_000);
-  }
-
-  private stopTracking(): void {
-    if (this.trackTimer) {
-      clearInterval(this.trackTimer);
-      this.trackTimer = undefined;
-    }
-    this.trackingId = undefined;
-  }
-
-  private async trackTick(): Promise<void> {
-    const id = this.trackingId;
-    if (!id || !this.currentFolder) return;
-    try {
-      const source = await this.readActiveSource().catch(() => "");
-      if (source) {
-        const folder = await loadExerciseFolder(this.currentFolder);
-        await trackPush(id, source, folder.files);
-      }
-      const status = await trackStatus(id);
-      if (status.updated && !this.updateShown) {
-        this.updateShown = true;
-        await this.offerUpdate(id);
-      }
-    } catch {
-      // Progress tracking is best-effort; never block the learner.
-    }
-  }
-
-  private async offerUpdate(exerciseId: string): Promise<void> {
-    if (!this.currentFolder) return;
-    const choice = await vscode.window.showInformationMessage(
-      "This exercise was updated by your teacher. How do you want to update your work?",
-      "Automatic",
-      "Manual",
-    );
-    if (choice === "Automatic") {
-      const rebase = await trackRebase(exerciseId);
-      if (rebase.ok) {
-        // Rebase succeeded: their edits are preserved, so no .old copies needed.
-        await applyExerciseUpdate(this.currentFolder, rebase.files, false);
-        await this.reloadFolderFiles();
-        vscode.window.showInformationMessage(
-          "Exercise updated; your changes were carried over automatically.",
-        );
-      } else {
-        // The automatic rebase conflicted; fall back to a manual update.
-        await this.manualUpdate(exerciseId);
-      }
-    } else if (choice === "Manual") {
-      await this.manualUpdate(exerciseId);
-    }
-  }
-
-  private async manualUpdate(exerciseId: string): Promise<void> {
-    if (!this.currentFolder) return;
-    const { files } = await trackFiles(exerciseId);
-    await applyExerciseUpdate(this.currentFolder, files, true);
-    await this.reloadFolderFiles();
-    vscode.window.showInformationMessage(
-      "Exercise updated. Your old files were saved with a .old suffix.",
-    );
-  }
-
-  private async reloadFolderFiles(): Promise<void> {
-    if (!this.currentFolder) return;
-    for (const doc of vscode.workspace.textDocuments) {
-      if (doc.fileName.startsWith(this.currentFolder.fsPath)) {
-        try {
-          await vscode.commands.executeCommand("workbench.action.files.revert", doc.uri);
-        } catch {
-          // The command may be unavailable in tests; ignore.
-        }
-      }
-    }
-  }
-
-  /** Copy the teacher's clone command for the currently open exercise. */
-  private async copyGitClone(): Promise<void> {
-    if (this.role !== "teacher" || !this.current?.git_clone_url) {
+  /** Copy the teacher's clone command for the given exercise. */
+  private async copyGitClone(open: OpenExercise): Promise<void> {
+    if (this.role !== "teacher" || !open.exercise.git_clone_url) {
       this.post({ command: "status", text: "Open your own exercise to copy its git clone URL." });
       return;
     }
     try {
       const creds = await gitCredentials();
-      const url = new URL(this.current.git_clone_url);
+      const url = new URL(open.exercise.git_clone_url);
       url.username = creds.username;
       url.password = creds.password;
       await vscode.env.clipboard.writeText(`git clone ${url.toString()}`);
-      this.post({ command: "status", text: `Copied git clone URL for ${this.current.name}.` });
+      this.post({ command: "status", text: `Copied git clone URL for ${open.name}.` });
     } catch (e) {
       this.post({ command: "status", text: `Error: ${String(e)}` });
     }
   }
 
+  // ---- Verification --------------------------------------------------------
+
+  /** Command-palette entry point: verify the active exercise. */
   async verify(): Promise<void> {
-    if (!this.current) {
+    const open = this.openExercises.get(this.activeTab);
+    if (!open) {
       this.post({ command: "status", text: "Open an exercise first." });
       return;
     }
+    await this.verifyOpen(open);
+  }
+
+  /** Command-palette entry point: run the active exercise's tests locally. */
+  async runLocal(): Promise<void> {
+    const open = this.openExercises.get(this.activeTab);
+    if (!open) {
+      this.post({ command: "status", text: "Open an exercise first." });
+      return;
+    }
+    runHarnessLocally(open.folder);
+  }
+
+  private async verifyOpen(open: OpenExercise): Promise<void> {
     if (!this.role) {
       this.post({ command: "status", text: "Please log in to submit your fix." });
       return;
     }
     try {
-      const source = await this.readActiveSource();
-      // Send any additional files so a multi-file exercise verifies against the
-      // learner's helper modules exactly as they are on disk.
-      let files: Record<string, string> | undefined;
-      if (this.currentFolder) {
-        files = (await loadExerciseFolder(this.currentFolder)).files;
-      }
+      const source = await this.readSourceFor(open.folder);
+      const loaded = await loadExerciseFolder(open.folder);
       this.post({ command: "status", text: "Running the harness…" });
-      const result = await verifyExercise(this.current.id, source, files);
+      const result = await verifyExercise(open.exercise.id, source, loaded.files);
       const msg = result.passed
         ? "All harness cases passed — the bug is gone."
         : "The harness still fails. Keep debugging.";
-      if (result.passed) {
-        vscode.window.showInformationMessage(msg);
-      } else {
-        vscode.window.showErrorMessage(msg);
-      }
-      // Print the raw (ANSI-coloured) output in a terminal where colours render.
+      if (result.passed) vscode.window.showInformationMessage(msg);
+      else vscode.window.showErrorMessage(msg);
       this.printOutput(result.output);
-      if (result.passed) {
-        await this.refreshLibrary();
-      }
+      if (result.passed) await this.refreshLibrary();
     } catch (e) {
       this.post({ command: "status", text: `Error: ${String(e)}` });
     }
   }
 
-  async runLocal(): Promise<void> {
-    if (!this.currentFolder) {
-      this.post({ command: "status", text: "Open an exercise first." });
-      return;
+  private async readSourceFor(folder: vscode.Uri): Promise<string> {
+    const active = vscode.window.activeTextEditor;
+    if (active && active.document.fileName.endsWith("exercise.py") && active.document.fileName.startsWith(folder.fsPath)) {
+      return active.document.getText();
     }
-    runHarnessLocally(this.currentFolder);
+    return (await loadExerciseFolder(folder)).source;
   }
 
   private printOutput(raw: string): void {
@@ -783,14 +1053,82 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     terminal.sendText(`cat "${file}"`);
   }
 
-  private async readActiveSource(): Promise<string> {
-    const editor = vscode.window.activeTextEditor;
-    if (editor && editor.document.fileName.endsWith("exercise.py")) {
-      return editor.document.getText();
+  private async reloadFolderFiles(folder: vscode.Uri): Promise<void> {
+    for (const doc of vscode.workspace.textDocuments) {
+      if (doc.fileName.startsWith(folder.fsPath)) {
+        try {
+          await vscode.commands.executeCommand("workbench.action.files.revert", doc.uri);
+        } catch {
+          // The command may be unavailable in tests; ignore.
+        }
+      }
     }
-    if (this.current) {
-      return this.current.source;
+  }
+
+  // ---- Progress tracking (server-side git on the learner's behalf) ----------
+
+  private startTracking(exerciseId: string): void {
+    this.stopTracking();
+    this.updateShown = false;
+    void trackStart(exerciseId).catch(() => {});
+    void this.trackTick();
+    this.trackTimer = setInterval(() => void this.trackTick(), 60_000);
+  }
+
+  private stopTracking(): void {
+    if (this.trackTimer) {
+      clearInterval(this.trackTimer);
+      this.trackTimer = undefined;
     }
-    throw new Error("Open exercise.py to verify your fix.");
+  }
+
+  private async trackTick(): Promise<void> {
+    const open = this.openExercises.get(this.activeTab);
+    if (!open || !open.exercise.tracking) return;
+    try {
+      const source = await this.readSourceFor(open.folder).catch(() => "");
+      if (source) {
+        const folder = await loadExerciseFolder(open.folder);
+        await trackPush(open.id, source, folder.files);
+      }
+      const status = await trackStatus(open.id);
+      if (status.updated && !this.updateShown) {
+        this.updateShown = true;
+        await this.offerUpdate(open);
+      }
+    } catch {
+      // Progress tracking is best-effort; never block the learner.
+    }
+  }
+
+  private async offerUpdate(open: OpenExercise): Promise<void> {
+    const choice = await vscode.window.showInformationMessage(
+      "This exercise was updated by your teacher. How do you want to update your work?",
+      "Automatic",
+      "Manual",
+    );
+    if (choice === "Automatic") {
+      const rebase = await trackRebase(open.id);
+      if (rebase.ok) {
+        await applyExerciseUpdate(open.folder, rebase.files, false);
+        await this.reloadFolderFiles(open.folder);
+        vscode.window.showInformationMessage(
+          "Exercise updated; your changes were carried over automatically.",
+        );
+      } else {
+        await this.manualUpdate(open);
+      }
+    } else if (choice === "Manual") {
+      await this.manualUpdate(open);
+    }
+  }
+
+  private async manualUpdate(open: OpenExercise): Promise<void> {
+    const { files } = await trackFiles(open.id);
+    await applyExerciseUpdate(open.folder, files, true);
+    await this.reloadFolderFiles(open.folder);
+    vscode.window.showInformationMessage(
+      "Exercise updated. Your old files were saved with a .old suffix.",
+    );
   }
 }

@@ -31,101 +31,112 @@ export interface ExerciseFiles {
 
 /**
  * Create a per-exercise folder for ``exercise`` in the first workspace folder
- * and write its files. Returns the folder URI.
+ * and write its files. If the folder already exists it is left untouched (a
+ * learner's in-progress work is never overwritten by default). Returns the URI.
  */
 export async function createExerciseFolder(
   exercise: ExerciseFiles,
 ): Promise<vscode.Uri> {
+  const root = workspaceRoot();
+  const dir = vscode.Uri.joinPath(root, exercise.id);
+  if (!(await pathExists(dir))) {
+    await writeExerciseFiles(dir, exercise);
+    const gitPath = vscode.Uri.joinPath(root, ".git");
+    if (!(await pathExists(gitPath))) {
+      gitInit(root);
+    }
+  }
+  return dir;
+}
+
+/** The first workspace folder, required to store exercises. */
+function workspaceRoot(): vscode.Uri {
   const folders = vscode.workspace.workspaceFolders;
   if (!folders || folders.length === 0) {
     throw new Error("Open a workspace folder to save the exercise.");
   }
-  const root = folders[0].uri;
-  const folderName = exercise.id;
-  const dir = vscode.Uri.joinPath(root, folderName);
+  return folders[0].uri;
+}
 
-  const dirExists = await pathExists(dir);
-  var replaceDir = true;
-  
-  if (dirExists) {
-    replaceDir = (await vscode.window.showQuickPick(["Yes", "No"], {
-	  placeHolder: "You already have this excersize, do you want to re-download it?",
-    })) == "Yes";
+/** (Re)write an exercise's files into an existing folder, overwriting files. */
+export async function overwriteExerciseFolder(
+  dir: vscode.Uri,
+  exercise: ExerciseFiles,
+): Promise<void> {
+  await writeExerciseFiles(dir, exercise);
+}
+
+/** Delete an exercise folder from the local machine (and its history). */
+export async function deleteExerciseFolder(dir: vscode.Uri): Promise<void> {
+  await vscode.workspace.fs.delete(dir, { recursive: true });
+}
+
+/** Write an exercise's program, harness, solution, task, and extra files. */
+async function writeExerciseFiles(dir: vscode.Uri, exercise: ExerciseFiles): Promise<void> {
+  await vscode.workspace.fs.createDirectory(dir);
+  await vscode.workspace.fs.writeFile(
+    vscode.Uri.joinPath(dir, "exercise.py"),
+    Buffer.from(exercise.source, "utf-8"),
+  );
+  await vscode.workspace.fs.writeFile(
+    vscode.Uri.joinPath(dir, "harness.py"),
+    Buffer.from(exercise.harness, "utf-8"),
+  );
+  // The solution is a teacher-only reference; learners never receive it.
+  if (exercise.solution) {
+    await vscode.workspace.fs.writeFile(
+      vscode.Uri.joinPath(dir, "solution.py"),
+      Buffer.from(exercise.solution, "utf-8"),
+    );
   }
-  
-  if (replaceDir) {
-    await vscode.workspace.fs.createDirectory(dir);
+  await vscode.workspace.fs.writeFile(
+    vscode.Uri.joinPath(dir, "task.md"),
+    Buffer.from(exercise.task, "utf-8"),
+  );
+  // Additional files for multi-file exercises, written alongside the main
+  // program so the learner can import their helper modules.
+  const extraFiles = exercise.files || {};
+  for (const [filename, content] of Object.entries(extraFiles)) {
     await vscode.workspace.fs.writeFile(
-	  vscode.Uri.joinPath(dir, "exercise.py"),
-	  Buffer.from(exercise.source, "utf-8"),
+      vscode.Uri.joinPath(dir, filename),
+      Buffer.from(content, "utf-8"),
     );
-    await vscode.workspace.fs.writeFile(
-	  vscode.Uri.joinPath(dir, "harness.py"),
-	  Buffer.from(exercise.harness, "utf-8"),
-    );
-    // The solution is a teacher-only reference; learners never receive it.
-    if (exercise.solution) {
-      await vscode.workspace.fs.writeFile(
-        vscode.Uri.joinPath(dir, "solution.py"),
-        Buffer.from(exercise.solution, "utf-8"),
-      );
-    }
-    await vscode.workspace.fs.writeFile(
-	  vscode.Uri.joinPath(dir, "task.md"),
-	  Buffer.from(exercise.task, "utf-8"),
-    );
-    // Additional files for multi-file exercises, written alongside the main
-    // program so the learner can import their helper modules.
-    const extraFiles = exercise.files || {};
-    for (const [filename, content] of Object.entries(extraFiles)) {
-      await vscode.workspace.fs.writeFile(
-        vscode.Uri.joinPath(dir, filename),
-        Buffer.from(content, "utf-8"),
-      );
-    }
-    await vscode.workspace.fs.writeFile(
-      vscode.Uri.joinPath(dir, "exercise.json"),
-      Buffer.from(
-        JSON.stringify(
-          {
-            id: exercise.id,
-            name: exercise.name,
-            description: exercise.description,
-            task: exercise.task,
-            files: Object.keys(extraFiles),
-          },
-          null,
-          2,
-        ),
-        "utf-8",
+  }
+  await vscode.workspace.fs.writeFile(
+    vscode.Uri.joinPath(dir, "exercise.json"),
+    Buffer.from(
+      JSON.stringify(
+        {
+          id: exercise.id,
+          name: exercise.name,
+          description: exercise.description,
+          task: exercise.task,
+          files: Object.keys(extraFiles),
+        },
+        null,
+        2,
       ),
-    );
+      "utf-8",
+    ),
+  );
 
-    // Dynamic recommended settings (DEC-019): enable format-on-save for Python.
-    const settingsDir = vscode.Uri.joinPath(dir, ".vscode");
-    await vscode.workspace.fs.createDirectory(settingsDir);
-    await vscode.workspace.fs.writeFile(
-      vscode.Uri.joinPath(settingsDir, "settings.json"),
-      Buffer.from(
-        JSON.stringify(
-          {
-            "editor.formatOnSave": true,
-            "python.defaultInterpreterPath": "python",
-          },
-          null,
-          2,
-        ),
-        "utf-8",
+  // Dynamic recommended settings (DEC-019): enable format-on-save for Python.
+  const settingsDir = vscode.Uri.joinPath(dir, ".vscode");
+  await vscode.workspace.fs.createDirectory(settingsDir);
+  await vscode.workspace.fs.writeFile(
+    vscode.Uri.joinPath(settingsDir, "settings.json"),
+    Buffer.from(
+      JSON.stringify(
+        {
+          "editor.formatOnSave": true,
+          "python.defaultInterpreterPath": "python",
+        },
+        null,
+        2,
       ),
-    );
-  }
-
-  const gitPath = vscode.Uri.joinPath(root, ".git");
-  const gitExists = await pathExists(gitPath);
-  if (!gitExists) {
-    gitInit(root);
-  }
-  return dir;
+      "utf-8",
+    ),
+  );
 }
 
 /** Initialise a git repository in the exercise folder, if git is available. */
