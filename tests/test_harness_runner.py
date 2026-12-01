@@ -66,3 +66,17 @@ def test_no_learner_code_leaks_across_runs():
     assert first["id"] != second["id"]
     result = verify_fix(first["id"], first["source"], first["harness"])
     assert result["passed"] is False
+
+
+def test_docker_sandbox_fails_closed_when_docker_unavailable(monkeypatch):
+    """When SANDBOX=docker but docker is missing, verification fails closed."""
+    import shutil
+
+    from app import harness_runner
+
+    monkeypatch.setattr(harness_runner, "SANDBOX", "docker")
+    monkeypatch.setattr(shutil, "which", lambda _: None)
+    exercise = _run(generator.create_exercise("off-by-one"))
+    result = verify_fix(exercise["id"], exercise["source"], exercise["harness"])
+    assert result["passed"] is False
+    assert "Sandbox error" in result["output"]

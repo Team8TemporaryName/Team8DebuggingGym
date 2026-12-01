@@ -138,6 +138,7 @@ async def create_exercise(request: Request) -> JSONResponse:
     if not harness:
         raise HTTPException(status_code=400, detail="harness is required")
     description = (body.get("description") or "").strip() or None
+    files = _files_field(body)
     stored = store.save_exercise(
         task=task,
         generator="teacher",
@@ -146,12 +147,23 @@ async def create_exercise(request: Request) -> JSONResponse:
         name=name,
         description=description,
         created_by=username,
+        files=files,
     )
     telemetry.track(
         "exercise_generated",
         {"exercise_id": stored["id"], "generator": stored["generator"]},
     )
     return JSONResponse({"id": stored["id"], "name": stored["name"], "description": stored["description"]})
+
+
+def _files_field(body: dict) -> dict[str, str]:
+    """The ``files`` map from an exercise payload, validated as a dict."""
+    files = body.get("files")
+    if files is None:
+        return {}
+    if not isinstance(files, dict):
+        raise HTTPException(status_code=400, detail="files must be an object")
+    return {str(k): str(v) for k, v in files.items()}
 
 
 @app.put("/api/exercises/{exercise_id}")
@@ -188,6 +200,7 @@ async def update_exercise(request: Request, exercise_id: str) -> JSONResponse:
         task=task,
         source=source,
         harness=harness,
+        files=_files_field(body),
     )
     return JSONResponse(
         {"id": updated["id"], "name": updated["name"], "description": updated["description"]}
@@ -220,6 +233,7 @@ async def generate(request: Request) -> JSONResponse:
             "task": exercise["task"],
             "source": exercise["source"],
             "harness": exercise["harness"],
+            "files": exercise.get("files", {}),
             "generator": exercise["generator"],
         }
     )
@@ -293,7 +307,7 @@ async def verify(request: Request, exercise_id: str) -> JSONResponse:
         )
 
     start = _time.monotonic()
-    result = verify_fix(exercise_id, source, exercise["harness"])
+    result = verify_fix(exercise_id, source, exercise["harness"], _files_field(body))
     telemetry.track(
         "verification_run",
         {
@@ -347,7 +361,7 @@ async def verify_submission(request: Request) -> JSONResponse:
         raise HTTPException(status_code=400, detail="missing source")
     if not harness:
         raise HTTPException(status_code=400, detail="missing harness")
-    result = verify_fix("local", source, harness)
+    result = verify_fix("local", source, harness, _files_field(body))
     return JSONResponse(result)
 
 
@@ -432,6 +446,7 @@ async def get_exercise(request: Request, exercise_id: str) -> JSONResponse:
             "harness": exercise["harness"],
             "name": exercise["name"],
             "description": exercise.get("description"),
+            "files": exercise.get("files", {}),
             "created_by": exercise.get("created_by"),
         }
     )

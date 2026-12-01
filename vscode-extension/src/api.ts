@@ -14,6 +14,8 @@ export interface ExerciseMeta {
   generator: string;
   source: string;
   harness: string;
+  /** Additional files (filename -> content) for multi-file exercises. */
+  files?: Record<string, string>;
   description?: string;
   completed?: boolean;
 }
@@ -116,7 +118,7 @@ export async function generateExercise(prompt: string): Promise<ExerciseMeta> {
 
 /** Upload an exercise to the server exactly as it is on the teacher's machine. */
 export async function uploadExercise(
-  exercise: Pick<ExerciseMeta, "name" | "description" | "task" | "source" | "harness">,
+  exercise: Pick<ExerciseMeta, "name" | "description" | "task" | "source" | "harness" | "files">,
 ): Promise<{ id: string; name: string; description?: string | null }> {
   return api("/api/exercises", {
     method: "POST",
@@ -134,10 +136,11 @@ export async function getExercise(id: string): Promise<ExerciseMeta> {
 export async function verifyExercise(
   id: string,
   source: string,
+  files?: Record<string, string>,
 ): Promise<{ passed: boolean; output: string; completed?: boolean }> {
   return api(`/api/exercises/${id}/verify`, {
     method: "POST",
     headers: headers(),
-    body: JSON.stringify({ source }),
+    body: JSON.stringify({ source, files: files || {} }),
   });
 }

@@ -23,6 +23,8 @@ export interface ExerciseFiles {
   id: string;
   name: string;
   description?: string;
+  /** Additional files (filename -> content) for multi-file exercises. */
+  files?: Record<string, string>;
 }
 
 /**
@@ -63,6 +65,15 @@ export async function createExerciseFolder(
 	  vscode.Uri.joinPath(dir, "task.md"),
 	  Buffer.from(exercise.task, "utf-8"),
     );
+    // Additional files for multi-file exercises, written alongside the main
+    // program so the learner can import their helper modules.
+    const extraFiles = exercise.files || {};
+    for (const [filename, content] of Object.entries(extraFiles)) {
+      await vscode.workspace.fs.writeFile(
+        vscode.Uri.joinPath(dir, filename),
+        Buffer.from(content, "utf-8"),
+      );
+    }
     await vscode.workspace.fs.writeFile(
       vscode.Uri.joinPath(dir, "exercise.json"),
       Buffer.from(
@@ -72,6 +83,7 @@ export async function createExerciseFolder(
             name: exercise.name,
             description: exercise.description,
             task: exercise.task,
+            files: Object.keys(extraFiles),
           },
           null,
           2,
@@ -147,6 +159,8 @@ export interface SavedExercise {
   harness: string;
   task: string;
   id: string;
+  /** Additional files (filename -> content) read from the folder. */
+  files: Record<string, string>;
 }
 
 /** Load the program, harness, task, and metadata from an exercise folder. */
@@ -160,7 +174,7 @@ export async function loadExerciseFolder(dir: vscode.Uri): Promise<SavedExercise
     }
   };
   const folderName = dir.path.split("/").pop() || dir.fsPath.split(/[\\/]/).pop() || "";
-  let meta: { id?: string; name?: string; description?: string; task?: string } = {};
+  let meta: { id?: string; name?: string; description?: string; task?: string; files?: string[] } = {};
   const rawMeta = await read("exercise.json");
   if (rawMeta) {
     try {
@@ -174,6 +188,11 @@ export async function loadExerciseFolder(dir: vscode.Uri): Promise<SavedExercise
   const name = meta.name || id;
   const description = meta.description || "";
   const task = meta.task || (await read("task.md"));
+  // Read each additional file's current content from disk.
+  const files: Record<string, string> = {};
+  for (const filename of meta.files || []) {
+    files[filename] = await read(filename);
+  }
   return {
     name,
     description,
@@ -182,6 +201,7 @@ export async function loadExerciseFolder(dir: vscode.Uri): Promise<SavedExercise
     harness: await read("harness.py"),
     task,
     id,
+    files,
   };
 }
 

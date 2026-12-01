@@ -13,6 +13,7 @@ completion records that drive progress tracking (US-019).
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import secrets
 import sqlite3
@@ -114,6 +115,7 @@ def init_db() -> None:
                 name TEXT NOT NULL,
                 description TEXT,
                 created_by TEXT,
+                files TEXT,
                 created_at TEXT NOT NULL
             );
 
@@ -132,11 +134,13 @@ def init_db() -> None:
             );
             """
         )
-        # Migrate a table created by an older schema that lacks the
-        # `created_by` column: add it (nullable) so existing rows survive.
+        # Migrate tables created by older schemas that lack the `created_by`
+        # or `files` columns: add them (nullable) so existing rows survive.
         cols = {r["name"] for r in conn.execute("PRAGMA table_info(exercises)")}
         if "created_by" not in cols:
             conn.execute("ALTER TABLE exercises ADD COLUMN created_by TEXT")
+        if "files" not in cols:
+            conn.execute("ALTER TABLE exercises ADD COLUMN files TEXT")
         conn.commit()
     finally:
         conn.close()
@@ -152,15 +156,20 @@ def save_exercise(
     name: str,
     description: str | None = None,
     created_by: str | None = None,
+    files: dict[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Persist an exercise and return its stored row."""
+    """Persist an exercise and return its stored row.
+
+    ``files`` maps additional filenames to their contents; the main program is
+    ``source``. Extra files let an exercise span several modules.
+    """
     exercise_id = "ex-" + secrets.token_hex(3)
     conn = _connect()
     try:
         conn.execute(
             """
-            INSERT INTO exercises (id, task, generator, source, harness, name, description, created_by, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO exercises (id, task, generator, source, harness, name, description, created_by, files, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 exercise_id,
@@ -171,6 +180,7 @@ def save_exercise(
                 name,
                 description,
                 created_by,
+                _encode_files(files),
                 datetime.now(timezone.utc).isoformat(),
             ),
         )
@@ -190,17 +200,18 @@ def update_exercise(
     task: str,
     source: str,
     harness: str,
+    files: dict[str, str] | None = None,
 ) -> dict[str, Any] | None:
-    """Overwrite a stored exercise's name, description, task, source, and harness."""
+    """Overwrite a stored exercise's name, description, task, source, harness, and files."""
     conn = _connect()
     try:
         cur = conn.execute(
             """
             UPDATE exercises
-            SET name = ?, description = ?, task = ?, source = ?, harness = ?
+            SET name = ?, description = ?, task = ?, source = ?, harness = ?, files = ?
             WHERE id = ?
             """,
-            (name, description, task, source, harness, exercise_id),
+            (name, description, task, source, harness, _encode_files(files), exercise_id),
         )
         conn.commit()
     finally:
@@ -210,13 +221,33 @@ def update_exercise(
     return get_exercise(exercise_id)
 
 
+def _encode_files(files: dict[str, str] | None) -> str:
+    """Serialise the additional-files map for storage."""
+    return json.dumps(files or {})
+
+
+def _decode_files(raw: str | None) -> dict[str, str]:
+    """Deserialise the additional-files map from storage."""
+    if not raw:
+        return {}
+    try:
+        value = json.loads(raw)
+    except (ValueError, TypeError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
 def get_exercise(exercise_id: str) -> dict[str, Any] | None:
     conn = _connect()
     try:
         row = conn.execute("SELECT * FROM exercises WHERE id = ?", (exercise_id,)).fetchone()
     finally:
         conn.close()
-    return dict(row) if row else None
+    if row is None:
+        return None
+    result = dict(row)
+    result["files"] = _decode_files(result.get("files"))
+    return result
 
 
 def list_exercises() -> list[dict[str, Any]]:

@@ -166,11 +166,16 @@ async def _llm_exercise(prompt: str) -> dict[str, Any] | None:
     prompt = (
         f"Write a small Python exercise that has exactly one planted bug with "
         f"description \"{prompt}\". Return a JSON object with "
-        f"keys 'source' (the buggy program), 'harness' (a pytest test file that "
-        f"imports everything it needs from the learner's 'exercise' module with "
-        f"'from exercise import *', with one 'def test_...():' function per case "
-        f"using plain asserts), and 'task' (one-sentence instruction). Write at "
-        f"least five test cases.Keep it self-contained. The harness runs under "
+        f"keys 'source' (the buggy main program, saved as the learner's "
+        f"'exercise' module), 'harness' (a pytest test file that imports "
+        f"everything it needs from the learner's 'exercise' module with "
+        f"'from exercise import *', with one 'def test_...():' function per "
+        f"case using plain asserts), and 'task' (one-sentence instruction). "
+        f"You MAY split the program across several files: include a 'files' "
+        f"object mapping extra filenames to their contents (the main file is "
+        f"'source'; extra files are things like helper modules the main file "
+        f"imports). Omit 'files' entirely for a single-file exercise. Write at "
+        f"least five test cases. Keep it self-contained. The harness runs under "
         f"pytest. Aim for 10 lines of code in the source, other fields can be "
         f"any length. Keep comments to a minimum."
     )
@@ -194,11 +199,15 @@ async def _llm_exercise(prompt: str) -> dict[str, Any] | None:
         content = data["choices"][0]["message"]["content"]
 
         parsed = json.loads(content)
+        files = parsed.get("files")
+        if not isinstance(files, dict):
+            files = {}
         return {
             "id": f"ex-{secrets.token_hex(4)}",
             "task": parsed["task"],
             "source": parsed["source"],
             "harness": parsed["harness"],
+            "files": files,
             "generator": "llm",
         }
     except Exception as e:
@@ -214,6 +223,7 @@ async def create_exercise(kind: str, prompt: str="") -> dict[str, Any]:
       prompt = KINDS[kind]["summary"]
     exercise = await _llm_exercise(prompt) or _deterministic_exercise(kind)
     exercise.setdefault("name", kind)
+    exercise.setdefault("files", {})
     EXERCISES[exercise["id"]] = exercise
     return exercise
 

@@ -303,6 +303,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
         task: ex.task,
         source: ex.source,
         harness: ex.harness,
+        files: ex.files,
       });
       this.post({ command: "status", text: `Uploaded "${ex.name}".` });
       await this.refreshLibrary();
@@ -335,8 +336,14 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     }
     try {
       const source = await this.readActiveSource();
+      // Send any additional files so a multi-file exercise verifies against the
+      // learner's helper modules exactly as they are on disk.
+      let files: Record<string, string> | undefined;
+      if (this.currentFolder) {
+        files = (await loadExerciseFolder(this.currentFolder)).files;
+      }
       this.post({ command: "status", text: "Running the harness…" });
-      const result = await verifyExercise(this.current.id, source);
+      const result = await verifyExercise(this.current.id, source, files);
       const msg = result.passed
         ? "All harness cases passed — the bug is gone."
         : "The harness still fails. Keep debugging.";

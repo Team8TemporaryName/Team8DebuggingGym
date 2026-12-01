@@ -62,6 +62,16 @@ function refreshTeacherActions() {
 async function openExercise(id) {
   const res = await fetch(`/api/exercises/${id}`);
   const ex = await res.json();
+  if (ex.files && Object.keys(ex.files).length > 0) {
+    // Multi-file exercises cannot be edited here; direct the learner to the
+    // VS Code extension so they can work on all the files.
+    const result = document.getElementById("result");
+    result.className = "result fail";
+    result.textContent =
+      "This exercise spans multiple files and can only be opened in the VS Code extension. Please download the extension to work on it.";
+    document.getElementById("extension").scrollIntoView({ behavior: "smooth" });
+    return;
+  }
   state.exercise = ex;
   state.draft = false;
   document.getElementById("task").textContent = ex.task;

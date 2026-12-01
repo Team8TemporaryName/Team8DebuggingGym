@@ -91,6 +91,36 @@ def test_upload_rejects_missing_source():
     assert resp.status_code == 400
 
 
+def test_multi_file_exercise_roundtrips_and_verifies():
+    """A multi-file exercise is stored, returned, and verified with its files."""
+    client = _client()
+    teacher = _teacher_headers()
+    source = "from helper import add\n\ndef total(nums):\n    return add(sum(nums), 0)\n"
+    harness = "from exercise import total\ndef test_total():\n    assert total([1, 2, 3]) == 6\n"
+    files = {"helper.py": "def add(a, b):\n    return a + b\n"}
+    u = client.post(
+        "/api/exercises",
+        headers=teacher,
+        json={"name": "Multi", "description": "d", "task": "fix", "source": source, "harness": harness, "files": files},
+    ).json()
+    fetched = client.get(f"/api/exercises/{u['id']}").json()
+    assert fetched["files"] == files
+    # With the helper file present the harness runs and passes.
+    ok = client.post(
+        f"/api/exercises/{u['id']}/verify",
+        json={"source": source, "files": files},
+        headers=_student_headers(),
+    ).json()
+    assert ok["passed"] is True
+    # Without the helper file the import fails, so the exercise does not pass.
+    fail = client.post(
+        f"/api/exercises/{u['id']}/verify",
+        json={"source": source},
+        headers=_student_headers(),
+    ).json()
+    assert fail["passed"] is False
+
+
 def test_student_cannot_generate():
     """US-016: a logged-out user cannot upload an exercise."""
     resp = _client().post(

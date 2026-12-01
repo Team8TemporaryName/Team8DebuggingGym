@@ -26,9 +26,10 @@ def test_catalogue_has_all_expected_kinds():
 def test_generated_exercise_has_all_parts():
     """A generated exercise carries an id, name, task, source, and harness."""
     exercise = _run(generator.create_exercise("off-by-one"))
-    for field in ("id", "name", "task", "source", "harness", "generator"):
+    for field in ("id", "name", "task", "source", "harness", "generator", "files"):
         assert field in exercise, f"missing {field}"
     assert exercise["name"] == "off-by-one"
+    assert exercise["files"] == {}
     assert exercise["id"].startswith("ex-")
     assert exercise["generator"] in {"deterministic", "llm"}
 

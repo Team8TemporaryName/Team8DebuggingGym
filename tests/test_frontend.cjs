@@ -198,6 +198,17 @@ function makeFrontend(verificationResult) {
         created_by: "teacher",
       });
     }
+    if (url === "/api/exercises/multi" && !options.method) {
+      // A multi-file exercise: cannot be edited in the web app.
+      return jsonResponse({
+        id: "multi",
+        name: "Multi",
+        task: "t",
+        source: "s",
+        harness: "h",
+        files: { "helper.py": "x" },
+      });
+    }
     throw new Error(`Unexpected fetch request: ${url}`);
   };
 
@@ -282,4 +293,14 @@ test("teacher edits an owned exercise and updates the server", async () => {
   assert.equal(body.name, "Renamed exercise");
   assert.equal(body.description, "Edited description");
   assert.equal(body.source, "def total(nums):\n    return 1\n");
+});
+
+test("multi-file exercise prompts for the extension instead of the editor", async () => {
+  const app = makeFrontend({ passed: true, output: "PASS" });
+  await app.context.login("teacher", "teacher123");
+
+  await app.context.openExercise("multi");
+
+  assert.match(app.elements.get("result").textContent, /VS Code extension/);
+  assert.ok(app.elements.get("result").classList.contains("fail"));
 });
