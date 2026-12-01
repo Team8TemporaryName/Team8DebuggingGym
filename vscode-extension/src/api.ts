@@ -45,6 +45,10 @@ export interface LibraryItem {
   name: string;
   description?: string;
   completed: boolean;
+  /** ``public`` (any student) or ``private`` (assigned only). */
+  visibility?: string;
+  /** The username of the teacher who created the exercise (teachers only). */
+  created_by?: string;
 }
 
 /** A student group with its current members (teacher management). */

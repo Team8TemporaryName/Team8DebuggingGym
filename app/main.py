@@ -753,6 +753,11 @@ async def list_available_exercises(request: Request) -> JSONResponse:
         {**store.to_public(ex), "completed": ex["id"] in completed}
         for ex in exercises
     ]
+    if store.is_teacher(learner):
+        # Teachers manage their own exercises, so expose the author so the
+        # sidebar can separate "my exercises" from other teachers'.
+        for ex, item in zip(exercises, items):
+            item["created_by"] = ex["created_by"]
     return JSONResponse(items)
 
 

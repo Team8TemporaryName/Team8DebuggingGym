@@ -600,7 +600,7 @@ def list_visible_exercises(
     conn = _connect()
     try:
         rows = conn.execute(
-            "SELECT id, task, generator, name, description, visibility, created_at "
+            "SELECT id, task, generator, name, description, visibility, created_by, created_at "
             "FROM exercises ORDER BY created_at"
         ).fetchall()
     finally:

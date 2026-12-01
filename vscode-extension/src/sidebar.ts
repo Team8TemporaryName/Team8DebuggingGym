@@ -11,7 +11,6 @@ import {
   getExercise,
   gitCredentials,
   GroupInfo,
-  LibraryItem,
   listAssignments,
   listAssignedExercises,
   listGroups,
@@ -106,10 +105,12 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
   h3 { margin: 0 0 0.5rem; }
   button { background: var(--vscode-button-background); color: var(--vscode-button-foreground);
     border: 1px solid var(--vscode-button-border, var(--vscode-button-background)); cursor: pointer;
-    padding: 0.4rem 0.6rem; }
-  button.secondary { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);
-    border: 1px solid var(--vscode-button-secondaryBackground); }
-  .tabbar { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.5rem; }
+    padding: 0.4rem 0.6rem; text-align: center; }
+  button:hover { opacity: 0.9; }
+  button.secondary { background: var(--vscode-button-background); color: var(--vscode-button-foreground);
+    border: 1px solid var(--vscode-button-border, var(--vscode-button-background)); }
+  .topbar { display: flex; align-items: center; gap: 0.3rem; margin-bottom: 0.5rem; }
+  .tabbar { display: flex; flex-wrap: wrap; gap: 0.3rem; flex: 1; }
   .tab { display: flex; align-items: center; gap: 0.3rem; background: var(--vscode-button-secondaryBackground);
     color: var(--vscode-button-secondaryForeground); border: 1px solid var(--vscode-input-border, #3c3c3c);
     cursor: pointer; padding: 0.3rem 0.6rem; font-size: 0.85rem; }
@@ -120,11 +121,14 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
   .tab .x:hover { opacity: 0.7; }
   .row { display: flex; gap: 0.25rem; }
   .row button { flex: 1; }
+  #ex-manage button { width: 100%; }
   input, select, textarea { width: 100%; box-sizing: border-box; margin: 0.25rem 0;
     background: var(--vscode-input-background); color: var(--vscode-input-foreground);
     border: 1px solid var(--vscode-input-border, transparent); }
   textarea { resize: vertical; }
   .section { margin-top: 0.75rem; }
+  #view-manage h3 { margin-top: 1.1rem; }
+  #view-manage h3:first-of-type { margin-top: 0; }
   .view { display: none; }
   .view.active { display: block; }
   .item { margin: 0.2rem 0; cursor: pointer; padding: 0.2rem; }
@@ -140,22 +144,14 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
 </style>
 </head>
 <body>
-  <div class="tabbar" id="tabbar"></div>
+  <div class="topbar">
+    <div class="tabbar" id="tabbar"></div>
+    <button id="refresh" class="secondary" title="Refresh exercises">↻</button>
+    <button id="logout" class="secondary hidden">Log out</button>
+  </div>
 
   <!-- Available exercises -->
   <div id="view-available" class="view">
-    <div id="assigned-block">
-      <h3 id="assigned-heading">Assigned exercises</h3>
-      <div id="library-assigned"><span class="status">Loading…</span></div>
-    </div>
-    <div id="public-block">
-      <h3>Public exercises</h3>
-      <div id="library-public"><span class="status">Loading…</span></div>
-    </div>
-    <div class="row section">
-      <button id="refresh" class="secondary">↻ Refresh</button>
-      <button id="logout" class="secondary hidden">Log out</button>
-    </div>
     <div id="loginBox" class="section hidden">
       <input id="username" placeholder="Username">
       <input id="password" type="password" placeholder="Password">
@@ -163,6 +159,18 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
         <button id="loginGo">Log in</button>
         <button id="registerGo" class="secondary">Register</button>
       </div>
+    </div>
+    <div id="assigned-block">
+      <h3 id="assigned-heading">Assigned exercises</h3>
+      <div id="library-assigned"><span class="status">Loading…</span></div>
+    </div>
+    <div id="private-block" class="hidden">
+      <h3>Private exercises</h3>
+      <div id="library-private"><span class="status">Loading…</span></div>
+    </div>
+    <div id="public-block">
+      <h3>Public exercises</h3>
+      <div id="library-public"><span class="status">Loading…</span></div>
     </div>
   </div>
 
@@ -272,15 +280,16 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
         active = msg.active;
         renderTabs(msg.tabs);
         const isTeacher = msg.role === 'teacher';
-        // Auth controls in the available view.
+        // Auth controls live in the top bar; the login block is only shown when
+        // logged out, above the browsable public list.
         const loggedIn = !!msg.role;
         document.getElementById('logout').classList.toggle('hidden', !loggedIn);
         document.getElementById('loginBox').classList.toggle('hidden', loggedIn || isTeacher);
-        // Assigned exercises only make sense for a logged-in user; public ones
-        // are browsable by anyone. Teachers see all their accessible exercises.
-        document.getElementById('assigned-heading').textContent = isTeacher ? 'All exercises' : 'Assigned exercises';
+        // Assigned (learner) / My (teacher) exercises require a session; public
+        // ones are browsable by anyone. Teachers additionally split by author.
+        document.getElementById('assigned-heading').textContent = isTeacher ? 'My exercises' : 'Assigned exercises';
         document.getElementById('assigned-block').classList.toggle('hidden', !loggedIn);
-        document.getElementById('public-block').classList.toggle('hidden', isTeacher);
+        document.getElementById('private-block').classList.toggle('hidden', !isTeacher);
         if (msg.tabs.find(t => t.key === active)) {
           if (active === 'manage') showView('manage');
           else if (active === 'create') showView('create');
@@ -291,12 +300,21 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
           showView('available');
         }
       } else if (msg.command === 'library') {
-        renderLibrary('library-assigned', msg.assigned);
-        renderLibrary('library-public', msg.public);
+        if (msg.teacher) {
+          renderLibrary('library-assigned', msg.my);
+          renderLibrary('library-public', msg.public);
+          renderLibrary('library-private', msg.private);
+        } else {
+          renderLibrary('library-assigned', msg.assigned || []);
+          renderLibrary('library-public', msg.public || []);
+        }
       } else if (msg.command === 'exercise') {
         exData = msg.data;
         document.getElementById('ex-title').textContent = msg.data.name;
         document.getElementById('ex-desc').textContent = msg.data.description || '';
+        // Teachers edit the description in the labelled field, so the read-only
+        // student preview is only shown to learners.
+        document.getElementById('ex-desc').classList.toggle('hidden', msg.data.canManage);
         document.getElementById('ex-task').textContent = msg.data.task;
         document.getElementById('ex-manage').classList.toggle('hidden', !msg.data.canManage);
         // Teachers edit the problem statement in the labelled field instead.
@@ -307,7 +325,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
         document.getElementById('ex-update').classList.toggle('hidden', msg.data.action !== 'update');
         document.getElementById('ex-upload').classList.toggle('hidden', msg.data.action !== 'upload');
         document.getElementById('ex-copy').classList.toggle('hidden', msg.data.action !== 'copy');
-        document.getElementById('ex-gitclone').classList.toggle('hidden', !msg.data.isOwner);
+        document.getElementById('ex-gitclone').classList.toggle('hidden', !(msg.data.isOwner && msg.data.hasCloneUrl));
       } else if (msg.command === 'manage') {
         manageData = msg;
         const stuGroup = document.getElementById('stuGroup');
@@ -411,6 +429,11 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     this.view?.webview.postMessage(msg);
   }
 
+  /** Show an error as a VS Code notification rather than inline text. */
+  private notifyError(text: string): void {
+    void vscode.window.showErrorMessage(text);
+  }
+
   // ---- Rendering -----------------------------------------------------------
 
   private tabsPayload(): { key: string; name: string; closable: boolean }[] {
@@ -460,30 +483,35 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
         isOwner,
         action,
         canManage: isTeacher,
+        hasCloneUrl: !!open.exercise.git_clone_url,
       },
     });
   }
 
   async refreshLibrary(): Promise<void> {
     try {
-      let assigned: LibraryItem[];
-      let publicEx: LibraryItem[];
       if (this.role === "teacher") {
-        assigned = await listAssignedExercises();
-        publicEx = [];
+        const all = await listAssignedExercises();
+        const mine = this.username;
+        this.post({
+          command: "library",
+          teacher: true,
+          my: all.filter((e) => e.created_by === mine),
+          public: all.filter((e) => e.visibility === "public"),
+          private: all.filter((e) => e.visibility === "private" && e.created_by !== mine),
+        });
       } else if (this.role) {
-        [assigned, publicEx] = await Promise.all([
+        const [assigned, publicEx] = await Promise.all([
           listAssignedExercises(),
           listPublicExercises(),
         ]);
+        this.post({ command: "library", assigned, public: publicEx, teacher: false });
       } else {
         // Not logged in: only the public catalogue is browsable.
-        assigned = [];
-        publicEx = await listPublicExercises();
+        this.post({ command: "library", assigned: [], public: await listPublicExercises(), teacher: false });
       }
-      this.post({ command: "library", assigned, public: publicEx, teacher: this.role === "teacher" });
     } catch (e) {
-      this.post({ command: "status", text: `Cannot reach the Debugging Gym server: ${String(e)}` });
+      this.notifyError(`Cannot reach the Debugging Gym server: ${String(e)}`);
     }
   }
 
@@ -582,7 +610,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       await this.refreshLibrary();
       if (this.role === "teacher") await this.loadManage();
     } catch (e) {
-      this.post({ command: "status", text: `Login failed: ${String(e)}` });
+      this.notifyError(`Login failed: ${String(e)}`);
     }
   }
 
@@ -596,7 +624,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       await this.refreshLibrary();
       if (this.role === "teacher") await this.loadManage();
     } catch (e) {
-      this.post({ command: "status", text: `Registration failed: ${String(e)}` });
+      this.notifyError(`Registration failed: ${String(e)}`);
     }
   }
 
@@ -642,7 +670,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
         this.stopTracking();
       }
     } catch (e) {
-      this.post({ command: "status", text: `Error: ${String(e)}` });
+      this.notifyError(`Error: ${String(e)}`);
     }
   }
 
@@ -674,11 +702,11 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
 
   private async createGenerate(name: string, prompt: string): Promise<void> {
     if (this.role !== "teacher") {
-      this.post({ command: "status", text: "Please log in as a teacher to generate an exercise." });
+      this.notifyError("Please log in as a teacher to generate an exercise.");
       return;
     }
     if (!prompt) {
-      this.post({ command: "status", text: "A prompt is required." });
+      this.notifyError("A prompt is required.");
       return;
     }
     try {
@@ -693,13 +721,13 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       }
       await this.handleGenerationFailure(result, name || prompt);
     } catch (e) {
-      this.post({ command: "status", text: `Error: ${String(e)}` });
+      this.notifyError(`Error: ${String(e)}`);
     }
   }
 
   private async createTemplate(name: string): Promise<void> {
     if (this.role !== "teacher") {
-      this.post({ command: "status", text: "Please log in as a teacher to create an exercise." });
+      this.notifyError("Please log in as a teacher to create an exercise.");
       return;
     }
     await this.openBlank(name);
@@ -774,7 +802,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
   ): Promise<void> {
     const open = this.openExercises.get(id);
     if (!open) {
-      this.post({ command: "status", text: "Open the exercise first." });
+      this.notifyError("Open the exercise first.");
       return;
     }
     const visibility = makePublic ? "public" : "private";
@@ -831,7 +859,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       this.render();
       await this.refreshLibrary();
     } catch (e) {
-      this.post({ command: "status", text: `Error: ${String(e)}` });
+      this.notifyError(`Error: ${String(e)}`);
     }
   }
 
@@ -862,7 +890,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       this.render();
       await this.refreshLibrary();
     } catch (e) {
-      this.post({ command: "status", text: `Error: ${String(e)}` });
+      this.notifyError(`Error: ${String(e)}`);
     }
   }
 
@@ -890,7 +918,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       await this.open(data.id);
       await this.refreshLibrary();
     } catch (e) {
-      this.post({ command: "status", text: `Error: ${String(e)}` });
+      this.notifyError(`Error: ${String(e)}`);
     }
   }
 
@@ -904,7 +932,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       this.post({ command: "status", text: `Re-downloaded "${fresh.name}".` });
       this.render();
     } catch (e) {
-      this.post({ command: "status", text: `Error: ${String(e)}` });
+      this.notifyError(`Error: ${String(e)}`);
     }
   }
 
@@ -919,7 +947,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       this.post({ command: "status", text: "Exercise removed from this machine." });
       this.render();
     } catch (e) {
-      this.post({ command: "status", text: `Error: ${String(e)}` });
+      this.notifyError(`Error: ${String(e)}`);
     }
   }
 
@@ -938,7 +966,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       this.post({ command: "manage", groups, students: this.students, exercises });
       if (exercises.length) await this.loadAsn(exercises[0].id);
     } catch (e) {
-      this.post({ command: "status", text: `Cannot load management data: ${String(e)}` });
+      this.notifyError(`Cannot load management data: ${String(e)}`);
     }
   }
 
@@ -957,7 +985,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       this.post({ command: "status", text: `Created group "${group.name}".` });
       await this.loadManage();
     } catch (e) {
-      this.post({ command: "status", text: `Error: ${String(e)}` });
+      this.notifyError(`Error: ${String(e)}`);
     }
   }
 
@@ -974,7 +1002,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       this.post({ command: "status", text: `Enrolled ${username} in "${group.name}".` });
       await this.loadManage();
     } catch (e) {
-      this.post({ command: "status", text: `Error: ${String(e)}` });
+      this.notifyError(`Error: ${String(e)}`);
     }
   }
 
@@ -990,7 +1018,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       this.post({ command: "status", text: `Created student "${username}".` });
       await this.loadManage();
     } catch (e) {
-      this.post({ command: "status", text: `Error: ${String(e)}` });
+      this.notifyError(`Error: ${String(e)}`);
     }
   }
 
@@ -1006,14 +1034,14 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       await this.loadAsn(exerciseId);
       await this.loadManage();
     } catch (e) {
-      this.post({ command: "status", text: `Error: ${String(e)}` });
+      this.notifyError(`Error: ${String(e)}`);
     }
   }
 
   /** Copy the teacher's clone command for the given exercise. */
   private async copyGitClone(open: OpenExercise): Promise<void> {
     if (this.role !== "teacher" || !open.exercise.git_clone_url) {
-      this.post({ command: "status", text: "Open your own exercise to copy its git clone URL." });
+      this.notifyError("Open your own exercise to copy its git clone URL.");
       return;
     }
     try {
@@ -1022,9 +1050,9 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       url.username = creds.username;
       url.password = creds.password;
       await vscode.env.clipboard.writeText(`git clone ${url.toString()}`);
-      this.post({ command: "status", text: `Copied git clone URL for ${open.name}.` });
+      vscode.window.showInformationMessage(`Copied git clone URL for ${open.name}.`);
     } catch (e) {
-      this.post({ command: "status", text: `Error: ${String(e)}` });
+      this.notifyError(`Error: ${String(e)}`);
     }
   }
 
@@ -1034,7 +1062,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
   async verify(): Promise<void> {
     const open = this.openExercises.get(this.activeTab);
     if (!open) {
-      this.post({ command: "status", text: "Open an exercise first." });
+      this.notifyError("Open an exercise first.");
       return;
     }
     await this.verifyOpen(open);
@@ -1044,7 +1072,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
   async runLocal(): Promise<void> {
     const open = this.openExercises.get(this.activeTab);
     if (!open) {
-      this.post({ command: "status", text: "Open an exercise first." });
+      this.notifyError("Open an exercise first.");
       return;
     }
     runHarnessLocally(open.folder);
@@ -1052,7 +1080,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
 
   private async verifyOpen(open: OpenExercise): Promise<void> {
     if (!this.role) {
-      this.post({ command: "status", text: "Please log in to submit your fix." });
+      this.notifyError("Please log in to submit your fix.");
       return;
     }
     try {
@@ -1068,7 +1096,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       this.printOutput(result.output);
       if (result.passed) await this.refreshLibrary();
     } catch (e) {
-      this.post({ command: "status", text: `Error: ${String(e)}` });
+      this.notifyError(`Error: ${String(e)}`);
     }
   }
 
