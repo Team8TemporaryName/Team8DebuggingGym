@@ -1,0 +1,75 @@
+{
+  "name": "debugging-gym",
+  "displayName": "Debugging Gym",
+  "description": "Solve Debugging Gym exercises from VS Code: choose a problem kind, get an exercise, and verify your fix against the harness.",
+  "version": "0.7.0",
+  "publisher": "debugging-gym",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [],
+  "main": "./out/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "debuggingGym",
+          "title": "Debugging Gym",
+          "icon": "media/gym.svg"
+        }
+      ]
+    },
+    "views": {
+      "debuggingGym": [
+        {
+          "type": "webview",
+          "id": "debuggingGym.sidebar",
+          "name": "Exercises"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "debuggingGym.refreshLibrary",
+        "title": "Debugging Gym: Refresh exercise library"
+      },
+      {
+        "command": "debuggingGym.verifyFix",
+        "title": "Debugging Gym: Verify fix against the harness"
+      },
+      {
+        "command": "debuggingGym.runLocal",
+        "title": "Debugging Gym: Run tests locally"
+      }
+    ],
+    "configuration": {
+      "title": "Debugging Gym",
+      "properties": {
+        "debuggingGym.baseUrl": {
+          "type": "string",
+          "default": "http://localhost:8000",
+          "description": "Base URL of the Debugging Gym web app."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "@types/vscode": "^1.80.0",
+    "typescript": "^5.0.0",
+    "@vscode/vsce": "^3.9.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Team8TemporaryName/Team8DebuggingGym"
+  }
+}
