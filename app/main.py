@@ -123,7 +123,7 @@ async def create_exercise(request: Request) -> JSONResponse:
     description, task, source, and harness are stored verbatim (US-013,
     US-015). Use ``/api/generate`` first to produce a draft to edit locally.
     """
-    _teacher_only(request)
+    username = _teacher_only(request)
     body = await request.json()
     name = (body.get("name") or "").strip()
     task = (body.get("task") or "").strip()
@@ -145,12 +145,53 @@ async def create_exercise(request: Request) -> JSONResponse:
         harness=harness,
         name=name,
         description=description,
+        created_by=username,
     )
     telemetry.track(
         "exercise_generated",
         {"exercise_id": stored["id"], "generator": stored["generator"]},
     )
     return JSONResponse({"id": stored["id"], "name": stored["name"], "description": stored["description"]})
+
+
+@app.put("/api/exercises/{exercise_id}")
+async def update_exercise(request: Request, exercise_id: str) -> JSONResponse:
+    """Update an existing exercise on the server (owner teacher only).
+
+    The teacher edits an exercise they created and uploads the changes, so the
+    server copy is overwritten with what is on their machine.
+    """
+    username = _teacher_only(request)
+    exercise = store.get_exercise(exercise_id)
+    if exercise is None:
+        raise HTTPException(status_code=404, detail="exercise not found")
+    if exercise.get("created_by") and exercise["created_by"] != username:
+        raise HTTPException(status_code=403, detail="You can only edit exercises you created.")
+    body = await request.json()
+    name = (body.get("name") or "").strip()
+    task = (body.get("task") or "").strip()
+    source = body.get("source")
+    harness = body.get("harness")
+    if not name:
+        raise HTTPException(status_code=400, detail="name is required")
+    if not task:
+        raise HTTPException(status_code=400, detail="task is required")
+    if not source:
+        raise HTTPException(status_code=400, detail="source is required")
+    if not harness:
+        raise HTTPException(status_code=400, detail="harness is required")
+    description = (body.get("description") or "").strip() or None
+    updated = store.update_exercise(
+        exercise_id,
+        name=name,
+        description=description,
+        task=task,
+        source=source,
+        harness=harness,
+    )
+    return JSONResponse(
+        {"id": updated["id"], "name": updated["name"], "description": updated["description"]}
+    )
 
 
 @app.post("/api/generate")
@@ -391,6 +432,7 @@ async def get_exercise(request: Request, exercise_id: str) -> JSONResponse:
             "harness": exercise["harness"],
             "name": exercise["name"],
             "description": exercise.get("description"),
+            "created_by": exercise.get("created_by"),
         }
     )
 

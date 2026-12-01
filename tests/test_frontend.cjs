@@ -106,6 +106,7 @@ function makeFrontend(verificationResult) {
     "t-result",
     "t-generate",
     "t-upload",
+    "t-update",
     "auth-username",
     "auth-password",
     "auth-login",
@@ -180,14 +181,21 @@ function makeFrontend(verificationResult) {
     if (url === "/api/exercises/ex-test/verify" && options.method === "POST") {
       return jsonResponse(verificationResult);
     }
+    if (url === "/api/exercises/ex-test" && options.method === "PUT") {
+      return {
+        ok: true,
+        json: async () => ({ id: "ex-test", name: "Updated name", description: "Updated description" }),
+      };
+    }
     if (url === "/api/exercises/ex-test" && !options.method) {
-      // openExercise(): a stored exercise by id.
+      // openExercise(): a stored exercise by id, created by the logged-in teacher.
       return jsonResponse({
         id: "ex-test",
         name: "off-by-one",
         task: "Fix the off-by-one defect.",
         source: "def total(nums):\n    return 0\n",
         harness: "def run():\n    return True\n",
+        created_by: "teacher",
       });
     }
     throw new Error(`Unexpected fetch request: ${url}`);
@@ -252,4 +260,26 @@ test("verifies a stored exercise", async () => {
   assert.ok(app.elements.get("result").classList.contains("ok"));
   assert.ok(!app.elements.get("finish").classList.contains("hidden"));
   assert.equal(app.elements.get("run-verify").disabled, false);
+});
+
+test("teacher edits an owned exercise and updates the server", async () => {
+  const app = makeFrontend({ passed: true, output: "PASS" });
+  await app.context.login("teacher", "teacher123");
+  await app.context.openExercise("ex-test");
+  // Opening an owned exercise populates the editable name/description fields.
+  assert.equal(app.elements.get("t-name").value, "off-by-one");
+  app.elements.get("t-name").value = "Renamed exercise";
+  app.elements.get("t-desc").value = "Edited description";
+  app.elements.get("editor").value = "def total(nums):\n    return 1\n";
+
+  await app.context.updateExercise();
+
+  const request = app.requests.find(
+    (r) => r.url === "/api/exercises/ex-test" && r.options.method === "PUT"
+  );
+  assert.ok(request, "update API must be called");
+  const body = JSON.parse(request.options.body);
+  assert.equal(body.name, "Renamed exercise");
+  assert.equal(body.description, "Edited description");
+  assert.equal(body.source, "def total(nums):\n    return 1\n");
 });

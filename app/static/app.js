@@ -1,6 +1,6 @@
 "use strict";
 
-const state = { exercise: null, session: null, role: null, user: null };
+const state = { exercise: null, session: null, role: null, user: null, draft: false, editingId: null };
 
 // ---- A small, dependency-free Python syntax highlighter ---------------------
 function highlightPython(code) {
@@ -50,10 +50,20 @@ function setRole(role) {
   document.getElementById("teacher-panel").classList.toggle("hidden", role !== "teacher");
 }
 
+function ownsExercise(ex) {
+  return state.role === "teacher" && (!ex.created_by || ex.created_by === state.user);
+}
+
+function refreshTeacherActions() {
+  document.getElementById("t-upload").classList.toggle("hidden", !state.draft);
+  document.getElementById("t-update").classList.toggle("hidden", state.editingId === null);
+}
+
 async function openExercise(id) {
   const res = await fetch(`/api/exercises/${id}`);
   const ex = await res.json();
   state.exercise = ex;
+  state.draft = false;
   document.getElementById("task").textContent = ex.task;
   document.getElementById("result").textContent = "";
   document.getElementById("result").className = "result";
@@ -61,6 +71,16 @@ async function openExercise(id) {
   show("exercise");
   show("verify");
   setTab("source");
+  // When a teacher opens one of their own exercises, populate the editable
+  // name/description fields so they can edit the exercise and update the server.
+  if (ownsExercise(ex)) {
+    state.editingId = ex.id;
+    document.getElementById("t-name").value = ex.name || "";
+    document.getElementById("t-desc").value = ex.description || "";
+  } else {
+    state.editingId = null;
+  }
+  refreshTeacherActions();
   document.getElementById("exercise").scrollIntoView({ behavior: "smooth" });
 }
 
@@ -156,6 +176,9 @@ async function generateDraft() {
     return;
   }
   state.exercise = data;
+  state.draft = true;
+  state.editingId = null;
+  refreshTeacherActions();
   document.getElementById("t-name").value = data.name;
   document.getElementById("t-desc").value = data.description || "";
   document.getElementById("task").textContent = data.task;
@@ -193,7 +216,41 @@ async function upload() {
   });
   const data = await res.json();
   out.textContent = res.ok ? `Uploaded "${data.name}".` : (data.detail || "Upload failed.");
-  if (res.ok) loadLibrary();
+  if (res.ok) {
+    state.draft = false;
+    state.editingId = data.id;
+    refreshTeacherActions();
+    loadLibrary();
+  }
+}
+
+async function updateExercise() {
+  if (state.role !== "teacher" || !state.editingId) {
+    alert("Please log in as a teacher to update an exercise.");
+    return;
+  }
+  setTab(state.activeTab);
+  const name = document.getElementById("t-name").value;
+  const description = document.getElementById("t-desc").value;
+  const out = document.getElementById("t-result");
+  const res = await fetch(`/api/exercises/${state.editingId}`, {
+    method: "PUT",
+    headers: headers(),
+    body: JSON.stringify({
+      name,
+      description,
+      task: state.exercise.task,
+      source: state.exercise.source,
+      harness: state.exercise.harness,
+    }),
+  });
+  const data = await res.json();
+  out.textContent = res.ok ? `Updated "${data.name}".` : (data.detail || "Update failed.");
+  if (res.ok) {
+    state.exercise.name = data.name;
+    state.exercise.description = data.description;
+    loadLibrary();
+  }
 }
 
 // ---- Editor -------------------------------------------------------------
@@ -270,5 +327,6 @@ document.getElementById("auth-register").addEventListener("click", register);
 document.getElementById("auth-logout").addEventListener("click", logout);
 document.getElementById("t-generate").addEventListener("click", generateDraft);
 document.getElementById("t-upload").addEventListener("click", upload);
+document.getElementById("t-update").addEventListener("click", updateExercise);
 
 loadLibrary();

@@ -161,6 +161,40 @@ def test_upload_rejects_missing_name(tmp_path):
     assert res.status_code == 400
 
 
+def test_only_owner_can_update_exercise(tmp_path):
+    """A teacher can update their own exercise; another teacher cannot."""
+    tmp_db = str(tmp_path / "gym.db")
+    client = _client(tmp_db)
+    teacher = _teacher_headers(client)
+    stored = _store_exercise(client, teacher)
+    ex = client.get(f"/api/exercises/{stored['id']}").json()
+    assert ex["created_by"] == "teacher"
+    # A second teacher cannot edit an exercise they did not create.
+    store.create_user("other_teacher", "otherpass", role="teacher")
+    other = {
+        "x-session": client.post(
+            "/api/auth/login", json={"username": "other_teacher", "password": "otherpass"}
+        ).json()["session"]
+    }
+    hijack = client.put(
+        f"/api/exercises/{stored['id']}",
+        headers=other,
+        json={"name": "Hijacked", "description": "", "task": ex["task"], "source": ex["source"], "harness": ex["harness"]},
+    )
+    assert hijack.status_code == 403
+    # The owner can update name, description, and contents.
+    ok = client.put(
+        f"/api/exercises/{stored['id']}",
+        headers=teacher,
+        json={"name": "Updated name", "description": "New desc", "task": ex["task"], "source": ex["source"], "harness": ex["harness"]},
+    )
+    assert ok.status_code == 200
+    assert ok.json()["name"] == "Updated name"
+    fetched = client.get(f"/api/exercises/{stored['id']}").json()
+    assert fetched["name"] == "Updated name"
+    assert fetched["description"] == "New desc"
+
+
 def test_extension_download_serves(tmp_path):
     """US-017: the extension download endpoint responds."""
     tmp_db = str(tmp_path / "gym.db")

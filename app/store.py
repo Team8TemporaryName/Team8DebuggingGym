@@ -113,6 +113,7 @@ def init_db() -> None:
                 harness TEXT NOT NULL,
                 name TEXT NOT NULL,
                 description TEXT,
+                created_by TEXT,
                 created_at TEXT NOT NULL
             );
 
@@ -131,6 +132,11 @@ def init_db() -> None:
             );
             """
         )
+        # Migrate a table created by an older schema that lacks the
+        # `created_by` column: add it (nullable) so existing rows survive.
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(exercises)")}
+        if "created_by" not in cols:
+            conn.execute("ALTER TABLE exercises ADD COLUMN created_by TEXT")
         conn.commit()
     finally:
         conn.close()
@@ -145,6 +151,7 @@ def save_exercise(
     harness: str,
     name: str,
     description: str | None = None,
+    created_by: str | None = None,
 ) -> dict[str, Any]:
     """Persist an exercise and return its stored row."""
     exercise_id = "ex-" + secrets.token_hex(3)
@@ -152,8 +159,8 @@ def save_exercise(
     try:
         conn.execute(
             """
-            INSERT INTO exercises (id, task, generator, source, harness, name, description, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO exercises (id, task, generator, source, harness, name, description, created_by, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 exercise_id,
@@ -163,6 +170,7 @@ def save_exercise(
                 harness,
                 name,
                 description,
+                created_by,
                 datetime.now(timezone.utc).isoformat(),
             ),
         )
@@ -172,6 +180,34 @@ def save_exercise(
     row = get_exercise(exercise_id)
     assert row is not None
     return row
+
+
+def update_exercise(
+    exercise_id: str,
+    *,
+    name: str,
+    description: str | None,
+    task: str,
+    source: str,
+    harness: str,
+) -> dict[str, Any] | None:
+    """Overwrite a stored exercise's name, description, task, source, and harness."""
+    conn = _connect()
+    try:
+        cur = conn.execute(
+            """
+            UPDATE exercises
+            SET name = ?, description = ?, task = ?, source = ?, harness = ?
+            WHERE id = ?
+            """,
+            (name, description, task, source, harness, exercise_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    if cur.rowcount == 0:
+        return None
+    return get_exercise(exercise_id)
 
 
 def get_exercise(exercise_id: str) -> dict[str, Any] | None:
