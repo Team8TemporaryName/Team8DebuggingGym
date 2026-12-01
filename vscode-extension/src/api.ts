@@ -26,6 +26,8 @@ export interface ExerciseMeta {
   git_clone_url?: string;
   /** The username of the teacher who created the exercise (teachers only). */
   created_by?: string;
+  /** ``public`` (any student) or ``private`` (assigned only). */
+  visibility?: string;
 }
 
 /**

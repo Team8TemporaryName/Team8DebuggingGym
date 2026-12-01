@@ -104,16 +104,20 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
 <style>
   body { font-family: var(--vscode-font-family); color: var(--vscode-foreground); padding: 0.25rem 0.5rem; }
   h3 { margin: 0 0 0.5rem; }
-  .tabbar { display: flex; flex-wrap: wrap; gap: 0.2rem; margin-bottom: 0.5rem; }
-  .tab { display: flex; align-items: center; gap: 0.25rem; background: var(--vscode-button-secondaryBackground);
-    color: var(--vscode-button-secondaryForeground); border: 1px solid transparent; cursor: pointer;
-    padding: 0.2rem 0.5rem; font-size: 0.85rem; }
-  .tab.active { border-color: var(--vscode-focusBorder, #007acc); }
-  .tab .x { background: none; border: none; color: inherit; cursor: pointer; padding: 0 0.15rem; font-size: 0.9rem; line-height: 1; }
-  .tab .x:hover { opacity: 0.7; }
   button { background: var(--vscode-button-background); color: var(--vscode-button-foreground);
-    border: none; cursor: pointer; padding: 0.4rem 0.6rem; }
-  button.secondary { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
+    border: 1px solid var(--vscode-button-border, var(--vscode-button-background)); cursor: pointer;
+    padding: 0.4rem 0.6rem; }
+  button.secondary { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);
+    border: 1px solid var(--vscode-button-secondaryBackground); }
+  .tabbar { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.5rem; }
+  .tab { display: flex; align-items: center; gap: 0.3rem; background: var(--vscode-button-secondaryBackground);
+    color: var(--vscode-button-secondaryForeground); border: 1px solid var(--vscode-input-border, #3c3c3c);
+    cursor: pointer; padding: 0.3rem 0.6rem; font-size: 0.85rem; }
+  .tab.active { background: var(--vscode-button-background); color: var(--vscode-button-foreground);
+    border-color: var(--vscode-focusBorder, #007acc); font-weight: 600; }
+  .tab .x { background: transparent; border: none; color: inherit; cursor: pointer; padding: 0 0.2rem;
+    font-size: 0.85rem; line-height: 1; }
+  .tab .x:hover { opacity: 0.7; }
   .row { display: flex; gap: 0.25rem; }
   .row button { flex: 1; }
   input, select, textarea { width: 100%; box-sizing: border-box; margin: 0.25rem 0;
@@ -130,7 +134,8 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
   .task { margin-top: 0.5rem; padding: 0.4rem; background: var(--vscode-editor-inactiveSelectionBackground); white-space: pre-wrap; }
   .muted { color: var(--vscode-descriptionForeground); }
   .hidden { display: none !important; }
-  .check { display: flex; align-items: center; gap: 0.35rem; margin: 0.25rem 0; }
+  label { display: block; color: var(--vscode-descriptionForeground); font-size: 0.85rem; margin-top: 0.5rem; }
+  .check { display: flex; align-items: center; gap: 0.35rem; margin: 0.5rem 0; }
   .check input { width: auto; margin: 0; }
 </style>
 </head>
@@ -139,8 +144,10 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
 
   <!-- Available exercises -->
   <div id="view-available" class="view">
-    <h3 id="assigned-heading">Assigned exercises</h3>
-    <div id="library-assigned"><span class="status">Loading…</span></div>
+    <div id="assigned-block">
+      <h3 id="assigned-heading">Assigned exercises</h3>
+      <div id="library-assigned"><span class="status">Loading…</span></div>
+    </div>
     <div id="public-block">
       <h3>Public exercises</h3>
       <div id="library-public"><span class="status">Loading…</span></div>
@@ -198,10 +205,13 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
   <!-- Active exercise -->
   <div id="view-exercise" class="view">
     <h3 id="ex-title"></h3>
-    <p id="ex-desc" class="muted"></p>
     <div id="ex-manage" class="hidden">
+      <label for="ex-name">Name</label>
       <input id="ex-name" placeholder="Exercise name">
-      <textarea id="ex-desc-input" placeholder="Description"></textarea>
+      <label for="ex-desc-input">Description</label>
+      <textarea id="ex-desc-input" rows="2" placeholder="Short description shown to students"></textarea>
+      <label for="ex-task-input">Problem statement</label>
+      <textarea id="ex-task-input" rows="4" placeholder="The instruction shown to students, e.g. find and fix the off-by-one bug"></textarea>
       <label class="check"><input type="checkbox" id="ex-public"> Make this exercise public</label>
       <div class="row">
         <button id="ex-update" class="secondary hidden">Update</button>
@@ -210,6 +220,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       </div>
       <button id="ex-gitclone" class="secondary hidden">Copy git clone URL</button>
     </div>
+    <div id="ex-desc" class="muted"></div>
     <div id="ex-task" class="task"></div>
     <div class="row section">
       <button id="ex-verify" class="secondary">Verify fix</button>
@@ -265,8 +276,10 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
         const loggedIn = !!msg.role;
         document.getElementById('logout').classList.toggle('hidden', !loggedIn);
         document.getElementById('loginBox').classList.toggle('hidden', loggedIn || isTeacher);
-        // A teacher sees all exercises as their accessible set.
+        // Assigned exercises only make sense for a logged-in user; public ones
+        // are browsable by anyone. Teachers see all their accessible exercises.
         document.getElementById('assigned-heading').textContent = isTeacher ? 'All exercises' : 'Assigned exercises';
+        document.getElementById('assigned-block').classList.toggle('hidden', !loggedIn);
         document.getElementById('public-block').classList.toggle('hidden', isTeacher);
         if (msg.tabs.find(t => t.key === active)) {
           if (active === 'manage') showView('manage');
@@ -286,8 +299,11 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
         document.getElementById('ex-desc').textContent = msg.data.description || '';
         document.getElementById('ex-task').textContent = msg.data.task;
         document.getElementById('ex-manage').classList.toggle('hidden', !msg.data.canManage);
+        // Teachers edit the problem statement in the labelled field instead.
+        document.getElementById('ex-task').classList.toggle('hidden', msg.data.canManage);
         document.getElementById('ex-name').value = msg.data.name;
         document.getElementById('ex-desc-input').value = msg.data.description || '';
+        document.getElementById('ex-task-input').value = msg.data.task || '';
         document.getElementById('ex-update').classList.toggle('hidden', msg.data.action !== 'update');
         document.getElementById('ex-upload').classList.toggle('hidden', msg.data.action !== 'upload');
         document.getElementById('ex-copy').classList.toggle('hidden', msg.data.action !== 'copy');
@@ -358,6 +374,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     // --- exercise actions ---
     const action = (a) => vscode.postMessage({ command: 'exerciseAction', action: a, id: exData && exData.id,
       name: document.getElementById('ex-name').value, description: document.getElementById('ex-desc-input').value,
+      task: document.getElementById('ex-task-input').value,
       public: document.getElementById('ex-public').checked });
     document.getElementById('ex-update').onclick = () => action('update');
     document.getElementById('ex-upload').onclick = () => action('upload');
@@ -409,7 +426,8 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
   }
 
   private render(): void {
-    if (!this.openExercises.has(this.activeTab)) {
+    const valid = this.tabsPayload().map((t) => t.key);
+    if (!valid.includes(this.activeTab)) {
       this.activeTab = "available";
     }
     this.post({
@@ -453,11 +471,15 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       if (this.role === "teacher") {
         assigned = await listAssignedExercises();
         publicEx = [];
-      } else {
+      } else if (this.role) {
         [assigned, publicEx] = await Promise.all([
           listAssignedExercises(),
           listPublicExercises(),
         ]);
+      } else {
+        // Not logged in: only the public catalogue is browsable.
+        assigned = [];
+        publicEx = await listPublicExercises();
       }
       this.post({ command: "library", assigned, public: publicEx, teacher: this.role === "teacher" });
     } catch (e) {
@@ -477,6 +499,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     tab?: string;
     action?: string;
     description?: string;
+    task?: string;
     public?: boolean;
     groupId?: string;
     exerciseId?: string;
@@ -523,6 +546,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
             msg.action,
             msg.name || "",
             msg.description || "",
+            msg.task || "",
             msg.public === true,
           );
         }
@@ -583,6 +607,15 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     this.groups = [];
     this.students = [];
     this.stopTracking();
+    // Close tabs for non-public (assigned) exercises; public ones can stay open.
+    for (const [id, open] of this.openExercises) {
+      if (open.exercise.visibility !== "public") {
+        this.openExercises.delete(id);
+      }
+    }
+    if (!this.openExercises.has(this.activeTab)) {
+      this.activeTab = "available";
+    }
     this.render();
     await this.refreshLibrary();
     this.post({ command: "status", text: "Logged out." });
@@ -736,6 +769,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     action: string,
     name: string,
     description: string,
+    task: string,
     makePublic: boolean,
   ): Promise<void> {
     const open = this.openExercises.get(id);
@@ -746,13 +780,13 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     const visibility = makePublic ? "public" : "private";
     switch (action) {
       case "update":
-        await this.updateOpen(open, name, description, visibility);
+        await this.updateOpen(open, name, description, task, visibility);
         break;
       case "upload":
-        await this.uploadOpen(open, name, description, visibility);
+        await this.uploadOpen(open, name, description, task, visibility);
         break;
       case "copy":
-        await this.copyOpen(open, name, description, visibility);
+        await this.copyOpen(open, name, description, task, visibility);
         break;
       case "verify":
         await this.verifyOpen(open);
@@ -776,6 +810,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     open: OpenExercise,
     name: string,
     description: string,
+    task: string,
     visibility: string,
   ): Promise<void> {
     try {
@@ -783,7 +818,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       await updateExercise(open.exercise.id, {
         name: name || loaded.name,
         description,
-        task: loaded.task,
+        task: task || loaded.task,
         source: loaded.source,
         harness: loaded.harness,
         files: loaded.files,
@@ -791,6 +826,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
         visibility,
       });
       open.name = name || loaded.name;
+      open.exercise.task = task || loaded.task;
       this.post({ command: "status", text: `Updated "${open.name}".` });
       this.render();
       await this.refreshLibrary();
@@ -803,6 +839,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     open: OpenExercise,
     name: string,
     description: string,
+    task: string,
     visibility: string,
   ): Promise<void> {
     try {
@@ -810,7 +847,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       const data = await uploadExercise({
         name: name || loaded.name,
         description,
-        task: loaded.task,
+        task: task || loaded.task,
         source: loaded.source,
         harness: loaded.harness,
         files: loaded.files,
@@ -833,6 +870,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     open: OpenExercise,
     name: string,
     description: string,
+    task: string,
     visibility: string,
   ): Promise<void> {
     try {
@@ -840,7 +878,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       const data = await uploadExercise({
         name: name || loaded.name,
         description,
-        task: loaded.task,
+        task: task || loaded.task,
         source: loaded.source,
         harness: loaded.harness,
         files: loaded.files,
