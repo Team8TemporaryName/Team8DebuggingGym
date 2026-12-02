@@ -452,3 +452,53 @@ Use neutral “product user” wording for the documentation-access threshold.
 - **Made by:** Customer
 - **Source:** [the Week 6 customer Sprint Review](../reports/week-06/meeting-report.md)
 - **Why:** The customer noted that setup and deployment documentation may be used by an operator rather than a learner, and suggested replacing “learner” with the neutral term “product user” in TOS-04.
+
+## DEC-038
+
+Accept UAT-01 as passing after the teacher signs in using the corrected server URL.
+
+- **Status:** Active
+- **Date:** 2026-12-01
+- **Made by:** Customer
+- **Source:** [the Sprint 9 customer review](../reports/week-09/meeting-report.md)
+- **Why:** The teacher reached the teacher interface after the missing `http://` scheme was added manually. The customer accepted the test as passed and asked the team to correct the extension's default server URL so that the manual change is not needed.
+
+## DEC-039
+
+Accept UAT-02 as passing after the student signs in and sees the assigned exercise.
+
+- **Status:** Active
+- **Date:** 2026-12-01
+- **Made by:** Customer
+- **Source:** [the Sprint 9 customer review](../reports/week-09/meeting-report.md)
+- **Why:** The customer confirmed that the newly created student account could sign in and find the assigned exercise in the **Assigned** section.
+
+## DEC-040
+
+Accept UAT-03 as passing after remote verification and the web-app completion marker are confirmed.
+
+- **Status:** Active
+- **Date:** 2026-12-01
+- **Made by:** Customer
+- **Source:** [the Sprint 9 customer review](../reports/week-09/meeting-report.md)
+- **Why:** The local harness run failed, but the learner's corrected exercise passed remote server verification and the customer confirmed the solved marker in the web application's assigned-task view.
+
+## DEC-041
+
+The operator should provision student accounts from existing institutional data, while teachers assign exercises to selected students or groups.
+
+- **Status:** Active
+- **Date:** 2026-12-01
+- **Made by:** Customer
+- **Source:** [the Sprint 9 customer review](../reports/week-09/meeting-report.md)
+- **Why:** Creating student accounts one at a time would be tedious for teachers. The operator is better placed to import student data from Moodle or another existing institutional source; teachers should then select students or groups when assigning exercises.
+
+## DEC-042
+
+Teachers should explicitly choose which exercise files are shared with students, while private tests remain unshared.
+
+- **Status:** Active
+- **Date:** 2026-12-01
+- **Made by:** Customer
+- **Source:** [the Sprint 9 customer review](../reports/week-09/meeting-report.md)
+- **Why:** A filename convention such as an underscore prefix can conflict with special filenames such as `__init__.py`. Explicit file-level selection gives teachers clearer control over which public tests and harness files reach students and keeps private tests separate.

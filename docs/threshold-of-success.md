@@ -4,8 +4,9 @@
 
 A learner can complete the current core practice flow end to end using the VS Code extension, without following setup instructions during ordinary exercise use.
 
-- **Status:** Open
+- **Status:** Missed
 - **Measure:** By the end of Week 9 (2026-11-28), a learner can use the VS Code extension to retrieve and open a server-stored exercise, debug and fix the intended defect in VS Code, submit the work for server verification, and receive a verdict. The setup guide remains available for installation and operators, but is not a required step in the ordinary learner flow.
+- **Outcome:** The customer completed the core learner journey during the 2026-12-01 review: the learner opened the assigned exercise, fixed the defect, received a successful remote-verification verdict, and saw the completion marker ([UAT-03](user-acceptance-tests.md#uat-03), [DEC-040](decisions.md#dec-040)). The demonstration occurred after the 2026-11-28 measure date, so the goal was not achieved by its deadline. The customer said a later date could have made the goal achievable but did not agree to a revised date.
 - **Changed:**
   - Re-scoped from the earlier choose/generate/connect flow to the current extension-based learner workflow, per [DEC-027](decisions.md#dec-027). The Week 9 target follows the remaining project release window in [SPRINT-09](project-plan.md#sprint-09); the customer did not set a new date during the review.
 
@@ -48,8 +49,9 @@ A product user can reach the product and its documentation without cloning the r
 
 The operator, teacher, and learner can each complete their part of the product's end-to-end classroom workflow.
 
-- **Status:** Open
+- **Status:** Missed
 - **Measure:** By the end of Week 9 (2026-11-28), an operator can deploy from a clean checkout and create teacher/student accounts; a teacher can create an exercise, group it into an exercise set, and assign it; learners can retrieve, solve, and submit the exercise, receive a server verdict, and reconcile a later teacher update; and the teacher can export results in a CSV accepted by Moodle or by an agreed validation check. The Week 9 target follows the remaining project release window in [SPRINT-09](project-plan.md#sprint-09); the customer did not set a date during the review.
+- **Outcome:** The review demonstrated the learner's retrieve, solve, and submit flow and part of the teacher assignment flow. The customer clarified that student-account provisioning should be handled by the operator using existing institutional data ([DEC-041](decisions.md#dec-041)). Exercise sets were not implemented or clearly defined, learner reconciliation of a later teacher update was not tested, and the Moodle-compatible result export was not ready. The 2026-11-28 measure was therefore not met by its deadline.
 - **Changed:**
   - Added after the customer described the extended operator–teacher–learner scenario and agreed to split it by role, per [DEC-028](decisions.md#dec-028).
 
