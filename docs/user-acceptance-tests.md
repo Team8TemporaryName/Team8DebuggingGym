@@ -19,6 +19,7 @@ Install the VS Code extension from the web app and log in.
 **Start state:** VS Code is installed. The deployed web application is available at `<production-url>`. A synthetic teacher account named `teacher-uat09` exists; its credentials are provided through the private Moodle submission wrapper.
 
 **Steps:**
+
 1. Open the web application at `<production-url>`.
 2. Follow the web application's instructions to download the VS Code extension package.
 3. In VS Code, open Extensions, choose **Install from VSIX**, and select the downloaded package.
@@ -40,6 +41,7 @@ Create an exercise that a student can start solving.
 **Start state:** VS Code is installed. The extension is installed and enabled, and the user is logged in as the synthetic teacher `teacher-uat09`. The deployed web application is available at `<production-url>`.
 
 **Steps:**
+
 1. Generate an exercise named `uat-09-exercise`.
 2. Upload the exercise to the web application.
 3. Open **Manage Groups** and create a group named `uat-09-group`.
@@ -65,6 +67,7 @@ Solve an exercise as a student.
 **Start state:** The synthetic student account `student-uat09` exists, `uat-09-exercise` is assigned to it, and the student is logged in to the VS Code extension.
 
 **Steps:**
+
 1. Open `uat-09-exercise` from the **Assigned** category in the extension.
 2. Read the exercise description.
 3. Fix the intended defect in the exercise code.
