@@ -41,7 +41,7 @@ No Week 7 or Week 8 customer meeting report is present in the public repository;
 - The customer considered the three tests comprehensive and the extension discoverable. They asked for numbered UAT steps so a tester can identify where they get stuck.
 - The customer clarified that an operator should provision student accounts from existing institutional data and that teachers should assign exercises by selecting students or groups ([DEC-041](../../docs/decisions.md#dec-041)). They also preferred explicit file-level sharing controls with private tests kept separate ([DEC-042](../../docs/decisions.md#dec-042)).
 - The customer agreed to move TOS-01 and TOS-05 from the week-based deadline to the end of Sprint 10 (2026-12-06), because the team's work had slipped across sprint boundaries ([DEC-043](../../docs/decisions.md#dec-043)). The core learner flow demonstrated at this review therefore satisfies TOS-01, which is marked Achieved; TOS-05 remains Open for the remaining sprint work.
-- The meeting discussed quality requirements generally, but did not review individual QRT results from the [Quality Requirement Testing Plan](../../docs/project-plan.md#quality-requirement-testing-plan). It did not ask the handoff-expectations question. No individual `US-nn` story verdicts were identified in the transcript, so none are inferred from the UAT results. The review took place on 2026-12-01, after the 2026-11-29 Assignment 9 review deadline; the transcript does not establish in-person attendance.
+- The meeting discussed quality requirements generally, but did not review individual QRT results from the [Quality Requirement Testing Plan](../../docs/project-plan.md#quality-requirement-testing-plan). It did not ask the handoff-expectations question; that remains for the next customer meeting.
 
 ## User acceptance tests
 
@@ -88,7 +88,6 @@ The customer ran the three journeys on the locally prepared build `e72cf6f`, whi
 | What survey questions, scale, sample, and satisfaction threshold should define the focus metric? | The satisfaction focus metric. | Carry forward the Week 6 open question. |
 | What is the expected deletion policy for server-stored exercises? | Exercise lifecycle and permissions. | Carry forward the Week 6 open question. |
 | Which container/dependency model and refresh/restart behavior are needed for teacher-created exercises? | Exercise execution, isolation, and maintenance. | Complete the Week 6 research/prototype follow-up. |
-| Which `US-nn` stories and `AC-nn` criteria received customer verdicts during the demo? | Story acceptance and sprint closeout records. | Check the team's demo notes and obtain explicit verdicts where they were not recorded. |
 
 ## Disagreements
 
