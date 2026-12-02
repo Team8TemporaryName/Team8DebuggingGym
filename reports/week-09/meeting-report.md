@@ -4,7 +4,7 @@
 
 - **Date:** 2026-12-01
 - **Duration:** 49 min 39 sec
-- **Attended:** Magel0n, Tedor49, NikitaRUniverse, Doosuur14, Customer
+- **Participants:** Magel0n, Tedor49, NikitaRUniverse, Doosuur14, Customer
 - **Presented:** The customer shared the deployed web application and VS Code extension. The team walked through the three UAT journeys, teacher exercise creation and assignment, student retrieval and remote verification, the web-app completion marker, the threshold of success, the Git/update flow, and the public/private test-file arrangement.
 - **Format:** Live screen-share review. The transcript does not establish whether the participants were physically together, so in-person attendance cannot be confirmed from this record.
 - **Reviewed build:** Not recorded. The UAT file previously named `e72cf6f`, but that merge commit was created on 2026-12-02, after this review. The exact deployed candidate must be recovered from the deployment record; no other commit is substituted here.
