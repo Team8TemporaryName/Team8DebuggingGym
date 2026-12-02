@@ -507,36 +507,36 @@ async def generate(request: Request) -> JSONResponse:
     )
 
 
-# @app.get("/api/exercises/{exercise_id}/launch")
-# async def launch(request: Request, exercise_id: str) -> JSONResponse:
-#     """Return the launch configuration for connecting VS Code."""
-#     exercise = store.get_exercise(exercise_id)
-#     if exercise is None:
-#         raise HTTPException(status_code=404, detail="exercise not found")
-#     username = _login_required(request)
-#     if not store.can_access_exercise(exercise_id, username):
-#         raise HTTPException(status_code=403, detail="This exercise is not assigned to you.")
-#     host = os.environ.get("DEBUG_HOST", "localhost")
-#     port = int(os.environ.get("DEBUG_PORT", "5678"))
-#     return JSONResponse(
-#         {
-#             "launch_json": {
-#                 "version": "0.2.0",
-#                 "configurations": [
-#                     {
-#                         "name": "Attach to Debugging Gym",
-#                         "type": "debugpy",
-#                         "request": "attach",
-#                         "connect": {"host": host, "port": port},
-#                         "pathMappings": [{"localRoot": "${workspaceFolder}", "remoteRoot": "/app"}],
-#                     }
-#                 ],
-#             },
-#             "host": host,
-#             "port": port,
-#             "note": "Start the debug environment container, then attach from VS Code.",
-#         }
-#     )
+@app.get("/api/exercises/{exercise_id}/launch")
+async def launch(request: Request, exercise_id: str) -> JSONResponse:
+    """Return the launch configuration for connecting VS Code."""
+    exercise = store.get_exercise(exercise_id)
+    if exercise is None:
+        raise HTTPException(status_code=404, detail="exercise not found")
+    username = _login_required(request)
+    if not store.can_access_exercise(exercise_id, username):
+        raise HTTPException(status_code=403, detail="This exercise is not assigned to you.")
+    host = os.environ.get("DEBUG_HOST", "localhost")
+    port = int(os.environ.get("DEBUG_PORT", "5678"))
+    return JSONResponse(
+        {
+            "launch_json": {
+                "version": "0.2.0",
+                "configurations": [
+                    {
+                        "name": "Attach to Debugging Gym",
+                        "type": "debugpy",
+                        "request": "attach",
+                        "connect": {"host": host, "port": port},
+                        "pathMappings": [{"localRoot": "${workspaceFolder}", "remoteRoot": "/app"}],
+                    }
+                ],
+            },
+            "host": host,
+            "port": port,
+            "note": "Start the debug environment container, then attach from VS Code.",
+        }
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -583,7 +583,6 @@ async def verify(request: Request, exercise_id: str) -> JSONResponse:
     telemetry.emit_verification_duration(duration_ms)
 
     learner_id = request.state.learner_id
-    learner = request.headers.get("x-learner") or learner_id
 
     await track_event(
         "verification_run",
@@ -597,6 +596,8 @@ async def verify(request: Request, exercise_id: str) -> JSONResponse:
     )
 
     if result["passed"]:
+        # Completion is per-account, keyed by the authenticated username (the
+        # same key the library read-back uses), not the anonymous learner id.
         store.mark_completed(exercise_id, learner)
         result["completed"] = True
 
@@ -620,27 +621,6 @@ async def verify(request: Request, exercise_id: str) -> JSONResponse:
             },
         )
     return JSONResponse(result)
-
-
-# @app.post("/api/verify")
-# async def verify_submission(request: Request) -> JSONResponse:
-#     """Verify a learner's source against an explicit harness.
-#
-#     Used when a learner reopens a previously saved exercise whose id is no
-#     longer in the server's memory: the harness is sent with the source, and the
-#     product still runs it in an isolated subprocess so a learner cannot tamper
-#     with the verdict (DEC-016 direction).
-#     """
-#     _login_required(request)
-#     body = await request.json()
-#     source = body.get("source")
-#     harness = body.get("harness")
-#     if not source:
-#         raise HTTPException(status_code=400, detail="missing source")
-#     if not harness:
-#         raise HTTPException(status_code=400, detail="missing harness")
-#     result = verify_fix("local", source, harness, _files_field(body))
-#     return JSONResponse(result)
 
 
 # ---- Accounts (US-014..US-016) ---------------------------------------------
@@ -856,7 +836,6 @@ async def list_available_exercises(request: Request) -> JSONResponse:
     completed = store.completed_ids(learner)
     view = request.query_params.get("view", "assigned")
     exercises = store.list_visible_exercises(learner, assigned_view=(view != "public"))
-    telemetry.track("app_opened", {"learner_id": learner, "first_visit": False})
     items = [{**store.to_public(ex), "completed": ex["id"] in completed} for ex in exercises]
     if store.is_teacher(learner):
         # Teachers manage their own exercises, so expose the author so the

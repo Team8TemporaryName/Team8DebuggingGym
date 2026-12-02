@@ -56,7 +56,7 @@ def test_output_reports_a_verification_result():
     """The runner returns the harness output for learner feedback."""
     exercise = _run(generator.create_exercise("off-by-one"))
     result = verify_fix(exercise["id"], exercise["source"], exercise["harness"])
-    assert "FAIL" in result["output"] or "PASS" in result["output"]
+    assert "failed" in result["output"] and "passed" in result["output"]
 
 
 def test_no_learner_code_leaks_across_runs():

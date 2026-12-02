@@ -23,9 +23,15 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
+from . import telemetry
+
 HARNESS_TIMEOUT_SECONDS = 10
+
+# QR-03's budget for releasing a debug runtime after a session ends.
+RUNTIME_RELEASE_BUDGET_MS = 60_000
 
 # Execution sandbox configuration. Set SANDBOX=docker in production so learner
 # code runs in a hardened, gVisor-isolated container; the default is local so
@@ -152,6 +158,10 @@ def verify_fix(
     ``returncode``. If the sandbox cannot run, the verdict fails closed rather
     than running unsandboxed code.
     """
+    start = time.monotonic()
+    timed_out = False
+    result: subprocess.CompletedProcess[str] | None = None
+    output = ""
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)
         _write_files(tmp_path, source, harness, files)
@@ -161,24 +171,23 @@ def verify_fix(
             else:
                 result = _run_local(tmp_path, HARNESS_TIMEOUT_SECONDS)
         except subprocess.TimeoutExpired:
-            return {
-                "exercise_id": exercise_id,
-                "passed": False,
-                "returncode": -1,
-                "output": "Verification timed out.",
-            }
+            timed_out = True
+            output = "Harness timed out"
         except Exception as exc:  # noqa: BLE001 - surface any sandbox failure
-            return {
-                "exercise_id": exercise_id,
-                "passed": False,
-                "returncode": -1,
-                "output": f"Sandbox error: {exc}",
-            }
-        print(result)
-        output = result.stdout + result.stderr
+            output = f"Sandbox error: {exc}"
+        if result is not None:
+            output = result.stdout + result.stderr
+
+    release_ms = int((time.monotonic() - start) * 1000)
+    reason = "resource_exhaustion" if timed_out else "disconnect"
+    telemetry.emit_runtime_release(
+        release_ms,
+        reason=reason,
+        within_budget=release_ms <= RUNTIME_RELEASE_BUDGET_MS,
+    )
     return {
         "exercise_id": exercise_id,
-        "passed": result.returncode == 0,
-        "returncode": result.returncode,
+        "passed": bool(result is not None and result.returncode == 0),
+        "returncode": result.returncode if result is not None else None,
         "output": output,
     }

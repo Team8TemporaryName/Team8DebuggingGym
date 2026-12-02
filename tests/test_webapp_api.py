@@ -227,37 +227,6 @@ def test_static_app_js_served():
     assert "finishExercise" in js
 
 
-def test_generic_verify_with_harness():
-    """POST /api/verify verifies a source against an explicit harness.
-
-    This lets a learner reopen a saved exercise whose id is no longer in the
-    server's memory (feedback point 4).
-    """
-    import asyncio
-
-    from app import generator
-
-    ex = asyncio.new_event_loop().run_until_complete(generator.create_exercise("off-by-one"))
-    client = _client()
-    session = _student_headers()
-    buggy = client.post(
-        "/api/verify", json={"source": ex["source"], "harness": ex["harness"]}, headers=session
-    ).json()
-    assert buggy["passed"] is False
-
-    fixed = ex["source"].replace("range(len(nums) - 1)", "range(len(nums))")
-    ok = client.post(
-        "/api/verify", json={"source": fixed, "harness": ex["harness"]}, headers=session
-    ).json()
-    assert ok["passed"] is True
-
-
-def test_generic_verify_requires_harness():
-    """POST /api/verify rejects a missing harness."""
-    resp = _client().post("/api/verify", json={"source": "x"}, headers=_student_headers())
-    assert resp.status_code == 400
-
-
 def test_learner_id_persists_and_first_visit_is_tracked(monkeypatch):
     from app import main
 
@@ -294,18 +263,11 @@ def test_exercise_routes_track_analytics_events(monkeypatch):
     monkeypatch.setattr(main, "track_event", fake_track_event)
 
     client = _client()
-    # exercise = client.post(
-    #     "/api/exercises",
-    #     json={"kind": "off-by-one"},
-    # ).json()
+    teacher = _teacher_headers()
+    student = _student_headers()
+    exercise = _store_exercise(client, teacher)
 
-    exercise = client.post(
-        "/api/exercises",
-        json={"kind": "off-by-one"},
-        headers=_teacher_headers(),
-    ).json()
-
-    client.get(f"/api/exercises/{exercise['id']}/launch")
+    client.get(f"/api/exercises/{exercise['id']}/launch", headers=student)
 
     fixed_source = exercise["source"].replace(
         "range(len(nums) - 1)",
@@ -315,13 +277,14 @@ def test_exercise_routes_track_analytics_events(monkeypatch):
     response = client.post(
         f"/api/exercises/{exercise['id']}/verify",
         json={"source": fixed_source},
+        headers=student,
     )
 
     assert response.status_code == 200
     assert response.json()["passed"] is True
 
     event_names = [event[0] for event in events]
-    assert "exercise_generated" in event_names
+    assert "exercise_uploaded" in event_names
     assert "exercise_started" in event_names
     assert "verification_run" in event_names
     assert "exercise_completed" in event_names
@@ -342,15 +305,8 @@ def test_analytics_events_include_valid_sources(monkeypatch):
     monkeypatch.setattr(main, "track_event", fake_track_event)
 
     client = _client()
-    # exercise = client.post(
-    #     "/api/exercises",
-    #     json={"kind": "off-by-one"},
-    # ).json()
-    exercise = client.post(
-        "/api/exercises",
-        json={"kind": "off-by-one"},
-        headers=_teacher_headers(),
-    ).json()
+    teacher = _teacher_headers()
+    exercise = _store_exercise(client, teacher)
 
     client.get(f"/api/exercises/{exercise['id']}/launch")
 
