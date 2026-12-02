@@ -20,6 +20,7 @@ def _make_app(emit) -> FastAPI:
     request, computes an outcome label, and emits a signal — including on an
     unhandled exception.
     """
+
     app = FastAPI()
     import time as _time
 

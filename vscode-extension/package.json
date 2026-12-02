@@ -2,7 +2,7 @@
   "name": "debugging-gym",
   "displayName": "Debugging Gym",
   "description": "Solve Debugging Gym exercises from VS Code: choose a problem kind, get an exercise, and verify your fix against the harness.",
-  "version": "0.2.0",
+  "version": "0.9.0",
   "publisher": "debugging-gym",
   "engines": {
     "vscode": "^1.80.0"
@@ -33,16 +33,16 @@
     },
     "commands": [
       {
-        "command": "debuggingGym.newExercise",
-        "title": "Debugging Gym: New exercise"
+        "command": "debuggingGym.refreshLibrary",
+        "title": "Debugging Gym: Refresh exercise library"
       },
       {
         "command": "debuggingGym.verifyFix",
         "title": "Debugging Gym: Verify fix against the harness"
       },
       {
-        "command": "debuggingGym.showTask",
-        "title": "Debugging Gym: Show task"
+        "command": "debuggingGym.runLocal",
+        "title": "Debugging Gym: Run tests locally"
       }
     ],
     "configuration": {
@@ -59,12 +59,14 @@
   "scripts": {
     "vscode:prepublish": "npm run compile",
     "compile": "tsc -p ./",
-    "watch": "tsc -watch -p ./"
+    "watch": "tsc -watch -p ./",
+    "package": "vsce package"
   },
   "devDependencies": {
-    "@types/vscode": "^1.80.0",
     "@types/node": "^18.0.0",
-    "typescript": "^5.0.0"
+    "@types/vscode": "^1.80.0",
+    "typescript": "^5.0.0",
+    "@vscode/vsce": "^3.9.2"
   },
   "repository": {
     "type": "git",

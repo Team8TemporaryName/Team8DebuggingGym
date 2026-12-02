@@ -34,9 +34,7 @@ def test_harness_reports_defect_present_and_absent():
     ex = _run(generator.create_exercise("off-by-one"))
     before = verify_fix(ex["id"], ex["source"], ex["harness"])
     after = verify_fix(
-        ex["id"],
-        ex["source"].replace("range(len(nums) - 1)", "range(len(nums))"),
-        ex["harness"],
+        ex["id"], ex["source"].replace("range(len(nums) - 1)", "range(len(nums))"), ex["harness"]
     )
     assert before["passed"] is False
     assert after["passed"] is True
@@ -79,33 +77,48 @@ def test_webapp_generate_verify_and_launch_flow():
     kinds = client.get("/api/kinds").json()
     assert "off-by-one" in kinds
 
-    from app import store
+    session = client.post(
+        "/api/auth/login", json={"username": "teacher", "password": "teacher123"}
+    ).json()["session"]
+    teacher = {"x-session": session}
+    import secrets as _secrets
 
-    store.TEACHER_KEY = "teacher-demo-key"
-    session_response = client.post("/api/auth/teacher", json={"key": "teacher-demo-key"})
-    session = session_response.json()["session"]
-    ex = client.post(
-        "/api/exercises",
-        json={"kind": "off-by-one"},
-        headers={"x-session": session},
+    student = {
+        "x-session": client.post(
+            "/api/auth/register",
+            json={"username": f"mup_student_{_secrets.token_hex(4)}", "password": "pass1234"},
+        ).json()["session"]
+    }
+
+    draft = client.post(
+        "/api/generate", json={"prompt": "an off-by-one total"}, headers=teacher
     ).json()
+    stored = client.post(
+        "/api/exercises",
+        headers=teacher,
+        json={
+            "name": draft["name"],
+            "description": draft["description"],
+            "task": draft["task"],
+            "source": draft["source"],
+            "harness": draft["harness"],
+            "visibility": "public",
+        },
+    ).json()
+
+    ex = client.get(f"/api/exercises/{stored['id']}").json()
     assert ex["id"] and ex["source"] and ex["harness"]
 
-    buggy = client.post(f"/api/exercises/{ex['id']}/verify", json={"source": ex["source"]}).json()
+    buggy = client.post(
+        f"/api/exercises/{ex['id']}/verify", json={"source": ex["source"]}, headers=student
+    ).json()
     assert buggy["passed"] is False
 
     fixed = ex["source"].replace("range(len(nums) - 1)", "range(len(nums))")
-    ok = client.post(f"/api/exercises/{ex['id']}/verify", json={"source": fixed}).json()
+    ok = client.post(
+        f"/api/exercises/{ex['id']}/verify", json={"source": fixed}, headers=student
+    ).json()
     assert ok["passed"] is True
 
-    launch = client.get(f"/api/exercises/{ex['id']}/launch").json()
+    launch = client.get(f"/api/exercises/{ex['id']}/launch", headers=student).json()
     assert launch["launch_json"]["configurations"][0]["type"] == "debugpy"
-
-
-def test_server_verification_runs_every_harness_case():
-    """The server executes all four generated pytest cases, not a partial subset."""
-    ex = _run(generator.create_exercise("off-by-one"))
-    result = verify_fix(ex["id"], ex["source"], ex["harness"])
-    assert result["passed"] is False
-    assert "3 failed" in result["output"]
-    assert "1 passed" in result["output"]

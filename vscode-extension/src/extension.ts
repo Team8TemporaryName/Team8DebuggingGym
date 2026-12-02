@@ -6,8 +6,8 @@ import { DebuggingGymSidebar } from "./sidebar";
 /**
  * The Debugging Gym VS Code extension.
  *
- * The primary learner surface (DEC-015) is the sidebar, which drives the
- * choose, generate, and verify flow and lists the learner's saved exercises.
+ * The primary learner/teacher surface (DEC-015) is the sidebar, which drives
+ * the browse, solve, and verify flow and lists the server-stored exercises.
  * The commands keep working for users who prefer the command palette.
  */
 
@@ -18,14 +18,14 @@ export function activate(context: vscode.ExtensionContext): void {
       DebuggingGymSidebar.viewType,
       provider,
     ),
-    vscode.commands.registerCommand("debuggingGym.newExercise", async () => {
-      await provider.generate();
+    vscode.commands.registerCommand("debuggingGym.refreshLibrary", async () => {
+      await provider.refreshLibrary();
     }),
     vscode.commands.registerCommand("debuggingGym.verifyFix", async () => {
       await provider.verify();
     }),
-    vscode.commands.registerCommand("debuggingGym.showTask", async () => {
-      await provider.showTask();
+    vscode.commands.registerCommand("debuggingGym.runLocal", async () => {
+      await provider.runLocal();
     }),
   );
 }
