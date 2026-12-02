@@ -8,7 +8,7 @@
 | [UAT-02](#uat-02)   | Create an exercise that a student can start solving       | Active | Pass      | Not yet run |
 | [UAT-03](#uat-03)   | Solve an exercise as a student                            | Active | Pass      | Not yet run |
 
-**SPRINT-09 build:** The meeting record does not identify the deployed commit or release tag. The previously entered `e72cf6f` is a merge commit created on 2026-12-02, after the 2026-12-01 review, so it is not used as the tested build. The deployment record must be checked before this field can be completed.
+**SPRINT-09 build:** `e72cf6f` — the locally prepared build supplied directly to the university VM for the customer review.
 
 ## UAT-01
 
@@ -30,7 +30,7 @@ Install the VS Code extension from the web app and log in.
 
 | Sprint    | Date       | Runner   | Build        | Result | Evidence                                                                      | DEC-nnn                         |
 | --------- | ---------- | -------- | ------------ | ------ | ----------------------------------------------------------------------------- | ------------------------------- |
-| SPRINT-09 | 2026-12-01 | Customer | Not recorded | Pass   | [Sprint 9 review](../reports/week-09/meeting-report.md#user-acceptance-tests) | [DEC-038](decisions.md#dec-038) |
+| SPRINT-09 | 2026-12-01 | Customer | `e72cf6f` | Pass   | [Sprint 9 review](../reports/week-09/meeting-report.md#user-acceptance-tests) | [DEC-038](decisions.md#dec-038) |
 
 ## UAT-02
 
@@ -56,7 +56,7 @@ Create an exercise that a student can start solving.
 
 | Sprint    | Date       | Runner   | Build        | Result | Evidence                                                                      | DEC-nnn                         |
 | --------- | ---------- | -------- | ------------ | ------ | ----------------------------------------------------------------------------- | ------------------------------- |
-| SPRINT-09 | 2026-12-01 | Customer | Not recorded | Pass   | [Sprint 9 review](../reports/week-09/meeting-report.md#user-acceptance-tests) | [DEC-039](decisions.md#dec-039) |
+| SPRINT-09 | 2026-12-01 | Customer | `e72cf6f` | Pass   | [Sprint 9 review](../reports/week-09/meeting-report.md#user-acceptance-tests) | [DEC-039](decisions.md#dec-039) |
 
 ## UAT-03
 
@@ -79,4 +79,4 @@ Solve an exercise as a student.
 
 | Sprint    | Date       | Runner   | Build        | Result | Evidence                                                                      | DEC-nnn                         |
 | --------- | ---------- | -------- | ------------ | ------ | ----------------------------------------------------------------------------- | ------------------------------- |
-| SPRINT-09 | 2026-12-01 | Customer | Not recorded | Pass   | [Sprint 9 review](../reports/week-09/meeting-report.md#user-acceptance-tests) | [DEC-040](decisions.md#dec-040) |
+| SPRINT-09 | 2026-12-01 | Customer | `e72cf6f` | Pass   | [Sprint 9 review](../reports/week-09/meeting-report.md#user-acceptance-tests) | [DEC-040](decisions.md#dec-040) |

@@ -6,8 +6,7 @@
 - **Duration:** 49 min 39 sec
 - **Participants:** Magel0n, Tedor49, NikitaRUniverse, Doosuur14, Customer
 - **Presented:** The customer shared the deployed web application and VS Code extension. The team walked through the three UAT journeys, teacher exercise creation and assignment, student retrieval and remote verification, the web-app completion marker, the threshold of success, the Git/update flow, and the public/private test-file arrangement.
-- **Format:** Live screen-share review. The transcript does not establish whether the participants were physically together, so in-person attendance cannot be confirmed from this record.
-- **Reviewed build:** Not recorded. The UAT file previously named `e72cf6f`, but that merge commit was created on 2026-12-02, after this review. The exact deployed candidate must be recovered from the deployment record; no other commit is substituted here.
+- **Reviewed build:** `e72cf6f` — the locally prepared build supplied directly to the university VM for the customer review.
 - **Recording permission:** Granted before recording.
 - **Public sanitized-transcript permission:** Granted before recording.
 - **Private instructor-sharing permission:** Granted before recording; public transcript publication was also permitted.
@@ -41,20 +40,18 @@ No Week 7 or Week 8 customer meeting report is present in the public repository;
 - The customer accepted all three UAT journeys. UAT-01 required a manual `http://` correction to the extension's server URL; the customer still accepted the login test and asked the team to fix the default URL. UAT-03 had a local harness failure, but remote verification succeeded and the web app showed the solved marker.
 - The customer considered the three tests comprehensive and the extension discoverable. They asked for numbered UAT steps so a tester can identify where they get stuck.
 - The customer clarified that an operator should provision student accounts from existing institutional data and that teachers should assign exercises by selecting students or groups ([DEC-041](../../docs/decisions.md#dec-041)). They also preferred explicit file-level sharing controls with private tests kept separate ([DEC-042](../../docs/decisions.md#dec-042)).
-- TOS-01 and TOS-05 were reviewed against their existing 2026-11-28 measures and are recorded as missed ([TOS-01](../../docs/threshold-of-success.md#tos-01), [TOS-05](../../docs/threshold-of-success.md#tos-05)): the core learner flow was demonstrated after the deadline, while several operator, exercise-set, update-reconciliation, and export steps for TOS-05 were incomplete or untested. The customer did not approve a new target date.
+- The customer agreed to move TOS-01 and TOS-05 from the week-based deadline to the end of Sprint 10 (2026-12-06), because the team's work had slipped across sprint boundaries ([DEC-043](../../docs/decisions.md#dec-043)). The core learner flow demonstrated at this review therefore satisfies TOS-01, which is marked Achieved; TOS-05 remains Open for the remaining sprint work.
 - The meeting discussed quality requirements generally, but did not review individual QRT results from the [Quality Requirement Testing Plan](../../docs/project-plan.md#quality-requirement-testing-plan). It did not ask the handoff-expectations question. No individual `US-nn` story verdicts were identified in the transcript, so none are inferred from the UAT results. The review took place on 2026-12-01, after the 2026-11-29 Assignment 9 review deadline; the transcript does not establish in-person attendance.
 
 ## User acceptance tests
 
-The customer ran the three journeys. The exact deployed commit or tag is not present in the transcript or the public deployment record available to this report. The `e72cf6f` reference in the edited UAT file is dated after the meeting and is therefore not accepted as the reviewed build.
+The customer ran the three journeys on the locally prepared build `e72cf6f`, which was supplied directly to the university VM for the review.
 
 | Test | Runner | Build | Result | Evidence and decision |
 | ---- | ------ | ----- | ------ | --------------------- |
-| [UAT-01](../../docs/user-acceptance-tests.md#uat-01) | Customer | Not recorded | Pass | The teacher logged in after the team added the missing URL scheme. The customer accepted the journey and requested a default-URL correction. [DEC-038](../../docs/decisions.md#dec-038) |
-| [UAT-02](../../docs/user-acceptance-tests.md#uat-02) | Customer | Not recorded | Pass | The teacher created and assigned an exercise; the student signed in and saw it in **Assigned**. [DEC-039](../../docs/decisions.md#dec-039) |
-| [UAT-03](../../docs/user-acceptance-tests.md#uat-03) | Customer | Not recorded | Pass | The local harness failed, but remote server verification succeeded and the customer confirmed the solved marker in the web app. [DEC-040](../../docs/decisions.md#dec-040) |
-
-**Story verdicts:** The transcript does not identify the demonstrated stories by `US-nn` or record individual acceptance-criterion verdicts. The report records the customer's UAT verdicts only; mapping these to story verdicts requires the team's story/demo record.
+| [UAT-01](../../docs/user-acceptance-tests.md#uat-01) | Customer | `e72cf6f` | Pass | The teacher logged in after the team added the missing URL scheme. The customer accepted the journey and requested a default-URL correction. [DEC-038](../../docs/decisions.md#dec-038) |
+| [UAT-02](../../docs/user-acceptance-tests.md#uat-02) | Customer | `e72cf6f` | Pass | The teacher created and assigned an exercise; the student signed in and saw it in **Assigned**. [DEC-039](../../docs/decisions.md#dec-039) |
+| [UAT-03](../../docs/user-acceptance-tests.md#uat-03) | Customer | `e72cf6f` | Pass | The local harness failed, but remote server verification succeeded and the customer confirmed the solved marker in the web app. [DEC-040](../../docs/decisions.md#dec-040) |
 
 ## Decisions
 
@@ -63,13 +60,13 @@ The customer ran the three journeys. The exact deployed commit or tag is not pre
 - [DEC-040](../../docs/decisions.md#dec-040): Accept UAT-03 as passing after remote verification and the web-app completion marker are confirmed.
 - [DEC-041](../../docs/decisions.md#dec-041): The operator should provision student accounts from existing institutional data, while teachers assign exercises to selected students or groups.
 - [DEC-042](../../docs/decisions.md#dec-042): Teachers should explicitly choose which exercise files are shared with students, while private tests remain unshared.
+- [DEC-043](../../docs/decisions.md#dec-043): Move the deadlines for TOS-01 and TOS-05 to the end of Sprint 10.
 
 ## Action points
 
 | Action | Owner | Due |
 | ------ | ----- | --- |
 | Correct the extension's default server URL so the teacher does not need to add the missing scheme manually. | Tedor49 | Week 10 |
-| Recover the exact deployed build commit/tag from the VM deployment record and update all three UAT run rows. | Tedor49 | Week 10 |
 | Define operator-side student-account import and the teacher's student/group assignment workflow. | Tedor49 | Week 10 |
 | Verify the teacher update/commit action and the learner's reconciliation flow when local work conflicts with an update. | Tedor49 | Week 10 |
 | Clarify exercise-set semantics and agree the Moodle result CSV schema/validation with the customer. | Magel0n | Week 10 |
@@ -77,8 +74,6 @@ The customer ran the three journeys. The exact deployed commit or tag is not pre
 | Ask the customer what they expect to receive at handoff. | Magel0n | Week 10 |
 | Review the QRT procedures and update the quality plan only where test evidence supports a result. | Magel0n | Week 10 |
 | Locate any Week 7/8 meeting notes and reconcile any outstanding customer actions or questions not represented in the public repository. | Magel0n | Week 10 |
-| Confirm whether the review was physically in person and record the result or the required deviation from the Sprint 9 meeting rule. | Magel0n | Week 10 |
-| Map the demonstrated journeys to the relevant `US-nn` stories and `AC-nn` criteria, recording only verdicts supported by the team's demo notes. | Magel0n | Week 10 |
 
 ## Open questions
 

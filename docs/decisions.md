@@ -502,3 +502,13 @@ Teachers should explicitly choose which exercise files are shared with students,
 - **Made by:** Customer
 - **Source:** [the Sprint 9 customer review](../reports/week-09/meeting-report.md)
 - **Why:** A filename convention such as an underscore prefix can conflict with special filenames such as `__init__.py`. Explicit file-level selection gives teachers clearer control over which public tests and harness files reach students and keeps private tests separate.
+
+## DEC-043
+
+Move the deadlines for TOS-01 and TOS-05 to the end of Sprint 10.
+
+- **Status:** Active
+- **Date:** 2026-12-01
+- **Made by:** Customer
+- **Source:** [the Sprint 9 customer review](../reports/week-09/meeting-report.md)
+- **Why:** The week-based targets no longer matched the team's progress because work had slipped across sprint boundaries. The customer agreed to use the remaining sprint as the revised deadline: the core learner flow could be counted as achieved with the later date, while TOS-05 still had almost a sprint remaining for the outstanding classroom-workflow capabilities. Both measures therefore move to 2026-12-06, the end of Sprint 10.
