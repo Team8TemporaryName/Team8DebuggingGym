@@ -18,6 +18,7 @@ import subprocess
 import time as _time
 from datetime import datetime, timezone
 from pathlib import Path
+from uuid import UUID
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import (
@@ -30,6 +31,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import generator, gitstore, store, telemetry
 from .harness_runner import verify_fix
+from .telemetry import new_learner_id, track_event
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
@@ -37,6 +39,57 @@ STATIC_DIR = BASE_DIR / "static"
 app = FastAPI(title="Debugging Gym")
 
 store.init_db()
+
+# ---------------------------------------------------------------------------
+# Analytics: persistent anonymous learner identity
+# ---------------------------------------------------------------------------
+
+
+@app.middleware("http")
+async def analytics_context(request: Request, call_next):
+    """Assign a persistent opaque learner ID and track first visits."""
+    learner_id = request.cookies.get("dg_learner_id")
+
+    try:
+        UUID(learner_id.removeprefix("learner_"))
+        valid_learner_id = learner_id.startswith("learner_")
+    except (ValueError, AttributeError):
+        valid_learner_id = False
+
+    first_visit = not valid_learner_id
+
+    if first_visit:
+        learner_id = new_learner_id()
+
+    request.state.learner_id = learner_id
+
+    response = await call_next(request)
+
+    response.set_cookie(
+        key="dg_learner_id",
+        value=learner_id,
+        httponly=True,
+        samesite="lax",
+        secure=os.getenv("COOKIE_SECURE", "false").lower() == "true",
+        max_age=60 * 60 * 24 * 365,
+    )
+
+    if request.url.path == "/" and request.method == "GET":
+        await track_event(
+            "app_opened",
+            learner_id,
+            {
+                "first_visit": first_visit,
+                "source": "web",
+            },
+        )
+
+    return response
+
+
+# ---------------------------------------------------------------------------
+# Observability: request IDs and request timing
+# ---------------------------------------------------------------------------
 
 
 @app.middleware("http")
@@ -57,8 +110,20 @@ async def _request_signal(request: Request, call_next):
         telemetry.emit_request_signal(request_id, request.url.path, "server_error", duration_ms)
         raise
     duration_ms = (_time.monotonic() - start) * 1000
-    outcome = "ok" if response.status_code < 400 else ("client_error" if response.status_code < 500 else "server_error")
-    telemetry.emit_request_signal(request_id, request.url.path, outcome, duration_ms)
+    outcome = (
+        "ok"
+        if response.status_code < 400
+        else "client_error"
+        if response.status_code < 500
+        else "server_error"
+    )
+
+    telemetry.emit_request_signal(
+        request_id,
+        request.url.path,
+        outcome,
+        duration_ms,
+    )
     response.headers["x-request-id"] = request_id
     return response
 
@@ -256,20 +321,22 @@ async def kinds() -> JSONResponse:
     )
 
 
+# ---------------------------------------------------------------------------
+# Exercise generation and storage
+# ---------------------------------------------------------------------------
+
+
 @app.post("/api/exercises")
 async def create_exercise(request: Request) -> JSONResponse:
-    """Store an exercise on the server (teacher only).
-
-    The exercise is uploaded as it exists on the teacher's machine: name,
-    description, task, source, and harness are stored verbatim (US-013,
-    US-015). Use ``/api/generate`` first to produce a draft to edit locally.
-    """
+    """Generate and store a fresh exercise for a problem kind (teacher only)."""
     username = _teacher_only(request)
+
     body = await request.json()
     name = (body.get("name") or "").strip()
     task = (body.get("task") or "").strip()
     source = body.get("source")
     harness = body.get("harness")
+
     if not name:
         raise HTTPException(status_code=400, detail="name is required")
     if not task:
@@ -278,10 +345,12 @@ async def create_exercise(request: Request) -> JSONResponse:
         raise HTTPException(status_code=400, detail="source is required")
     if not harness:
         raise HTTPException(status_code=400, detail="harness is required")
+
     description = (body.get("description") or "").strip() or None
     files = _files_field(body)
     visibility = "public" if (body.get("visibility") == "public") else "private"
     solution = (body.get("solution") or "").strip() or None
+
     stored = store.save_exercise(
         task=task,
         generator="teacher",
@@ -294,10 +363,16 @@ async def create_exercise(request: Request) -> JSONResponse:
         visibility=visibility,
         solution=solution,
     )
-    telemetry.track(
-        "exercise_generated",
-        {"exercise_id": stored["id"], "generator": stored["generator"]},
+
+    await track_event(
+        "exercise_uploaded",
+        request.state.learner_id,
+        {
+            "exercise_id": stored["id"],
+            "source": "web",
+        },
     )
+
     # Every stored exercise gets a teacher-owned git repository on main.
     gitstore.init_repo(stored["id"], _repo_files(stored))
     return JSONResponse({"id": stored["id"], "name": stored["name"], "description": stored["description"]})
@@ -353,6 +428,16 @@ async def update_exercise(request: Request, exercise_id: str) -> JSONResponse:
         visibility=visibility,
         solution=solution,
     )
+
+    await track_event(
+        "exercise_updated",
+        request.state.learner_id,
+        {
+            "exercise_id": updated["id"],
+            "source": "web",
+        },
+    )
+
     # Push the teacher's update to the main branch of the exercise repo, so
     # learners' branches (which are based on main) can detect and rebase.
     if gitstore.repo_exists(exercise_id):
@@ -396,6 +481,15 @@ async def generate(request: Request) -> JSONResponse:
         )
     result["name"] = generator.title_for_prompt(prompt)
     result["description"] = generator.description_for_prompt(prompt)
+
+    await track_event(
+        "exercise_generated",
+        request.state.learner_id,
+        {
+            "source": "web",
+        },
+    )
+
     return JSONResponse(
         {
             "id": result["id"],
@@ -411,36 +505,36 @@ async def generate(request: Request) -> JSONResponse:
     )
 
 
-@app.get("/api/exercises/{exercise_id}/launch")
-async def launch(request: Request, exercise_id: str) -> JSONResponse:
-    """Return the launch configuration for connecting VS Code."""
-    exercise = store.get_exercise(exercise_id)
-    if exercise is None:
-        raise HTTPException(status_code=404, detail="exercise not found")
-    username = _login_required(request)
-    if not store.can_access_exercise(exercise_id, username):
-        raise HTTPException(status_code=403, detail="This exercise is not assigned to you.")
-    host = os.environ.get("DEBUG_HOST", "localhost")
-    port = int(os.environ.get("DEBUG_PORT", "5678"))
-    return JSONResponse(
-        {
-            "launch_json": {
-                "version": "0.2.0",
-                "configurations": [
-                    {
-                        "name": "Attach to Debugging Gym",
-                        "type": "debugpy",
-                        "request": "attach",
-                        "connect": {"host": host, "port": port},
-                        "pathMappings": [{"localRoot": "${workspaceFolder}", "remoteRoot": "/app"}],
-                    }
-                ],
-            },
-            "host": host,
-            "port": port,
-            "note": "Start the debug environment container, then attach from VS Code.",
-        }
-    )
+# @app.get("/api/exercises/{exercise_id}/launch")
+# async def launch(request: Request, exercise_id: str) -> JSONResponse:
+#     """Return the launch configuration for connecting VS Code."""
+#     exercise = store.get_exercise(exercise_id)
+#     if exercise is None:
+#         raise HTTPException(status_code=404, detail="exercise not found")
+#     username = _login_required(request)
+#     if not store.can_access_exercise(exercise_id, username):
+#         raise HTTPException(status_code=403, detail="This exercise is not assigned to you.")
+#     host = os.environ.get("DEBUG_HOST", "localhost")
+#     port = int(os.environ.get("DEBUG_PORT", "5678"))
+#     return JSONResponse(
+#         {
+#             "launch_json": {
+#                 "version": "0.2.0",
+#                 "configurations": [
+#                     {
+#                         "name": "Attach to Debugging Gym",
+#                         "type": "debugpy",
+#                         "request": "attach",
+#                         "connect": {"host": host, "port": port},
+#                         "pathMappings": [{"localRoot": "${workspaceFolder}", "remoteRoot": "/app"}],
+#                     }
+#                 ],
+#             },
+#             "host": host,
+#             "port": port,
+#             "note": "Start the debug environment container, then attach from VS Code.",
+#         }
+#     )
 
 
 # ---------------------------------------------------------------------------
@@ -450,15 +544,12 @@ async def launch(request: Request, exercise_id: str) -> JSONResponse:
 
 @app.post("/api/exercises/{exercise_id}/verify")
 async def verify(request: Request, exercise_id: str) -> JSONResponse:
-    """Verify a learner's fix against the stored exercise harness.
-
-    The exercise is read from the server store, not from the learner's local
-    state, so a reopened exercise verifies against its stored harness (US-013).
-    A passing run records a completion for the learner (US-019).
-    """
+    """Verify a learner's fix against the stored exercise harness."""
     exercise = store.get_exercise(exercise_id)
+
     if exercise is None:
         raise HTTPException(status_code=404, detail="exercise not found")
+
     learner = _login_required(request)
     if not store.can_access_exercise(exercise_id, learner):
         raise HTTPException(status_code=403, detail="This exercise is not assigned to you.")
@@ -473,7 +564,7 @@ async def verify(request: Request, exercise_id: str) -> JSONResponse:
         raise HTTPException(status_code=400, detail="missing source")
 
     if is_usability_test:
-        await track_event(
+        await telemetry.track_event(
             "usability_task_started",
             request.state.learner_id,
             {
@@ -485,16 +576,24 @@ async def verify(request: Request, exercise_id: str) -> JSONResponse:
 
     start = _time.monotonic()
     result = verify_fix(exercise_id, source, exercise["harness"], _files_field(body))
-    telemetry.track(
+    duration_ms = (_time.monotonic() - start) * 1000
+
+    telemetry.emit_verification_duration(duration_ms)
+
+    learner_id = request.state.learner_id
+    learner = request.headers.get("x-learner") or learner_id
+
+    await track_event(
         "verification_run",
+        learner_id,
         {
-            "learner_id": learner,
             "exercise_id": exercise_id,
-            "outcome": "pass" if result["passed"] else "fail",
+            "passed": result["passed"],
             "source": "web" if not is_usability_test else "usability-test",
             "participant_code": participant_code,
         },
     )
+
     if result["passed"]:
         store.mark_completed(exercise_id, learner)
         result["completed"] = True
@@ -521,25 +620,25 @@ async def verify(request: Request, exercise_id: str) -> JSONResponse:
     return JSONResponse(result)
 
 
-@app.post("/api/verify")
-async def verify_submission(request: Request) -> JSONResponse:
-    """Verify a learner's source against an explicit harness.
-
-    Used when a learner reopens a previously saved exercise whose id is no
-    longer in the server's memory: the harness is sent with the source, and the
-    product still runs it in an isolated subprocess so a learner cannot tamper
-    with the verdict (DEC-016 direction).
-    """
-    _login_required(request)
-    body = await request.json()
-    source = body.get("source")
-    harness = body.get("harness")
-    if not source:
-        raise HTTPException(status_code=400, detail="missing source")
-    if not harness:
-        raise HTTPException(status_code=400, detail="missing harness")
-    result = verify_fix("local", source, harness, _files_field(body))
-    return JSONResponse(result)
+# @app.post("/api/verify")
+# async def verify_submission(request: Request) -> JSONResponse:
+#     """Verify a learner's source against an explicit harness.
+#
+#     Used when a learner reopens a previously saved exercise whose id is no
+#     longer in the server's memory: the harness is sent with the source, and the
+#     product still runs it in an isolated subprocess so a learner cannot tamper
+#     with the verdict (DEC-016 direction).
+#     """
+#     _login_required(request)
+#     body = await request.json()
+#     source = body.get("source")
+#     harness = body.get("harness")
+#     if not source:
+#         raise HTTPException(status_code=400, detail="missing source")
+#     if not harness:
+#         raise HTTPException(status_code=400, detail="missing harness")
+#     result = verify_fix("local", source, harness, _files_field(body))
+#     return JSONResponse(result)
 
 
 # ---- Accounts (US-014..US-016) ---------------------------------------------
@@ -777,17 +876,23 @@ async def get_exercise(request: Request, exercise_id: str) -> JSONResponse:
     solution, so they cannot read the expected answers.
     """
     exercise = store.get_exercise(exercise_id)
+
     if exercise is None:
         raise HTTPException(status_code=404, detail="exercise not found")
     username = _current_user(request) or "anonymous"
     if not store.can_access_exercise(exercise_id, username):
         raise HTTPException(status_code=403, detail="This exercise is not assigned to you.")
-    learner = username
     teacher = store.is_teacher(username)
-    telemetry.track(
+
+    await track_event(
         "exercise_started",
-        {"learner_id": learner, "exercise_id": exercise_id},
+        request.state.learner_id,
+        {
+            "exercise_id": exercise_id,
+            "source": "web",
+        },
     )
+
     return JSONResponse(
         {
             "id": exercise["id"],
@@ -922,5 +1027,11 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
 @app.exception_handler(HTTPException)
-async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
-    return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+async def http_exception_handler(
+    request: Request,
+    exc: HTTPException,
+) -> JSONResponse:
+    return JSONResponse(
+        {"detail": exc.detail},
+        status_code=exc.status_code,
+    )
