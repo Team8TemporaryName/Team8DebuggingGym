@@ -6,6 +6,7 @@
 The permissions for recording, public sanitized-transcript publication, and private instructor sharing were all granted before recording began. The permission exchange is not part of this transcript.
 
 Timestamps mark the start of each speaker turn. Where a turn contains more than one sentence, its source timestamp is repeated for the sentence-level transcript format.
+
 [00:00:00] Magel0n: As it is user acceptance testing that we will be conducting today, I would request you to show your web interface so that we could see how it is going.
 [00:00:00] Magel0n: First of all, are you on the university internet?
 [00:00:00] Magel0n: Yes, I am.
@@ -35,8 +36,8 @@ Timestamps mark the start of each speaker turn. Where a turn contains more than 
 [00:01:57] Customer: And here, I should open this thing.
 [00:02:31] Tedor49: Ah, yes.
 [00:02:36] Customer: OK.
-[00:02:31] Tedor49: OK.
-[00:02:31] Tedor49: So what's next?
+[00:02:36] Customer: OK.
+[00:02:36] Customer: So what's next?
 [00:02:51] Tedor49: So you should follow the steps of finding the user acceptance tests, if I understand it correctly.
 [00:03:07] Customer: Okay, let me try.
 [00:03:07] Customer: User acceptance test number one.
@@ -78,7 +79,8 @@ Timestamps mark the start of each speaker turn. Where a turn contains more than 
 [00:05:58] Tedor49: Yes, like this.
 [00:05:58] Tedor49: Okay.
 [00:05:58] Tedor49: I think it should work now.
-[00:06:14] Customer: Okay, yes, it worked. great logged in as a teacher as teacher the user successfully logs in as a teacher and is ready to create exercises okay i see this ut covers the site functionality at least downloading the extension nice after the let me check if the process matched what was written here after downloading the file open your vs code go to extensions in the top right corner install from v6 choose a downloaded file okay mostly yes like i had to click here Yeah, maybe it could be mentioned, like three dots.
+[00:06:14] Customer: Okay, yes, it worked.
+[00:06:14] Customer: great logged in as a teacher as teacher the user successfully logs in as a teacher and is ready to create exercises okay i see this ut covers the site functionality at least downloading the extension nice after the let me check if the process matched what was written here after downloading the file open your vs code go to extensions in the top right corner install from v6 choose a downloaded file okay mostly yes like i had to click here Yeah, maybe it could be mentioned, like three dots.
 [00:06:14] Customer: Then clicked here, install from v6.
 [00:06:14] Customer: And chose a downloaded file, opened it, and it got installed.
 [00:06:14] Customer: Great, so this passed.
@@ -93,10 +95,12 @@ Timestamps mark the start of each speaker turn. Where a turn contains more than 
 [00:08:12] Customer: And therefore this is also aligned with what is expected.
 [00:08:12] Customer: Okay.
 [00:08:12] Customer: So shall we proceed to the next UAT?
-[00:08:12] Customer: Yeah. oh yes i believe yes okay ut number two create an exercise that the student can start solving okay extension is installed on the user's vs code and is enabled yeah that's true steps generate an exercise upload it Create a student account in Manage Groups tab and assign it to this account.
+[00:08:12] Customer: Yeah.
+[00:08:12] Customer: oh yes i believe yes okay ut number two create an exercise that the student can start solving okay extension is installed on the user's vs code and is enabled yeah that's true steps generate an exercise upload it Create a student account in Manage Groups tab and assign it to this account.
 [00:08:12] Customer: Why should a teacher create a student account?
 [00:09:20] Tedor49: Maybe if the teacher doesn't want to collect all of the student credentials from each student at once, and they can create the accounts themselves and send out login details.
-[00:09:20] Tedor49: But the student can also create their own account, but this is for the user acceptance test, I think. so that there is a student account and we don't leave the uh in the managing page okay um yeah so
+[00:09:20] Tedor49: But the student can also create their own account, but this is for the user acceptance test, I think.
+[00:09:20] Tedor49: so that there is a student account and we don't leave the uh in the managing page okay um yeah so
 [00:10:00] Customer: Ideally in this system there should be a way to create multiple student accounts using some existing data exported from Moodle or from somewhere else where students are tracked.
 [00:10:00] Customer: You can see this as a feature for the user acceptance test, but not like the ultimate implementation of this feature that I would like to see.
 [00:10:00] Customer: It would be very tedious for a teacher to create an account for a student.
@@ -109,7 +113,8 @@ Timestamps mark the start of each speaker turn. Where a turn contains more than 
 [00:11:09] Customer: Thanks, yeah.
 [00:11:09] Customer: Would be more readable.
 [00:11:09] Customer: Okay, I struggle to arrange the tabs.
-[00:11:09] Customer: Okay, so I am here in my installed extension. and enabled i generate an exercise i guess i create an exercise um uh yes you do okay name optional um um What if I don't specify the prompt?
+[00:11:09] Customer: Okay, so I am here in my installed extension.
+[00:11:09] Customer: and enabled i generate an exercise i guess i create an exercise um uh yes you do okay name optional um um What if I don't specify the prompt?
 [00:12:00] Tedor49: You can press the generate empty template button, but I don't think you will be able to generate an exercise.
 [00:12:09] Customer: The prompt is required.
 [00:12:09] Customer: I don't know.
@@ -150,7 +155,8 @@ Timestamps mark the start of each speaker turn. Where a turn contains more than 
 [00:13:38] Customer: Password must be...
 [00:13:38] Customer: Okay.
 [00:13:38] Customer: No group.
-[00:13:38] Customer: That username is already taken. um you have already created the student with this group i think okay so assign exercise um my created exercise group javan and i assign assigned to the student account okay Student drawn a sign.
+[00:13:38] Customer: That username is already taken.
+[00:13:38] Customer: um you have already created the student with this group i think okay so assign exercise um my created exercise group javan and i assign assigned to the student account okay Student drawn a sign.
 [00:13:38] Customer: Signed successfully.
 [00:13:38] Customer: Okay.
 [00:13:38] Customer: What next?
@@ -163,7 +169,8 @@ Timestamps mark the start of each speaker turn. Where a turn contains more than 
 [00:16:11] Customer: Okay, two students.
 [00:16:11] Customer: Okay, I can see that they were enrolled into a group, but how can I see the assigned exercises?
 [00:16:58] Tedor49: I think the text below the assigned exercise should show it, but may...
-[00:16:58] Tedor49: Oh, yeah, it's because... but i think it is bugged right now so the main indicator that is complete was the yeah sign successfully pop-up so
+[00:16:58] Tedor49: Oh, yeah, it's because...
+[00:16:58] Tedor49: but i think it is bugged right now so the main indicator that is complete was the yeah sign successfully pop-up so
 [00:17:25] Customer: Okay, I signed successfully, but how else can I check?
 [00:17:25] Customer: I would expect that the next step is to log in as a student and check that I can solve the exercise.
 [00:17:25] Customer: You mentioned that you wanted to split this end-to-end test, but...
@@ -176,7 +183,8 @@ Timestamps mark the start of each speaker turn. Where a turn contains more than 
 [00:17:25] Customer: Solve an exercise as a student.
 [00:17:25] Customer: I am a teacher right now.
 [00:17:25] Customer: A student account exists on the server and an exercise is assigned to that account.
-[00:17:25] Customer: Okay. i guess i should log out and i don't know login as a student um okay now i see the exercise assigned to me okay um a student account exists on the server and an exercise is assigned to that account yeah this is true Open the exercise, fix the code and verify it on the server.
+[00:17:25] Customer: Okay.
+[00:17:25] Customer: i guess i should log out and i don't know login as a student um okay now i see the exercise assigned to me okay um a student account exists on the server and an exercise is assigned to that account yeah this is true Open the exercise, fix the code and verify it on the server.
 [00:17:25] Customer: I guess I click.
 [00:17:25] Customer: Open the exercise, fix the code.
 [00:17:25] Customer: Okay.
@@ -219,7 +227,8 @@ Timestamps mark the start of each speaker turn. Where a turn contains more than 
 [00:22:31] Magel0n: We need to add extra steps to UAT02 and UAT03.
 [00:22:31] Magel0n: And I wasn't here when UAT01 was checked.
 [00:22:56] Customer: Yeah.
-[00:22:56] Customer: For the UAT01, you should fix the settings of the extension. so that it uses the correct URL to connect to the site.
+[00:22:56] Customer: For the UAT01, you should fix the settings of the extension.
+[00:22:56] Customer: so that it uses the correct URL to connect to the site.
 [00:22:56] Customer: And as for bullet points, I think it would be even better to make the list numbered so that I can tell you at which step I got stuck.
 [00:23:28] Magel0n: Very well.
 [00:23:28] Magel0n: So overall, did you like the acceptance tests?
@@ -233,7 +242,8 @@ Timestamps mark the start of each speaker turn. Where a turn contains more than 
 [00:24:03] Customer: It has like tabs here at the top of it, and they're also discoverable as well.
 [00:24:03] Customer: And yeah, there is no like extra information here that distracts I have not checked all of the features of this extension, but what I checked was enough to complete the tests.
 [00:24:52] Magel0n: Additionally, you also mentioned that we should add the ability to create users out of a list, right?
-[00:25:02] Customer: Oh, right, yeah. well I meant like maybe password even so maybe you support creating from a csv I don't know group what else could be about a user
+[00:25:02] Customer: Oh, right, yeah.
+[00:25:02] Customer: well I meant like maybe password even so maybe you support creating from a csv I don't know group what else could be about a user
 [00:25:30] Magel0n: Possibly exercises that maybe you have already created the exercises and which ones you would like to put on.
 [00:25:37] Customer: Yeah, might be.
 [00:25:37] Customer: But most probably exercises will be assigned by the teacher using the interface.
@@ -277,7 +287,8 @@ Timestamps mark the start of each speaker turn. Where a turn contains more than 
 [00:28:43] Magel0n: I believe that the original issue is that right now we have finished with mostly finished with sprint 08 and we should not have put it as weeks but put the weeks in sprints because well we are currently moving through sprints that haven't been completed due to the issues that we've had yeah perhaps that could have been a fix yeah you could have done that um okay
 [00:29:10] Customer: Uh number two a generated exercise contains the intended defect and the learner's fix receives a correct verification verdict okay curing status achieved uh great then we're not going to check this uh um the ones with the achieved status were already asked with you previously there are proofs i see okay the operators teacher and learner can each complete their part of the products and then classroom workflow uh okay by the end of week nine operator can deploy from clean checkout Create teacher-student accounts.
 [00:29:10] Customer: Yeah, I think creating student accounts from a CSV is the duty of the operator because they have access to other systems like Moodle.
-[00:29:10] Customer: A teacher can create an exercise, group it into an exercise set. kinda and assign it.
+[00:29:10] Customer: A teacher can create an exercise, group it into an exercise set.
+[00:29:10] Customer: kinda and assign it.
 [00:29:10] Customer: Okay.
 [00:29:10] Customer: I don't quite get what you mean by exercise set.
 [00:29:10] Customer: Yeah, because they're not implemented as of now.
@@ -296,7 +307,8 @@ Timestamps mark the start of each speaker turn. Where a turn contains more than 
 [00:32:00] Customer: Basically, it should be two columns, like column one, emails, column two, number of exercises solved from a set, I guess.
 [00:32:00] Customer: But like, yeah, would be better to discuss this additionally, like if we have time.
 [00:32:00] Customer: Or by an agreed validation check.
-[00:32:00] Customer: But teacher can export accepted by moodle or by an agreed validation check okay yeah the week 9 target follows the remaining project release window in sprint 9. um yeah the customer did not set a date during the review okay great so This thing can be possibly achieved, and this one requires further technical improvements to the product.
+[00:32:00] Customer: But teacher can export accepted by moodle or by an agreed validation check okay yeah the week 9 target follows the remaining project release window in sprint 9.
+[00:32:00] Customer: um yeah the customer did not set a date during the review okay great so This thing can be possibly achieved, and this one requires further technical improvements to the product.
 [00:32:00] Customer: So you may succeed in this project, you know.
 [00:33:29] Tedor49: Well, that's the plan.
 [00:33:29] Tedor49: Thank you.
@@ -314,7 +326,8 @@ Timestamps mark the start of each speaker turn. Where a turn contains more than 
 [00:34:57] Tedor49: Right now it somewhat works, but I want to most of all clarify with you the format.
 [00:34:57] Tedor49: So how we think it should be implemented now and how it is partially implemented in the extension.
 [00:34:57] Tedor49: Each exercise has a repository of its own and then the initial version of the exercise is the teacher's branch and the student solutions are, well, other branches.
-[00:34:57] Tedor49: Do you think this setup is okay? um i would like to see how it looks like okay uh if you log in as teacher then there should be uh this is not the repository since we don't want to send the student or private files like maybe hidden tests or or even let them or the hidden tests, mostly, actually.
+[00:34:57] Tedor49: Do you think this setup is okay?
+[00:34:57] Tedor49: um i would like to see how it looks like okay uh if you log in as teacher then there should be uh this is not the repository since we don't want to send the student or private files like maybe hidden tests or or even let them or the hidden tests, mostly, actually.
 [00:34:57] Tedor49: So if you open your exercise that you have created.
 [00:36:48] Customer: Can I create another directory and move this folder to there?
 [00:36:54] Tedor49: Yes, yes, you can.
@@ -323,13 +336,16 @@ Timestamps mark the start of each speaker turn. Where a turn contains more than 
 [00:37:05] Customer: I think I should have created, okay.
 [00:37:05] Customer: Okay, so they're here.
 [00:37:05] Customer: Now I log in as a teacher.
-[00:37:28] Tedor49: Yes. okay and i think if you go to your exercise my exercises okay yes okay if you open it there should be a git clone url button copy git clone url and then you can paste this into a terminal and well look at it just paste it's the whole command but right now I don't think it works because it needs credentials and they are not automatically supplied in the command I'll check okay
+[00:37:28] Tedor49: Yes.
+[00:37:28] Tedor49: okay and i think if you go to your exercise my exercises okay yes okay if you open it there should be a git clone url button copy git clone url and then you can paste this into a terminal and well look at it just paste it's the whole command but right now I don't think it works because it needs credentials and they are not automatically supplied in the command I'll check okay
 [00:38:24] Customer: Something already exists.
 [00:38:28] Tedor49: But yes, something already exists and we are planning it to be in the final.
-[00:38:28] Tedor49: So what more higher level tools do you think there should be for interacting with the history? for the student we discussed that we need to reconcile exercise versions and that is implemented already I think but maybe there are some tools for the teacher that maybe
+[00:38:28] Tedor49: So what more higher level tools do you think there should be for interacting with the history?
+[00:38:28] Tedor49: for the student we discussed that we need to reconcile exercise versions and that is implemented already I think but maybe there are some tools for the teacher that maybe
 [00:39:05] Customer: As a teacher, what do I want?
 [00:39:05] Customer: Maybe I want to click and commit my changes without having to stage.
-[00:39:22] Tedor49: The update button already does this. well it also updates the metadata of the server but it also takes the state of the exercise and updates it what does it do so if you change your exercise in any way then it will ok so if I change then click update
+[00:39:22] Tedor49: The update button already does this.
+[00:39:22] Tedor49: well it also updates the metadata of the server but it also takes the state of the exercise and updates it what does it do so if you change your exercise in any way then it will ok so if I change then click update
 [00:39:56] Customer: Updated list concatenation now is anything committed
 [00:40:01] Tedor49: Yes, it should be.
 [00:40:01] Tedor49: Well, it's probably not committed here because we don't expose the git repository directly with the extension itself, since we also implemented public and hidden tests, which if you can open console, so maybe the or just run tests remotely okay verify fix yeah okay okay okay this is actually maybe an issue okay uh uh so uh well it was 10 tests before uh probably this exercise was out and from student view and the student only gets the free test cases so it was uh So when you updated it as a teacher, then there are only three free test cases now.
@@ -345,7 +361,8 @@ Timestamps mark the start of each speaker turn. Where a turn contains more than 
 [00:40:01] Tedor49: Maybe we would want for there to be less or more tests that are shared with the student.
 [00:42:28] Customer: You mean, should this number be modifiable?
 [00:42:28] Customer: Oh, yes.
-[00:42:28] Customer: I think the teacher should have separate files, maybe. one with private tests one with public tests okay this case they will not expose anything okay this makes sense but i'm not sure if the if it would create like too much duplication between harnesses
+[00:42:28] Customer: I think the teacher should have separate files, maybe.
+[00:42:28] Customer: one with private tests one with public tests okay this case they will not expose anything okay this makes sense but i'm not sure if the if it would create like too much duplication between harnesses
 [00:43:21] Tedor49: I think i think if we still generate the same amount of tests but just well separate them then it would be okay yeah it makes it really clear of what tests will be shown to the students and what tests will not be yes yeah that's right um
 [00:43:57] Customer: Okay, this might be not very convenient in case harnesses have some difficult setup and tests themselves take not much space.
 [00:43:57] Customer: In this case, maybe another module should be introduced specifically for the harness.
