@@ -19,7 +19,7 @@
 | Action | Outcome | Decision |
 | ------ | ------- | -------- |
 | [Week 6 action points](../week-06/meeting-report.md#action-points): “Re-scope TOS-01, add TOS-05, and update the threshold and analytics documentation to reflect the review decisions.” | Done. TOS-01 and TOS-05 were added/re-scoped and the documentation reflects the Week 6 decisions. | [DEC-027](../../docs/decisions.md#dec-027), [DEC-028](../../docs/decisions.md#dec-028) |
-| [Week 6 action points](../week-06/meeting-report.md#action-points): “Research container-based exercise isolation and prototype a run that can be refreshed/restarted; report feasibility and limitations.” | Partly done. The repository has a Docker/gVisor verification path in `app/harness_runner.py` and a sandbox image in `deploy/Dockerfile.sandbox`. A customer-visible refresh/restart interaction and the complete feasibility report were not reviewed here; carry the remaining work forward. | None |
+| [Week 6 action points](../week-06/meeting-report.md#action-points): “Research container-based exercise isolation and prototype a run that can be refreshed/restarted; report feasibility and limitations.” | Partly done. The repository has a Docker/gVisor verification path in [app/harness_runner.py](../../app/harness_runner.py) and a sandbox image in [deploy/Dockerfile.sandbox](../../deploy/Dockerfile.sandbox). A customer-visible refresh/restart interaction and the complete feasibility report were not reviewed here; carry the remaining work forward. | None |
 
 No Week 7 or Week 8 customer meeting report is present in the public repository, so any additional action points from those weeks cannot be reconciled from the repository record.
 
@@ -41,8 +41,8 @@ No Week 7 or Week 8 customer meeting report is present in the public repository;
 - The customer accepted all three UAT journeys. UAT-01 required a manual `http://` correction to the extension's server URL; the customer still accepted the login test and asked the team to fix the default URL. UAT-03 had a local harness failure, but remote verification succeeded and the web app showed the solved marker.
 - The customer considered the three tests comprehensive and the extension discoverable. They asked for numbered UAT steps so a tester can identify where they get stuck.
 - The customer clarified that an operator should provision student accounts from existing institutional data and that teachers should assign exercises by selecting students or groups ([DEC-041](../../docs/decisions.md#dec-041)). They also preferred explicit file-level sharing controls with private tests kept separate ([DEC-042](../../docs/decisions.md#dec-042)).
-- TOS-01 and TOS-05 were reviewed against their existing 2026-11-28 measures and are recorded as missed: the core learner flow was demonstrated after the deadline, while several operator, exercise-set, update-reconciliation, and export steps for TOS-05 were incomplete or untested. The customer did not approve a new target date.
-- The meeting discussed quality requirements generally, but did not review individual QRT results. It did not ask the handoff-expectations question. No individual `US-nn` story verdicts were identified in the transcript, so none are inferred from the UAT results. The review took place on 2026-12-01, after the 2026-11-29 Assignment 9 review deadline; the transcript does not establish in-person attendance.
+- TOS-01 and TOS-05 were reviewed against their existing 2026-11-28 measures and are recorded as missed ([TOS-01](../../docs/threshold-of-success.md#tos-01), [TOS-05](../../docs/threshold-of-success.md#tos-05)): the core learner flow was demonstrated after the deadline, while several operator, exercise-set, update-reconciliation, and export steps for TOS-05 were incomplete or untested. The customer did not approve a new target date.
+- The meeting discussed quality requirements generally, but did not review individual QRT results from the [Quality Requirement Testing Plan](../../docs/project-plan.md#quality-requirement-testing-plan). It did not ask the handoff-expectations question. No individual `US-nn` story verdicts were identified in the transcript, so none are inferred from the UAT results. The review took place on 2026-12-01, after the 2026-11-29 Assignment 9 review deadline; the transcript does not establish in-person attendance.
 
 ## User acceptance tests
 
@@ -77,6 +77,8 @@ The customer ran the three journeys. The exact deployed commit or tag is not pre
 | Ask the customer what they expect to receive at handoff. | Magel0n | Week 10 |
 | Review the QRT procedures and update the quality plan only where test evidence supports a result. | Magel0n | Week 10 |
 | Locate any Week 7/8 meeting notes and reconcile any outstanding customer actions or questions not represented in the public repository. | Magel0n | Week 10 |
+| Confirm whether the review was physically in person and record the result or the required deviation from the Sprint 9 meeting rule. | Magel0n | Week 10 |
+| Map the demonstrated journeys to the relevant `US-nn` stories and `AC-nn` criteria, recording only verdicts supported by the team's demo notes. | Magel0n | Week 10 |
 
 ## Open questions
 
