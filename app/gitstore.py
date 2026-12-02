@@ -188,7 +188,7 @@ def rebase_branch(repo: str, branch: str) -> tuple[bool, bool]:
     """
     work = _ensure_workdir(repo, branch)
     rebase = subprocess.run(
-        [_GIT, "-C", str(work), "rebase", "origin/main"],
+        [_GIT, "-C", str(work), *_GIT_IDENTITY, "rebase", "origin/main"],
         capture_output=True,
         text=True,
         timeout=_PUSH_TIMEOUT,
