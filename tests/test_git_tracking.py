@@ -110,7 +110,9 @@ def test_tracking_only_for_assigned_private(tmp_path):
     student = _student(client)
     # Not assigned yet -> 403.
     assert (
-        client.post(f"/api/exercises/{private_id}/track/start", headers=student["headers"]).status_code
+        client.post(
+            f"/api/exercises/{private_id}/track/start", headers=student["headers"]
+        ).status_code
         == 403
     )
     _assign(client, teacher, private_id, student["username"])
@@ -126,9 +128,7 @@ def test_tracking_flag_on_exercise(tmp_path):
     private_id = _store_private_exercise(client, teacher)
     student = _student(client)
     # Public exercise -> not tracked.
-    draft = client.post(
-        "/api/generate", json={"prompt": "off-by-one"}, headers=teacher
-    ).json()
+    draft = client.post("/api/generate", json={"prompt": "off-by-one"}, headers=teacher).json()
     pub_id = client.post(
         "/api/exercises",
         headers=teacher,
@@ -142,7 +142,10 @@ def test_tracking_flag_on_exercise(tmp_path):
             "visibility": "public",
         },
     ).json()["id"]
-    assert client.get(f"/api/exercises/{pub_id}", headers=student["headers"]).json()["tracking"] is False
+    assert (
+        client.get(f"/api/exercises/{pub_id}", headers=student["headers"]).json()["tracking"]
+        is False
+    )
     _assign(client, teacher, private_id, student["username"])
     assert (
         client.get(f"/api/exercises/{private_id}", headers=student["headers"]).json()["tracking"]
@@ -162,7 +165,10 @@ def test_track_push_commits_and_status_reports_update(tmp_path):
     _assign(client, teacher, ex_id, student["username"])
     branch = gitstore.branch_for(student["username"])
 
-    assert client.post(f"/api/exercises/{ex_id}/track/start", headers=student["headers"]).status_code == 200
+    assert (
+        client.post(f"/api/exercises/{ex_id}/track/start", headers=student["headers"]).status_code
+        == 200
+    )
 
     push = client.post(
         f"/api/exercises/{ex_id}/track/push",
@@ -179,9 +185,12 @@ def test_track_push_commits_and_status_reports_update(tmp_path):
     ).json()
     assert again["committed"] is False
 
-    assert client.get(f"/api/exercises/{ex_id}/track/status", headers=student["headers"]).json()[
-        "updated"
-    ] is False
+    assert (
+        client.get(f"/api/exercises/{ex_id}/track/status", headers=student["headers"]).json()[
+            "updated"
+        ]
+        is False
+    )
 
     # Teacher updates the exercise (main advances) -> the branch is now behind.
     fetched = client.get(f"/api/exercises/{ex_id}", headers=teacher).json()
@@ -198,9 +207,12 @@ def test_track_push_commits_and_status_reports_update(tmp_path):
             "visibility": "private",
         },
     )
-    assert client.get(f"/api/exercises/{ex_id}/track/status", headers=student["headers"]).json()[
-        "updated"
-    ] is True
+    assert (
+        client.get(f"/api/exercises/{ex_id}/track/status", headers=student["headers"]).json()[
+            "updated"
+        ]
+        is True
+    )
 
     # The commit message recorded the timestamp and the learner's username.
     work = gitstore._workdir(ex_id, branch)
@@ -279,4 +291,9 @@ def test_git_http_requires_auth_and_owner(tmp_path):
         ).json()["session"]
     }
     other_creds = client.get("/api/git/credentials", headers=other).json()
-    assert client.get(url, headers=_basic_header(other_creds["username"], other_creds["password"])).status_code == 404
+    assert (
+        client.get(
+            url, headers=_basic_header(other_creds["username"], other_creds["password"])
+        ).status_code
+        == 404
+    )

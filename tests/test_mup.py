@@ -82,19 +82,29 @@ def test_webapp_generate_verify_and_launch_flow():
     ).json()["session"]
     teacher = {"x-session": session}
     import secrets as _secrets
-    student = {"x-session": client.post(
-        "/api/auth/register", json={"username": f"mup_student_{_secrets.token_hex(4)}", "password": "pass1234"}
-    ).json()["session"]}
 
-    draft = client.post("/api/generate", json={"prompt": "an off-by-one total"}, headers=teacher).json()
-    stored = client.post("/api/exercises", headers=teacher, json={
-        "name": draft["name"],
-        "description": draft["description"],
-        "task": draft["task"],
-        "source": draft["source"],
-        "harness": draft["harness"],
-        "visibility": "public",
-    }).json()
+    student = {
+        "x-session": client.post(
+            "/api/auth/register",
+            json={"username": f"mup_student_{_secrets.token_hex(4)}", "password": "pass1234"},
+        ).json()["session"]
+    }
+
+    draft = client.post(
+        "/api/generate", json={"prompt": "an off-by-one total"}, headers=teacher
+    ).json()
+    stored = client.post(
+        "/api/exercises",
+        headers=teacher,
+        json={
+            "name": draft["name"],
+            "description": draft["description"],
+            "task": draft["task"],
+            "source": draft["source"],
+            "harness": draft["harness"],
+            "visibility": "public",
+        },
+    ).json()
 
     ex = client.get(f"/api/exercises/{stored['id']}").json()
     assert ex["id"] and ex["source"] and ex["harness"]

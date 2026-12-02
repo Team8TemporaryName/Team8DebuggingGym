@@ -375,7 +375,9 @@ async def create_exercise(request: Request) -> JSONResponse:
 
     # Every stored exercise gets a teacher-owned git repository on main.
     gitstore.init_repo(stored["id"], _repo_files(stored))
-    return JSONResponse({"id": stored["id"], "name": stored["name"], "description": stored["description"]})
+    return JSONResponse(
+        {"id": stored["id"], "name": stored["name"], "description": stored["description"]}
+    )
 
 
 def _files_field(body: dict) -> dict[str, str]:
@@ -855,10 +857,7 @@ async def list_available_exercises(request: Request) -> JSONResponse:
     view = request.query_params.get("view", "assigned")
     exercises = store.list_visible_exercises(learner, assigned_view=(view != "public"))
     telemetry.track("app_opened", {"learner_id": learner, "first_visit": False})
-    items = [
-        {**store.to_public(ex), "completed": ex["id"] in completed}
-        for ex in exercises
-    ]
+    items = [{**store.to_public(ex), "completed": ex["id"] in completed} for ex in exercises]
     if store.is_teacher(learner):
         # Teachers manage their own exercises, so expose the author so the
         # sidebar can separate "my exercises" from other teachers'.
@@ -901,9 +900,7 @@ async def get_exercise(request: Request, exercise_id: str) -> JSONResponse:
             "source": exercise["source"],
             # Learners see only the first few harness cases; teachers see all.
             "harness": (
-                exercise["harness"]
-                if teacher
-                else generator.student_harness(exercise["harness"])
+                exercise["harness"] if teacher else generator.student_harness(exercise["harness"])
             ),
             "name": exercise["name"],
             "description": exercise.get("description"),
@@ -914,9 +911,7 @@ async def get_exercise(request: Request, exercise_id: str) -> JSONResponse:
             # Learners track progress only on assigned (private) exercises,
             # never on public ones.
             "tracking": (not teacher) and store.assigned_to_user(username, exercise_id),
-            "git_clone_url": (
-                f"{_git_base_url()}/git/{exercise_id}.git" if teacher else None
-            ),
+            "git_clone_url": (f"{_git_base_url()}/git/{exercise_id}.git" if teacher else None),
         }
     )
 

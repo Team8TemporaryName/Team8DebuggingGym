@@ -103,9 +103,7 @@ def test_teacher_login_rejects_wrong_password(tmp_path):
     """A wrong password is rejected."""
     tmp_db = str(tmp_path / "gym.db")
     client = _client(tmp_db)
-    res = client.post(
-        "/api/auth/login", json={"username": TEACHER_USERNAME, "password": "wrong"}
-    )
+    res = client.post("/api/auth/login", json={"username": TEACHER_USERNAME, "password": "wrong"})
     assert res.status_code == 403
 
 
@@ -185,14 +183,26 @@ def test_only_owner_can_update_exercise(tmp_path):
     hijack = client.put(
         f"/api/exercises/{stored['id']}",
         headers=other,
-        json={"name": "Hijacked", "description": "", "task": ex["task"], "source": ex["source"], "harness": ex["harness"]},
+        json={
+            "name": "Hijacked",
+            "description": "",
+            "task": ex["task"],
+            "source": ex["source"],
+            "harness": ex["harness"],
+        },
     )
     assert hijack.status_code == 403
     # The owner can update name, description, and contents.
     ok = client.put(
         f"/api/exercises/{stored['id']}",
         headers=teacher,
-        json={"name": "Updated name", "description": "New desc", "task": ex["task"], "source": ex["source"], "harness": ex["harness"]},
+        json={
+            "name": "Updated name",
+            "description": "New desc",
+            "task": ex["task"],
+            "source": ex["source"],
+            "harness": ex["harness"],
+        },
     )
     assert ok.status_code == 200
     assert ok.json()["name"] == "Updated name"

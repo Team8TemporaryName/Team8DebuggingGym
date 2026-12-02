@@ -284,7 +284,7 @@ def _llm_exercise(prompt: str, feedback: str = "") -> dict[str, Any] | None:
         return None
     instruction = (
         f"Write a small Python exercise that has exactly one planted bug with "
-        f"description \"{prompt}\". Return a JSON object with keys "
+        f'description "{prompt}". Return a JSON object with keys '
         f"'source' (the buggy main program, saved as the learner's 'exercise' "
         f"module), 'solution' (a corrected copy of 'source' that passes every "
         f"harness case), 'harness' (a pytest test file that imports everything "
@@ -321,8 +321,7 @@ def _llm_exercise(prompt: str, feedback: str = "") -> dict[str, Any] | None:
             )
     except httpx.TransportError as e:  # connection refused, DNS, timeout, TLS, ...
         raise _LLMError(
-            f"could not reach the model server at {LLM_ENDPOINT} "
-            "(connection or timeout error)"
+            f"could not reach the model server at {LLM_ENDPOINT} (connection or timeout error)"
         ) from e
     try:
         resp.raise_for_status()
@@ -435,8 +434,7 @@ def _generate_with_llm(kind: str, prompt: str) -> dict[str, Any]:
             return raw
         errors.append(f"Attempt {attempt}: {verdict['error']}")
         feedback = (
-            verdict["error"]
-            + " Return an exercise whose buggy 'source' fails at least one "
+            verdict["error"] + " Return an exercise whose buggy 'source' fails at least one "
             "harness case and whose 'solution' passes all of them."
         )
     return {

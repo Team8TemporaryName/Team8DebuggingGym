@@ -106,7 +106,7 @@ def test_disabled_emits_nothing(monkeypatch):
     monkeypatch.setattr(telemetry, "OBSERVABILITY_ENABLED", False)
     # A spy on the exporter-build hook; it must never be reached when disabled.
     calls = []
-    monkeypatch.setattr(telemetry, "_ensure_observability", lambda: (calls.append("ensure") or False))
+    monkeypatch.setattr(telemetry, "_ensure_observability", lambda: calls.append("ensure") or False)
     telemetry.emit_request_signal("req-x", "/api/kinds", "ok", 0.5)
     # The guard lives inside _ensure_observability: it returns False when
     # disabled, so no exporter work (histogram record, log emit) happens.

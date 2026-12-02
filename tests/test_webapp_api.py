@@ -20,18 +20,22 @@ def _client() -> TestClient:
 
 def _teacher_headers() -> dict:
     """A teacher session header, since only teachers can generate (US-016)."""
-    session = _client().post(
-        "/api/auth/login", json={"username": "teacher", "password": "teacher123"}
-    ).json()["session"]
+    session = (
+        _client()
+        .post("/api/auth/login", json={"username": "teacher", "password": "teacher123"})
+        .json()["session"]
+    )
     return {"x-session": session}
 
 
 def _student_headers() -> dict:
     """Register a fresh student account and return its session header."""
     username = f"student_{next(_student_seq)}"
-    session = _client().post(
-        "/api/auth/register", json={"username": username, "password": "pass1234"}
-    ).json()["session"]
+    session = (
+        _client()
+        .post("/api/auth/register", json={"username": username, "password": "pass1234"})
+        .json()["session"]
+    )
     return {"x-session": session}
 
 
@@ -107,7 +111,15 @@ def test_multi_file_exercise_roundtrips_and_verifies():
     u = client.post(
         "/api/exercises",
         headers=teacher,
-        json={"name": "Multi", "description": "d", "task": "fix", "source": source, "harness": harness, "files": files, "visibility": "public"},
+        json={
+            "name": "Multi",
+            "description": "d",
+            "task": "fix",
+            "source": source,
+            "harness": harness,
+            "files": files,
+            "visibility": "public",
+        },
     ).json()
     fetched = client.get(f"/api/exercises/{u['id']}").json()
     assert fetched["files"] == files
@@ -172,9 +184,7 @@ def test_verify_rejects_missing_source():
     """POST /api/exercises/{id}/verify without source returns 400."""
     client = _client()
     ex = _store_exercise(client, _teacher_headers())
-    resp = client.post(
-        f"/api/exercises/{ex['id']}/verify", json={}, headers=_student_headers()
-    )
+    resp = client.post(f"/api/exercises/{ex['id']}/verify", json={}, headers=_student_headers())
     assert resp.status_code == 400
 
 

@@ -99,6 +99,7 @@ def _ensure_workdir(repo: str, branch: str) -> Path:
     if not (work / ".git").exists():
         _run([_GIT, "clone", "-q", str(bare), str(work)])
     _run([_GIT, "-C", str(work), "fetch", "-q", "origin"])
+
     # Check out the branch: use the local branch if present, otherwise create it
     # from origin/main (or origin/branch once it has been pushed).
     def ref_exists(ref: str) -> bool:

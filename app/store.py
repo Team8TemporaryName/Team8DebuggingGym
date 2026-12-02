@@ -314,7 +314,16 @@ def update_exercise(
                 SET name = ?, description = ?, task = ?, source = ?, harness = ?, files = ?, solution = ?
                 WHERE id = ?
                 """,
-                (name, description, task, source, harness, _encode_files(files), solution, exercise_id),
+                (
+                    name,
+                    description,
+                    task,
+                    source,
+                    harness,
+                    _encode_files(files),
+                    solution,
+                    exercise_id,
+                ),
             )
         conn.commit()
     finally:
@@ -379,7 +388,9 @@ def mark_completed(exercise_id: str, learner: str) -> None:
 def completed_ids(learner: str) -> set[str]:
     conn = _connect()
     try:
-        rows = conn.execute("SELECT exercise_id FROM completions WHERE learner = ?", (learner,)).fetchall()
+        rows = conn.execute(
+            "SELECT exercise_id FROM completions WHERE learner = ?", (learner,)
+        ).fetchall()
     finally:
         conn.close()
     return {r["exercise_id"] for r in rows}

@@ -255,7 +255,9 @@ def test_group_deletion_removes_memberships(tmp_path):
     group = client.post("/api/groups", headers=teacher, json={"name": "Temp"}).json()
     student = _register(client)
     client.post(
-        f"/api/groups/{group['id']}/members", headers=teacher, json={"username": student["username"]}
+        f"/api/groups/{group['id']}/members",
+        headers=teacher,
+        json={"username": student["username"]},
     )
     client.post(
         f"/api/exercises/{ex['id']}/assignments",
