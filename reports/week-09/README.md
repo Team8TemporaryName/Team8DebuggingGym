@@ -99,7 +99,7 @@ The following checks completed against current `main` at `ba8ab06a7843e095235239
 - The proposed Sprint 9 release is `v0.7.0`, following the latest published release `v0.6.0`. The release notes and changelog entry are prepared in this PR; the protected tag and GitHub Release still need to be created before the `REL-09` block can be completed.
 - The project plan previously had no Sprint 9 planned-velocity field. The value 73 was backfilled by summing the current Story Points fields of the 15 user stories in milestone #7; it is a reconstruction, not a contemporaneous planning record.
 - The provisional `SPRINT-10` plan section is now present. Its GitHub milestone still needs to be verified or created before Sprint 10 issues are scheduled.
-- This report is prepared from the available Sprint 9 records. No separate Sprint 9 retrospective discussion record or complete team-wide AI-use log was found; both files state the limits of the evidence available.
+- No separate Sprint 9 retrospective discussion record was found; the retrospective records outcomes and follow-up actions from the available customer review and repository evidence. The AI usage report records the main tool uses reported by the team.
 
 ## Privacy
 
