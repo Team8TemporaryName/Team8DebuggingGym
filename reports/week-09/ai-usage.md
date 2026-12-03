@@ -2,20 +2,23 @@
 
 ## Tools
 
-- **ChatGPT**, accessed through the ChatGPT web interface during Issue #145 closeout. This is the AI use directly evidenced for this report; the repository does not contain a complete team-wide log of AI tools used during all Sprint 9 work.
+- **ChatGPT:** Used extensively by Magel0n for documentation and other text creation, including first drafts, rewrites, and restructuring of existing material.
+- **DeepSeek V4 Flash:** Used by Tedor49 to generate initial implementations for many of the Sprint 9 user stories.
 
 ## How we used them
 
-ChatGPT was used to compare the live product repository, Sprint 9 issues and pull requests, customer review report, UAT and threshold records, CI runs, and the course Assignment 9 requirements. It assisted with calculating the completed story-point total and drafting the Week 9 repository report, retrospective, and this disclosure.
+ChatGPT was used for most of the text creation in Magel0n's Sprint 9 work. Many commits authored by Magel0n contain material first drafted or substantially rewritten with ChatGPT. The output was then reviewed and corrected manually; in some cases, the text was rewritten completely before it was committed. ChatGPT was also used to compare course requirements with the repository, organize evidence, and prepare documentation such as the Week 9 report and retrospective.
 
-The report's factual claims were checked against the referenced GitHub issues, issue fields, merged pull requests, meeting record, maintained documents, and workflow results. No product source code was generated as part of this closeout.
+DeepSeek V4 Flash was used by Tedor49 to generate initial code for many of the user stories. The generated code was run, debugged, substantially changed, and in some cases reworked to make it satisfy the actual acceptance criteria. The resulting implementation was checked again after those changes.
 
 ## What worked
 
-Using the live repository and course requirements together helped distinguish completed work from evidence that was still missing. Reading the issue fields made the 73-point total reproducible, and comparing the customer report with the UAT and threshold records avoided claiming QRT results that the customer did not review.
+ChatGPT accelerated the production and restructuring of documentation, especially where the required sections and source material were already known. It provided a starting point for prose that Magel0n could then correct against the course requirements and repository evidence.
+
+DeepSeek V4 Flash helped produce initial code drafts for feature work, reducing the time needed to start implementation. Its output was useful as a starting point when followed by execution, debugging, and repeated refinement.
 
 ## What did not work
 
-The repository does not preserve a complete Sprint 9 team-wide AI activity log, so this file cannot identify every tool or use during the sprint. The team should add any other tools and work they used before treating this as a complete team disclosure.
+ChatGPT's first drafts did not always match the exact repository state, course wording, or intended level of detail. Text was therefore not accepted unchanged: it was checked against the source artifacts and often edited manually or rewritten.
 
-Some broad source retrievals exceeded the available output window; the material was re-fetched as targeted files and checked against the live sources. AI-generated prose was treated as a draft, not as evidence.
+The initial code produced with DeepSeek V4 Flash often needed substantial changes before it worked as required. Generated code was not treated as a completed feature; Tedor49 ran it, changed and reworked it against the acceptance criteria, and checked it again after implementation.
