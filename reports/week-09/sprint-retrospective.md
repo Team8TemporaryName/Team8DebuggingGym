@@ -15,8 +15,7 @@
 | --- | --- |
 | UAT-01 required the team to add an explicit `http://` scheme to the extension's server URL before the customer could log in. | The default URL used by the extension was not tested through the same installation and first-login path the customer followed. |
 | UAT-03 failed in the local harness even though remote server verification succeeded and the web app displayed the completion marker. | The team did not identify the cause of the local-versus-remote discrepancy during the review. |
-| The Sprint 9 review and closeout ran after the planned sprint due date, and the release and repository report were still unfinished after the customer meeting. | The team continued product work and same-sprint rework close to the review, leaving too little time for the release, retrospective, and reporting work that follows it. |
-| The review did not cover individual QRT results or ask the customer what they expected at handoff. | The agenda and meeting time were not checked against a complete closeout checklist before the meeting. |
+| The Sprint 9 review and closeout ran after the planned sprint due date, and the meeting did not cover individual QRT results or ask the customer what they expected at handoff. | Product work and same-sprint rework continued close to the review, while the meeting plan did not reserve time against a complete review and closeout checklist. |
 
 ## Actions
 
