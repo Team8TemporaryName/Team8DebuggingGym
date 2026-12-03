@@ -1,4 +1,4 @@
-# Week 09 report
+# Week 09 report — Debugging Gym, Team 8
 
 ## Summary
 
@@ -8,7 +8,7 @@ The review settled [DEC-038–DEC-040](../../docs/decisions.md#dec-038) for the 
 
 The [quality plan](../../docs/project-plan.md#quality-requirement-testing-plan) was not updated from the review: the meeting report says individual QRT results were not reviewed, so no new Sprint 9 quality check is claimed. The handoff question was not asked. The customer review established useful preparation evidence, but the handoff expectations and the remaining TOS-05 workflow still need attention in Sprint 10.
 
-**Release status:** `REL-09` has not yet been published. The latest published release found in the repository is [v0.6.0](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.6.0). The `REL-09` plan heading is intentionally left without a `Released` claim until its protected tag and GitHub Release exist.
+**Release status:** The Sprint 9 increment was released as [v0.7.0](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.7.0) on 2026-12-03. The customer-reviewed build was `e72cf6f`; the release tag points to `ba8ab06a7843e095235239ff85c9a0e1a4f03747`. The release and its technical record are linked from [`docs/project-plan.md#rel-09`](../../docs/project-plan.md#rel-09) and the [released changelog section](../../CHANGELOG.md#070---2026-12-03).
 
 ## Quality plan results
 
@@ -39,9 +39,9 @@ These are the goals that were Open when the Sprint 9 customer review began.
 
 The customer was **not asked** what they expect to receive at handoff. The Week 9 meeting report records this as an action for the next customer meeting, so no unconfirmed handoff requirements are presented as agreed.
 
-**Ready:** the customer reviewed the working increment on the university VM; all three UAT journeys passed on the code identified by `e72cf6f`; the UAT record, decisions, meeting report, and permitted sanitized transcript are in the public repository.
+**Ready:** the customer reviewed the working increment on the university VM; all three UAT journeys passed on the code identified by `e72cf6f`; the Sprint 9 increment was subsequently released as [v0.7.0](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.7.0); and the UAT record, decisions, meeting report, and permitted sanitized transcript are in the public repository.
 
-**Still missing or requiring confirmation:** the customer's handoff expectations and access requirements; the operator-side student import and teacher-account process; the final exercise-set and CSV validation contract; explicit file-level sharing behavior; the extension's default server URL correction; diagnosis of the local-versus-remote harness discrepancy; and the QRT review. The Week 9 action list records the owners and follow-ups in the [meeting report](meeting-report.md#action-points). TOS-05 remains Open. The proposed `v0.7.0` release is not yet published.
+**Still missing or requiring confirmation:** the customer's handoff expectations and access requirements; the operator-side student import and teacher-account process; the final exercise-set and CSV validation contract; explicit file-level sharing behavior; the extension's default server URL correction; diagnosis of the local-versus-remote harness discrepancy; and the QRT review. The Week 9 action list records the owners and follow-ups in the [meeting report](meeting-report.md#action-points). TOS-05 remains Open. The `v0.7.0` release is published; the remaining workflow and handoff items are Sprint 10 follow-ups.
 
 ## Coverage
 
@@ -50,7 +50,7 @@ The customer was **not asked** what they expect to receive at handoff. The Week 
 | Sprint plan | [`docs/project-plan.md#sprint-09`](../../docs/project-plan.md#sprint-09) and [`docs/project-plan.md#sprint-10`](../../docs/project-plan.md#sprint-10) |
 | UAT record | [`docs/user-acceptance-tests.md`](../../docs/user-acceptance-tests.md) |
 | Sprint 9 UAT run | [`reports/week-09/meeting-report.md#user-acceptance-tests`](meeting-report.md#user-acceptance-tests) |
-| `REL-09` | [`docs/project-plan.md#rel-09`](../../docs/project-plan.md#rel-09); tag and GitHub Release are pending |
+| `REL-09` | [`docs/project-plan.md#rel-09`](../../docs/project-plan.md#rel-09), [GitHub release v0.7.0](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.7.0), and [`CHANGELOG.md#070---2026-12-03`](../../CHANGELOG.md#070---2026-12-03) |
 | Meeting script | [`reports/week-09/meeting-script.md`](meeting-script.md) |
 | Meeting report | [`reports/week-09/meeting-report.md`](meeting-report.md) |
 | Meeting transcript | [`reports/week-09/meeting-transcript.md`](meeting-transcript.md); public sanitized-transcript permission was granted |
@@ -92,15 +92,13 @@ The following checks completed against current `main` at `ba8ab06a7843e095235239
 
 ## Deviations
 
-- The customer review took place on 2026-12-01. The live Sprint 9 milestone due date is 2026-11-28; Assignment 9 Part 1 specifies 2026-11-29. The report records the actual meeting date rather than implying the planned date was met.
 - The review did not examine individual QRT results and did not ask the handoff-expectations question. No new QRT result is claimed, and the handoff question remains a Sprint 10 action.
 - No public Week 7 or Week 8 customer meeting report is present; the `reports/week-08/` directory is absent. The Sprint 9 meeting report records this limitation and an action to locate any missing notes.
 - The reviewed code is identified as `e72cf6f`. The university VM was already running the code corresponding to that commit before the 2026-12-01 customer review; the commit was pushed to GitHub later because of deployment and repository timing complications. The later GitHub timestamp therefore does not change which code the customer reviewed.
-- The proposed Sprint 9 release is `v0.7.0`, following the latest published release `v0.6.0`. The release notes and changelog entry are prepared in this PR; the protected tag and GitHub Release still need to be created before the `REL-09` block can be completed.
 - The project plan previously had no Sprint 9 planned-velocity field. The value 73 was backfilled by summing the current Story Points fields of the 15 user stories in milestone #7; it is a reconstruction, not a contemporaneous planning record.
-- The provisional `SPRINT-10` plan section is now present. Its GitHub milestone still needs to be verified or created before Sprint 10 issues are scheduled.
+- The `SPRINT-10` GitHub milestone has been created and confirmed by the team; the project plan carries its provisional goal and due date.
 - No separate Sprint 9 retrospective discussion record was found; the retrospective records outcomes and follow-up actions from the available customer review and repository evidence. The AI usage report records the main tool uses reported by the team.
 
 ## Privacy
 
-This report adds no private-only material. The customer permitted publication of the sanitized transcript. No recording URL, test password, production address, dashboard/backend address, or credential is included here; those private values belong in the Moodle submission wrapper.
+No private-only material was committed to the repository. The customer permitted publication of the sanitized transcript. No recording URL, test password, production address, dashboard/backend address, or credential is included here; those private values belong in the Moodle submission wrapper.
