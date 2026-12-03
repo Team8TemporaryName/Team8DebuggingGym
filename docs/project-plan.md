@@ -112,8 +112,18 @@ The usability findings are addressed or documented for future work, the reposito
 
 - **Due:** 2026-11-28
 - **Sprint Backlog:** [the issues scheduled into SPRINT-09](https://github.com/Team8TemporaryName/Team8DebuggingGym/milestone/7)
+- **Planned Velocity:** 73
+- **Actual Velocity:** 73; all fifteen scheduled user stories (US-22–US-36) were completed. No unfinished Sprint 9 issue remained; customer follow-up actions are recorded in the [Sprint 9 meeting report](../reports/week-09/meeting-report.md#action-points) for Sprint 10.
 
 #### REL-09
+
+### SPRINT-10
+
+Provisional goal: The customer can take over the deployed product on a tagged release.
+
+- **Due:** 2026-12-06
+
+#### REL-10
 
 ## Quality Requirement Testing Plan
 
