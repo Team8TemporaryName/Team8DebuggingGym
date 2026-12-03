@@ -6,18 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+## [0.7.0](https://github.com/Team8TemporaryName/Team8DebuggingGym/tree/v0.7.0) - 2026-12-03
+
 ### Added
 
-- Exercises are now stored on the server and can be reopened and verified by id, independent of local state.
-- A teacher interface with an access key to generate and store named exercises; students browse and solve the curated set.
-- A download for the VS Code extension from the web app page.
-- The product records which exercises a learner has completed and shows a completed marker.
-- Analytics: the product records an event for each step of the core task (choosing, opening, generating, verifying, completing) and sends it to a self-hosted analytics backend.
-- Observability: the product emits a structured log line per request (with `request_id`, `route`, `outcome`, and `duration_ms`) and a request-duration signal for the observability backend.
+- Register student accounts from the web app and VS Code extension, and provision an initial teacher account from deployment configuration.
+- Let teachers create student groups, manage membership, and assign exercises to individual students or groups.
+- Generate exercise drafts for teacher review, edit and publish teacher-owned exercises, and copy another teacher's exercise into a separate collection.
+- Support exercises containing multiple related files with their paths preserved.
+- Validate generated exercises against a private reference solution and full test suite, and retry generation when its output is malformed.
+- Track changes made while students solve assigned exercises, and let teachers inspect the resulting work history.
 
 ### Changed
 
-- The web app separates teacher and student views, with a teacher access key to switch.
+- Make the VS Code workflow prominent in the web app and allow visitors to preview exercises and download the extension without signing in.
+- Notify students when an assigned exercise is updated and provide a reconciliation flow that preserves their previous files.
+- Keep private reference solutions and the full test suite on the teacher/server side while exposing only the learner-accessible test subset.
 
 ## [0.6.0](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.6.0) - 2026-11-20
 

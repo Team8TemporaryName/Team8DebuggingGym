@@ -110,10 +110,26 @@ UT-01 usability testing is conducted with recruited participants to evaluate the
 
 The usability findings are addressed or documented for future work, the repository and project documentation are finalized, the final release is prepared, and the presentation and submission materials are ready.
 
-- **Due:** 2026-11-28
+- **Due:** 2026-11-29
 - **Sprint Backlog:** [the issues scheduled into SPRINT-09](https://github.com/Team8TemporaryName/Team8DebuggingGym/milestone/7)
+- **Planned Velocity:** 73
+- **Actual Velocity:** 73; all fifteen scheduled user stories (US-22–US-36) were completed. No unfinished Sprint 9 user story remained; the sole open milestone issue is this closeout task (#145). Customer follow-up actions are recorded in the [Sprint 9 meeting report](../reports/week-09/meeting-report.md#action-points) for Sprint 10.
 
 #### REL-09
+
+- **Released:** [v0.7.0](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.7.0) on 2026-12-03.
+- **Checked QRs:** None.
+
+  See the [Quality Requirement Testing Plan](#quality-requirement-testing-plan) for each test's result, last check, and evidence.
+- **Checked UATs:** [UAT-01](user-acceptance-tests.md#uat-01), [UAT-02](user-acceptance-tests.md#uat-02), and [UAT-03](user-acceptance-tests.md#uat-03), SPRINT-09.
+
+### SPRINT-10
+
+Provisional goal: The customer can take over the deployed product on a tagged release.
+
+- **Due:** 2026-12-06
+
+#### REL-10
 
 ## Quality Requirement Testing Plan
 

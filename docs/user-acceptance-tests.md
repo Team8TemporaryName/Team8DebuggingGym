@@ -44,11 +44,10 @@ Create an exercise that a student can start solving.
 
 1. Generate an exercise named `uat-exercise`.
 2. Upload the exercise to the server.
-4. Create a synthetic student account named `student`.
-6. Assign `uat-exercise` to the student.
-7. Log out of the teacher account.
-8. Log in using the `student` test account.
-9. Look at the **Assigned** section and check that the exercise is listed.
+3. Create a synthetic student account named `student`.
+4. Assign `uat-exercise` to the student.
+5. Log out of the teacher account.
+6. Log in using the `student` test account and check the **Assigned** section for the exercise.
 
 **Expected result:** The student can log in and sees `uat-exercise` in the **Assigned** section.
 
