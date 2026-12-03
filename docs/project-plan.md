@@ -117,6 +117,12 @@ The usability findings are addressed or documented for future work, the reposito
 
 #### REL-09
 
+- **Released:** [v0.7.0](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.7.0) on 2026-12-03.
+- **Checked QRs:** None.
+
+  See the [Quality Requirement Testing Plan](#quality-requirement-testing-plan) for each test's result, last check, and evidence.
+- **Checked UATs:** [UAT-01](user-acceptance-tests.md#uat-01), [UAT-02](user-acceptance-tests.md#uat-02), and [UAT-03](user-acceptance-tests.md#uat-03), SPRINT-09.
+
 ### SPRINT-10
 
 Provisional goal: The customer can take over the deployed product on a tagged release.
