@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+### Added
+
+- UT-01 usability test design, surveys, protocol, instrumentation, and quality requirement (QR-06).
+- Week 7 design review meeting script and report.
+- Private usability-data repository and recordings folder.
+
+### Changed
+
+- Record the Week 7 design review: UT-01 stays focused on the VS Code extension, private data is deleted by the assignment deadline, a VS Code onboarding step is added before the timed tasks, and Task 3 ends by selecting an exercise.
+
 ## [0.7.0](https://github.com/Team8TemporaryName/Team8DebuggingGym/tree/v0.7.0) - 2026-12-03
 
 ### Added
@@ -71,9 +81,3 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - A launch configuration to connect the learner's own VS Code to the debug environment over the Debug Adapter Protocol.
 - A documentation site and setup page.
 - A test suite asserting every generated exercise starts with a planted defect.
-
-### Added
-
-- UT-01 usability test design, surveys, protocol, instrumentation, and quality requirement (QR-06).
-- Week 7 design review meeting script and report.
-- Private usability-data repository and recordings folder.

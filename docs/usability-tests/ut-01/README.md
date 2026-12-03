@@ -6,6 +6,8 @@
 
 **Goal:** Evaluate whether learners can complete the core debugging workflow using the VS Code extension.
 
+*Scope per [DEC-038](../../../docs/decisions.md#dec-038): UT-01 stays focused on the VS Code extension; the web site is covered by at least one task in the later user-acceptance testing, not in this usability test.*
+
 ## Research Questions
 
 - Can users find and open an exercise?
@@ -69,17 +71,19 @@ Participants should have basic Python programming knowledge and experience using
 
 ### Task 3: Explore the Gallery
 
-**Scenario:** Explore the public gallery to see what other exercises are available. Find an exercise category that interests you.
+**Scenario:** In the Debugging Gym **extension**, explore the public gallery to see what other exercises are available. Find an exercise category that interests you and open an exercise from it. Do not use the website.
 
-- **Start point:** The participant is at the main Debugging Gym interface.
-- **End state:** The participant navigates to the gallery and identifies an exercise category.
+- **Start point:** The participant is at the main Debugging Gym interface **in the VS Code extension**.
+- **End state:** The participant navigates to the gallery in the extension, identifies an exercise category, and selects an exercise.
 - **Success criterion:** `Unaided` if completed alone. `Assisted` if they needed help navigating. `Failed` if not completed.
 - **Time limit:** 5 minutes.
 - **Help rule:** No help unless they are completely stuck for more than 2 minutes (counts as `Assisted`).
 
+*Changed per [DEC-041](../../../docs/decisions.md#dec-041) (the task ends by selecting an exercise so it finishes with an observable action that produces an event in the system) and [DEC-038](../../../docs/decisions.md#dec-038) (the task stays in the VS Code extension; the web site is covered in the user-acceptance test instead).*
+
 ## Protocol
 
-The session follows the steps in sessions/README.md. The facilitator reads the pre-test, gives the think-aloud instruction, reads the scenario, enforces the no-help rule, collects SEQ, SUS, and post-test, and debriefs the participant.
+The session follows the steps in sessions/README.md. Before the timed tasks begin, the facilitator runs a short onboarding walkthrough of the VS Code editor — opening the sidebar and the terminal — so that not knowing those basic editor actions is not counted as in-task assistance. *Added per [DEC-040](../../../docs/decisions.md#dec-040).* The facilitator then reads the pre-test, gives the think-aloud instruction, reads the scenario, enforces the no-help rule, collects SEQ, SUS, and post-test, and debriefs the participant.
 
 ## Measures
 
@@ -87,6 +91,17 @@ The session follows the steps in sessions/README.md. The facilitator reads the p
 - **Time on task:** The time taken for each task (up to the time limit).
 - **SEQ:** The participant's rating (1-7) after each task.
 - **SUS:** The participant's final usability score (0-100).
+
+### Target numbers
+
+Per [DEC-042](../../../docs/decisions.md#dec-042), the team reports explicit targets for the usability measures, not just the observed values:
+
+- **Main task (Task 1) completion:** at least 80% of counted participants complete with `Unaided` or `Assisted`, with at most one `Assisted` (matching [QR-06 QRT-01](../../quality-requirements/qr/QR-06.md#qrt-01)).
+- **Median time on Task 1:** at most 8 of the 10 minutes.
+- **Median SEQ for each task:** at least 5 out of 7.
+- **SUS:** a mean of at least 68 (the SUS industry benchmark).
+
+These targets are declared before the sessions; the results report the observed values against them.
 
 ## Instrumentation
 
