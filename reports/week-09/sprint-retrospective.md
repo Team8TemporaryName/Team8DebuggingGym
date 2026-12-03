@@ -7,7 +7,7 @@
 | What went well |
 | --- |
 | All fifteen user stories scheduled in the Sprint 9 milestone were completed, accounting for 73 story points. |
-| The customer review took place and all three UAT journeys passed on the reviewed build `e72cf6f`. |
+| The customer review took place and its report records all three UAT journeys as passing; the reported build hash is flagged in the Week 9 report because its GitHub commit timestamp postdates the review date. |
 | The customer decisions and UAT verdicts were recorded as DEC-038–DEC-043, with a sanitized public transcript permitted by the customer. |
 | The product increment, UAT preparation, and review outcomes were merged through reviewed pull requests #146, #147, and #148. |
 
