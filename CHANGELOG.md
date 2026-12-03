@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
-## [0.7.0](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.7.0) - 2026-12-03
+## [0.7.0](https://github.com/Team8TemporaryName/Team8DebuggingGym/tree/v0.7.0) - 2026-12-03
 
 ### Added
 
