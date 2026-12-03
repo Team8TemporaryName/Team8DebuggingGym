@@ -119,3 +119,26 @@ header h1 { margin: 0 0 0.25rem; font-size: 2rem; }
 .hidden { display: none !important; }
 
 footer { color: var(--muted); font-size: 0.85rem; margin-top: 2rem; }
+
+/* Tabbed navigation (Exercises / Manage). */
+.mainnav { display: flex; gap: 0.5rem; margin-bottom: 1.25rem; }
+.navtab {
+  background: #1e232e;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 0.5rem 1.25rem;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.navtab.active { color: var(--text); border-color: var(--accent); background: #232b3a; }
+
+/* Compact forms in the Manage tab. */
+.row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.5rem 0 0.75rem; }
+.row .input { width: auto; margin: 0; flex: 1 1 9rem; }
+.row select.input { flex: 1 1 10rem; }
+.grp-item { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0; border-top: 1px solid var(--border); }
+.grp-item strong { flex: 0 0 9rem; }
+.grp-item .members { flex: 1; color: var(--muted); font-size: 0.85rem; }
+.grp-item button, .grp-item .del { padding: 0.25rem 0.6rem; font-size: 0.8rem; }
+.link-btn { background: none; border: none; color: var(--accent); cursor: pointer; font-size: 0.85rem; padding: 0; }

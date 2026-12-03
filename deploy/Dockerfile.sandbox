@@ -1,0 +1,17 @@
+# Sandbox image for verifying learner code in an isolated gVisor container.
+#
+# Build with:
+#   docker build -t debugging-gym-sandbox -f deploy/Dockerfile.sandbox .
+#
+# The runner executes this image with --runtime=runsc (gVisor), --network none,
+# --cap-drop ALL, --security-opt no-new-privileges, a non-root user, a read-only
+# filesystem, and CPU/memory/process limits. The exercise files are bind-mounted
+# read-only at /work, so pytest only ever sees the learner's own code.
+FROM python:3.12-slim
+
+RUN pip install --no-cache-dir "pytest==9.1.1"
+
+# Run as "nobody" (uid/gid 65534) inside the container.
+USER 65534:65534
+
+WORKDIR /work

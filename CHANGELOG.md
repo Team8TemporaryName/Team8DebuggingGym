@@ -9,6 +9,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ### Changed
 
 - Record the Week 7 design review: UT-01 stays focused on the VS Code extension, private data is deleted by the assignment deadline, a VS Code onboarding step is added before the timed tasks, and Task 3 ends by selecting an exercise.
+## [0.7.0](https://github.com/Team8TemporaryName/Team8DebuggingGym/tree/v0.7.0) - 2026-12-03
+
+### Added
+
+- Register student accounts from the web app and VS Code extension, and provision an initial teacher account from deployment configuration.
+- Let teachers create student groups, manage membership, and assign exercises to individual students or groups.
+- Generate exercise drafts for teacher review, edit and publish teacher-owned exercises, and copy another teacher's exercise into a separate collection.
+- Support exercises containing multiple related files with their paths preserved.
+- Validate generated exercises against a private reference solution and full test suite, and retry generation when its output is malformed.
+- Track changes made while students solve assigned exercises, and let teachers inspect the resulting work history.
+
+### Changed
+
+- Make the VS Code workflow prominent in the web app and allow visitors to preview exercises and download the extension without signing in.
+- Notify students when an assigned exercise is updated and provide a reconciliation flow that preserves their previous files.
+- Keep private reference solutions and the full test suite on the teacher/server side while exposing only the learner-accessible test subset.
 
 ## [0.6.0](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.6.0) - 2026-11-20
 
@@ -58,3 +74,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - A launch configuration to connect the learner's own VS Code to the debug environment over the Debug Adapter Protocol.
 - A documentation site and setup page.
 - A test suite asserting every generated exercise starts with a planted defect.
+
+### Added
+
+- UT-01 usability test design, surveys, protocol, instrumentation, and quality requirement (QR-06).
+- Week 7 design review meeting script and report.
+- Private usability-data repository and recordings folder.

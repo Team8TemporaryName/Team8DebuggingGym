@@ -502,3 +502,60 @@ Report explicit target numbers for the usability measures (for example, a target
 - **Made by:** Customer
 - **Source:** [the Week 7 design review](../reports/week-07/meeting-report.md)
 - **Why:** When asked whether the planned results would answer what the customer needed to decide, the customer said the report was mostly fine but was "lacking... which numbers you target" — for example which median SEQ the team targets — so the team agreed to add explicit target values to the reported measures.
+Accept UAT-01 as passing after the teacher signs in using the corrected server URL.
+
+- **Status:** Active
+- **Date:** 2026-12-01
+- **Made by:** Customer
+- **Source:** [the Sprint 9 customer review](../reports/week-09/meeting-report.md)
+- **Why:** The teacher reached the teacher interface after the missing `http://` scheme was added manually. The customer accepted the test as passed and asked the team to correct the extension's default server URL so that the manual change is not needed.
+
+## DEC-039
+
+Accept UAT-02 as passing after the student signs in and sees the assigned exercise.
+
+- **Status:** Active
+- **Date:** 2026-12-01
+- **Made by:** Customer
+- **Source:** [the Sprint 9 customer review](../reports/week-09/meeting-report.md)
+- **Why:** The customer confirmed that the newly created student account could sign in and find the assigned exercise in the **Assigned** section.
+
+## DEC-040
+
+Accept UAT-03 as passing after remote verification and the web-app completion marker are confirmed.
+
+- **Status:** Active
+- **Date:** 2026-12-01
+- **Made by:** Customer
+- **Source:** [the Sprint 9 customer review](../reports/week-09/meeting-report.md)
+- **Why:** The local harness run failed, but the learner's corrected exercise passed remote server verification and the customer confirmed the solved marker in the web application's assigned-task view.
+
+## DEC-041
+
+The operator should provision student accounts from existing institutional data, while teachers assign exercises to selected students or groups.
+
+- **Status:** Active
+- **Date:** 2026-12-01
+- **Made by:** Customer
+- **Source:** [the Sprint 9 customer review](../reports/week-09/meeting-report.md)
+- **Why:** Creating student accounts one at a time would be tedious for teachers. The operator is better placed to import student data from Moodle or another existing institutional source; teachers should then select students or groups when assigning exercises.
+
+## DEC-042
+
+Teachers should explicitly choose which exercise files are shared with students, while private tests remain unshared.
+
+- **Status:** Active
+- **Date:** 2026-12-01
+- **Made by:** Customer
+- **Source:** [the Sprint 9 customer review](../reports/week-09/meeting-report.md)
+- **Why:** A filename convention such as an underscore prefix can conflict with special filenames such as `__init__.py`. Explicit file-level selection gives teachers clearer control over which public tests and harness files reach students and keeps private tests separate.
+
+## DEC-043
+
+Move the deadlines for TOS-01 and TOS-05 to the end of Sprint 10.
+
+- **Status:** Active
+- **Date:** 2026-12-01
+- **Made by:** Customer
+- **Source:** [the Sprint 9 customer review](../reports/week-09/meeting-report.md)
+- **Why:** The week-based targets no longer matched the team's progress because work had slipped across sprint boundaries. The customer agreed to use the remaining sprint as the revised deadline: the core learner flow could be counted as achieved with the later date, while TOS-05 still had almost a sprint remaining for the outstanding classroom-workflow capabilities. Both measures therefore move to 2026-12-06, the end of Sprint 10.

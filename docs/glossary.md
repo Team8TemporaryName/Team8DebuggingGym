@@ -115,3 +115,65 @@ A 10-item questionnaire scored 0–100 that measures perceived usability.
 ### SEQ (Single Ease Question)
 
 A 7-point question asked after each task to rate perceived difficulty.
+
+### Event
+
+One action the product records, with its fields and where it was emitted, named `object_action` in the event table.
+
+**Defined by:** [the analytics plan's events](analytics.md#the-events).
+
+### Instrumentation
+
+The code in the product's containers that records an event or emits a signal for the telemetry pipeline.
+
+**Defined by:** [the analytics plan's pipeline](analytics.md#the-pipeline).
+
+### Analytics backend
+
+The self-hosted service (OpenPanel) that stores the product's events and serves the analytics dashboards.
+
+**Defined by:** [the analytics plan's pipeline](analytics.md#the-pipeline).
+
+## Observability
+
+### Signal
+
+What the product reports about its own operation: a metric, a log, or a trace.
+
+**Defined by:** [the observability plan's signals](observability.md#the-signals).
+
+### SLI
+
+A service level indicator: a product quality signal the product emits and the pipeline records, in a unit, over a window, by a query.
+
+**Defined by:** [the observability plan's SLIs](observability.md#the-slis).
+
+### Service level indicator
+
+The full name of an `SLI`, a service level indicator.
+
+**Defined by:** [the observability plan's SLIs](observability.md#the-slis).
+
+### Observability
+
+The practice of turning the product's operating signals into numbers an operator reads, via the observability plan and its dashboards.
+
+**Defined by:** [the observability plan](observability.md).
+
+### Telemetry
+
+The events and signals the product records and sends to the telemetry backends.
+
+**Defined by:** [the analytics plan](analytics.md) and [the observability plan](observability.md).
+
+### Observability backend
+
+The self-hosted service (OpenObserve) that stores the product's signals and serves the observability dashboards.
+
+**Defined by:** [the observability plan's pipeline](observability.md#the-pipeline).
+
+### Dashboard
+
+The environment-scoped view, in a telemetry backend, that charts a metric or an `SLI` by running the query its section records.
+
+**Defined by:** [the analytics plan's dashboard](analytics.md#the-dashboard) and [the observability plan's dashboard](observability.md#the-dashboard).

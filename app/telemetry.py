@@ -37,7 +37,9 @@ logger = logging.getLogger(__name__)
 EVENT_SCHEMAS = {
     "app_opened": {"first_visit"},
     "exercise_started": {"exercise_id"},
-    "exercise_generated": {"exercise_id", "generator"},
+    "exercise_generated": {},
+    "exercise_uploaded": {"exercise_id"},
+    "exercise_updated": {"exercise_id"},
     "verification_run": {"exercise_id", "passed"},
     "exercise_completed": {"exercise_id"},
     "usability_task_started": {"task_id"},
