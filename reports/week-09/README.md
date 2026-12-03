@@ -98,6 +98,7 @@ The following checks completed against current `main` at `ba8ab06a7843e095235239
 - The project plan previously had no Sprint 9 planned-velocity field. The value 73 was backfilled by summing the current Story Points fields of the 15 user stories in milestone #7; it is a reconstruction, not a contemporaneous planning record.
 - The `SPRINT-10` GitHub milestone has been created and confirmed by the team; the project plan carries its provisional goal and due date.
 - No separate Sprint 9 retrospective discussion record was found; the retrospective records outcomes and follow-up actions from the available customer review and repository evidence. The AI usage report records the main tool uses reported by the team.
+- The Week 8 retrospective is absent, and the available Week 7 retrospective marked all actions `Carried: No`. The Sprint 9 `Carried Actions` section therefore records the missing history in prose rather than the prescribed `Action | Outcome` table; the team accepts this deviation.
 
 ## Privacy
 
