@@ -56,6 +56,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - A test suite asserting every generated exercise starts with a planted defect.
 
 ### Added
+
 - UT-01 usability test design, surveys, protocol, instrumentation, and quality requirement (QR-06).
 - Week 7 design review meeting script and report.
 - Private usability-data repository and recordings folder.
