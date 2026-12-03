@@ -71,15 +71,15 @@ Participants should have basic Python programming knowledge and experience using
 
 ### Task 3: Explore the Gallery
 
-**Scenario:** Explore the public gallery to see what other exercises are available. Find an exercise category that interests you and open an exercise from it.
+**Scenario:** In the Debugging Gym **extension**, explore the public gallery to see what other exercises are available. Find an exercise category that interests you and open an exercise from it. Do not use the website.
 
-- **Start point:** The participant is at the main Debugging Gym interface.
-- **End state:** The participant navigates to the gallery, identifies an exercise category, and selects an exercise.
+- **Start point:** The participant is at the main Debugging Gym interface **in the VS Code extension**.
+- **End state:** The participant navigates to the gallery in the extension, identifies an exercise category, and selects an exercise.
 - **Success criterion:** `Unaided` if completed alone. `Assisted` if they needed help navigating. `Failed` if not completed.
 - **Time limit:** 5 minutes.
 - **Help rule:** No help unless they are completely stuck for more than 2 minutes (counts as `Assisted`).
 
-*Changed per [DEC-041](../../../docs/decisions.md#dec-041): the task ends by selecting an exercise so it finishes with an observable action that produces an event in the system.*
+*Changed per [DEC-041](../../../docs/decisions.md#dec-041) (the task ends by selecting an exercise so it finishes with an observable action that produces an event in the system) and [DEC-038](../../../docs/decisions.md#dec-038) (the task stays in the VS Code extension; the web site is covered in the user-acceptance test instead).*
 
 ## Protocol
 
@@ -91,6 +91,17 @@ The session follows the steps in sessions/README.md. Before the timed tasks begi
 - **Time on task:** The time taken for each task (up to the time limit).
 - **SEQ:** The participant's rating (1-7) after each task.
 - **SUS:** The participant's final usability score (0-100).
+
+### Target numbers
+
+Per [DEC-042](../../../docs/decisions.md#dec-042), the team reports explicit targets for the usability measures, not just the observed values:
+
+- **Main task (Task 1) completion:** at least 80% of counted participants complete with `Unaided` or `Assisted`, with at most one `Assisted` (matching [QR-06 QRT-01](../../quality-requirements/qr/QR-06.md#qrt-01)).
+- **Median time on Task 1:** at most 8 of the 10 minutes.
+- **Median SEQ for each task:** at least 5 out of 7.
+- **SUS:** a mean of at least 68 (the SUS industry benchmark).
+
+These targets are declared before the sessions; the results report the observed values against them.
 
 ## Instrumentation
 

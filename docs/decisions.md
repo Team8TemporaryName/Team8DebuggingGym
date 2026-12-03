@@ -465,13 +465,13 @@ Keep UT-01 usability testing focused on the VS Code extension; cover the web sit
 
 ## DEC-039
 
-Delete private participant data and the private repository by the assignment deadline (a fixed date), not after the course is graded.
+Delete private participant data and the private repository by a fixed date, not after the course is graded.
 
 - **Status:** Active
 - **Date:** 2026-11-30
 - **Made by:** Customer
 - **Source:** [the Week 7 design review](../reports/week-07/meeting-report.md)
-- **Why:** The customer pointed out that "after the course is graded" could be as late as a year later, so the consent form should instead commit to removing personal data and the private repository by the assignment deadline, a specific date written in the assignment, to avoid an accidental privacy leak.
+- **Why:** The customer pointed out that "after the course is graded" could be as late as a year later, so the consent form should instead commit to removing personal data and the private repository by a specific fixed date written in the consent form. The consent form states the end-of-course date, **Sunday 6 December 2026**, to avoid an accidental privacy leak.
 
 ## DEC-040
 
