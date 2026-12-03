@@ -4,9 +4,9 @@
 
 ## Summary
 
-The week delivered the UT-01 usability test design and prepared the recruitment for SPRINT-08. The team designed the test record, the surveys, the tasks and protocol, the instrumentation, the consent, the private data repository, the recordings folder, and the QR/QRT. The design review with the customer took place on **2026-11-30**. 
+The week delivered the UT-01 usability test design and prepared the recruitment for SPRINT-08. The team designed the test record, the surveys, the tasks and protocol, the instrumentation, the consent, the private data repository, the recordings folder, and the QR/QRT. The design review with the customer took place on **2026-11-30**.
 
-The sprint delivered the v0.7.0 release, published on **2026-12-03**. No usability result is claimed in Week 7; the results, findings, verdict, and triage are due with Submission 8. 
+The sprint delivered the v0.7.0 release, published on **2026-12-03**. No usability result is claimed in Week 7; the results, findings, verdict, and triage are due with Submission 8.
 
 The test design includes a goal, research questions, a participant profile, a recruitment target of at least three representative participants aged 18 or older (five as the design target), a main task and two secondary tasks, a protocol, a consent template, and an analysis plan. The private repository and the team-owned cloud recordings folder exist, and the instructors have access to both.
 
