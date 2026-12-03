@@ -148,7 +148,6 @@ Provisional goal: The customer can take over the deployed product on a tagged re
 | [QR-05](quality-requirements/qr/QR-05.md) | [QR-05 QRT-01](quality-requirements/qr/QR-05.md#qrt-01) | Passes | [SPRINT-06](#sprint-06) | [SPRINT-06](#sprint-06) | [QR-05 QRT-01 staging evidence](../reports/week-06/qr-05-qrt-01-evidence.md) |
 | [QR-06](quality-requirements/qr/QR-06.md) | [QR-06 QRT-01](quality-requirements/qr/QR-06.md#qrt-01) | Not verified | None | [SPRINT-08](#sprint-08) | Moved to SPRINT-08: sessions are scheduled for the testing sprint. |
 
-
 ## Progress Monitoring
 
 - **Review:** the team's weekly review, Thursdays at 17:00 before the customer meeting; it reviews [threshold-of-success.md](threshold-of-success.md) and [risks.md](risks.md).
