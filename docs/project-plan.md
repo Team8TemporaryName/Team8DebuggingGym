@@ -110,10 +110,10 @@ UT-01 usability testing is conducted with recruited participants to evaluate the
 
 The usability findings are addressed or documented for future work, the repository and project documentation are finalized, the final release is prepared, and the presentation and submission materials are ready.
 
-- **Due:** 2026-11-28
+- **Due:** 2026-11-29
 - **Sprint Backlog:** [the issues scheduled into SPRINT-09](https://github.com/Team8TemporaryName/Team8DebuggingGym/milestone/7)
 - **Planned Velocity:** 73
-- **Actual Velocity:** 73; all fifteen scheduled user stories (US-22–US-36) were completed. No unfinished Sprint 9 issue remained; customer follow-up actions are recorded in the [Sprint 9 meeting report](../reports/week-09/meeting-report.md#action-points) for Sprint 10.
+- **Actual Velocity:** 73; all fifteen scheduled user stories (US-22–US-36) were completed. No unfinished Sprint 9 user story remained; the sole open milestone issue is this closeout task (#145). Customer follow-up actions are recorded in the [Sprint 9 meeting report](../reports/week-09/meeting-report.md#action-points) for Sprint 10.
 
 #### REL-09
 
