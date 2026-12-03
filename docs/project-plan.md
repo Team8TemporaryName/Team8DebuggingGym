@@ -97,6 +97,11 @@ Expand exercise management to meet the customer's expectations, including suppor
 
 #### REL-07
 
+- **Released:** [v0.7.0](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.7.0) on 2026-12-03.
+- **Checked QRs:** None.
+
+  See the [Quality Requirement Testing Plan](#quality-requirement-testing-plan) for each test's result, last check, and evidence.
+
 ### SPRINT-08
 
 UT-01 usability testing is conducted with recruited participants to evaluate the onboarding and first-session experience. Test sessions are documented, usability data is collected and analyzed, findings are prioritized, and the team evaluates the onboarding experience against the defined quality requirements.
@@ -141,7 +146,7 @@ Provisional goal: The customer can take over the deployed product on a tagged re
 | [QR-03](quality-requirements/qr/QR-03.md) | [QR-03 QRT-04](quality-requirements/qr/QR-03.md#qrt-04) | Not verified | None | [SPRINT-06](#sprint-06) | None |
 | [QR-04](quality-requirements/qr/QR-04.md) | [QR-04 QRT-05](quality-requirements/qr/QR-04.md#qrt-05) | Not verified | None | [SPRINT-06](#sprint-06) | None |
 | [QR-05](quality-requirements/qr/QR-05.md) | [QR-05 QRT-01](quality-requirements/qr/QR-05.md#qrt-01) | Passes | [SPRINT-06](#sprint-06) | [SPRINT-06](#sprint-06) | [QR-05 QRT-01 staging evidence](../reports/week-06/qr-05-qrt-01-evidence.md) |
-| [QR-06](quality-requirements/qr/QR-06.md) | [QR-06 QRT-01](quality-requirements/qr/QR-06.md#qrt-01) | Not verified | None | [SPRINT-08](#sprint-08) | None |
+| [QR-06](quality-requirements/qr/QR-06.md) | [QR-06 QRT-01](quality-requirements/qr/QR-06.md#qrt-01) | Not verified | None | [SPRINT-08](#sprint-08) | Moved to SPRINT-08: sessions are scheduled for the testing sprint. |
 
 ## Progress Monitoring
 
