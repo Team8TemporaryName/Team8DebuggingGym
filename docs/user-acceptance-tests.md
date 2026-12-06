@@ -32,7 +32,7 @@ Install the VS Code extension from the web app and log in.
 
 | Sprint    | Date       | Runner   | Build        | Result | Evidence                                                                      | DEC-nnn                         |
 | --------- | ---------- | -------- | ------------ | ------ | ----------------------------------------------------------------------------- | ------------------------------- |
-| SPRINT-09 | 2026-12-01 | Customer | `e72cf6f`    | Pass   | [Sprint 9 review](../reports/week-09/meeting-report.md#user-acceptance-tests) | [DEC-043](decisions.md#dec-undefined) |
+| SPRINT-09 | 2026-12-01 | Customer | `e72cf6f`    | Pass   | [Sprint 9 review](../reports/week-09/meeting-report.md#user-acceptance-tests) | [DEC-043](decisions.md#dec-043) |
 
 ## UAT-02
 
@@ -55,7 +55,7 @@ Create an exercise that a student can start solving.
 
 | Sprint    | Date       | Runner   | Build        | Result | Evidence                                                                      | DEC-nnn                         |
 | --------- | ---------- | -------- | ------------ | ------ | ----------------------------------------------------------------------------- | ------------------------------- |
-| SPRINT-09 | 2026-12-01 | Customer | `e72cf6f`    | Pass   | [Sprint 9 review](../reports/week-09/meeting-report.md#user-acceptance-tests) | [DEC-044](decisions.md#dec-039) |
+| SPRINT-09 | 2026-12-01 | Customer | `e72cf6f`    | Pass   | [Sprint 9 review](../reports/week-09/meeting-report.md#user-acceptance-tests) | [DEC-044](decisions.md#dec-044) |
 
 ## UAT-03
 
@@ -78,4 +78,4 @@ Solve an exercise as a student.
 
 | Sprint    | Date       | Runner   | Build        | Result | Evidence                                                                      | DEC-nnn                         |
 | --------- | ---------- | -------- | ------------ | ------ | ----------------------------------------------------------------------------- | ------------------------------- |
-| SPRINT-09 | 2026-12-01 | Customer | `e72cf6f`    | Pass   | [Sprint 9 review](../reports/week-09/meeting-report.md#user-acceptance-tests) | [DEC-045](decisions.md#dec-040) |
+| SPRINT-09 | 2026-12-01 | Customer | `e72cf6f`    | Pass   | [Sprint 9 review](../reports/week-09/meeting-report.md#user-acceptance-tests) | [DEC-045](decisions.md#dec-045) |
