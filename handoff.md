@@ -4,7 +4,7 @@
 **Published release:** [`v0.10.0`](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.10.0)  
 **Tested deployment commit:** [`bf1aa872e1a396fd4dc4c900182c67e73cda6728`](https://github.com/Team8TemporaryName/Team8DebuggingGym/commit/bf1aa872e1a396fd4dc4c900182c67e73cda6728)
 
-The customer accepted the handoff on the condition that the team complete and submit the promised materials by the Submission 10 deadline. This is a conditional handoff acceptance; it does not mean every TOS-05 capability or every open workflow gap was accepted as delivered ([DEC-057](docs/decisions.md#dec-057)). The customer preferred that the repository remain public ([DEC-058]((docs/decisions.md#dec-058))).
+The customer accepted the handoff on the condition that the team complete and submit the promised materials by the Submission 10 deadline. This is a conditional handoff acceptance; it does not mean every TOS-05 capability or every open workflow gap was accepted as delivered ([DEC-057](docs/decisions.md#dec-057)). The customer preferred that the repository remain public ([DEC-058](docs/decisions.md#dec-058)).
 
 The operator confirmed on 2026-12-06, before the review, that the university production VM was running the exact tagged commit above. The team reviewed the deployed application and extension with the customer and recorded three passing UATs. See the [Week 9 handoff preparation](reports/week-09/README.md#handoff-preparation), the [Week 10 customer handoff report](reports/week-10/meeting-report.md), and the unchanged [pre-meeting script](reports/week-10/meeting-script.md).
 
