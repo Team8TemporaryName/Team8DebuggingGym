@@ -16,7 +16,7 @@ Debugging Gym is a web application and Visual Studio Code extension for teachers
 
 1. Sign in with the teacher account provisioned by the operator.
 2. Create an exercise, review the generated draft, edit it, and publish it when ready.
-3. Manage student groups and assign exercises to students or groups.
+3. Manage student groups and enroll registered students; use folders assigned to groups for classroom exercises.
 4. Use **Manage → Exercise folders** in the extension to create folders, add exercises, and assign a folder to a group.
 5. Use **Manage → Create student accounts** to import a CSV roster. The current import records email-to-group membership for students who register later; it does not create student accounts.
 6. Use **Manage → Exercise folders → Export folder results (CSV)** to save a folder-results file in the current VS Code workspace.
