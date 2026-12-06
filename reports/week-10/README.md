@@ -83,4 +83,6 @@ The customer granted permission for recording, public publication of a sanitized
 
 UT-01 was not conducted, so this submission contains no participant-session measurements or usability findings. Public repository materials do not include credentials, private production addresses, live dashboard URLs, private recording links, or student personal data. Private access details belong in the Moodle wrapper.
 
+No private-only material was committed to the public repository as part of this Submission 10 closeout.
+
 The required deletion check for any private usability repository/recording material is not confirmed by the public repository evidence. Do not treat the absence of UT-01 sessions as proof that the private repository or all materials have been deleted. Record the actual deletion outcome and date in the private Moodle wrapper before final submission. The VM's deployed data does not need to be exported before shutdown per [DEC-059](../../docs/decisions.md#dec-059); the team will wait for IT to carry out shutdown/removal and record the actual date in the private wrapper once confirmed.
