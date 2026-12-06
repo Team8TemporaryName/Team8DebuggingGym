@@ -34,6 +34,7 @@ Install the VS Code extension from the web app and log in.
 | --------- | ---------- | -------- | ------- | ------ | ------------------------------------------------------------------------------ | ------------------------------- |
 | SPRINT-09 | 2026-12-01 | Customer | e72cf6f | Pass   | [Sprint 9 review](../reports/week-09/meeting-report.md#user-acceptance-tests)  | [DEC-043](decisions.md#dec-043) |
 | SPRINT-10 | 2026-12-06 | Customer | v0.10.0 | Pass   | [Sprint 10 review](../reports/week-10/meeting-report.md#user-acceptance-tests) | [DEC-049](decisions.md#dec-049) |
+
 ## UAT-02
 
 Create an exercise that a student can start solving.
@@ -57,6 +58,7 @@ Create an exercise that a student can start solving.
 | --------- | ---------- | -------- | ------- | ------ | ------------------------------------------------------------------------------ | ------------------------------- |
 | SPRINT-09 | 2026-12-01 | Customer | e72cf6f | Pass   | [Sprint 9 review](../reports/week-09/meeting-report.md#user-acceptance-tests)  | [DEC-044](decisions.md#dec-044) |
 | SPRINT-10 | 2026-12-06 | Customer | v0.10.0 | Pass   | [Sprint 10 review](../reports/week-10/meeting-report.md#user-acceptance-tests) | [DEC-050](decisions.md#dec-050) |
+
 ## UAT-03
 
 Solve an exercise as a student.
