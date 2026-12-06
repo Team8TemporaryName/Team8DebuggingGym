@@ -16,6 +16,7 @@
 | The handoff package still lacked direct links when the customer opened it, and only about ten minutes remained for the handoff review. | The package was prepared as a pre-meeting draft, but the team did not freeze and link-check a complete customer-facing version before the deadline-day meeting. |
 | UAT-02 encountered an initial generation/regeneration failure and a stale cached draft that could not be opened; the customer also noted that local verification would have been useful in this journey. | The test path was not reset around a stable, prevalidated exercise, and the UAT's local-verification expectation was not explicit. |
 | The end-to-end classroom workflow and quality evidence remained incomplete: the folder-export scope discrepancy and external CSV validation were unresolved, UT-01 was not run, and the individual QRT procedures were not checked at handoff. | The team had not prepared representative multi-group/export cases, Assignment 8 was skipped, and the final meeting agenda prioritized UATs and handoff over quality-test execution. |
+
 ## Actions
 
 | Action | Owner | Impact | Reason | Carried |
