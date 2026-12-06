@@ -6,18 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+## [0.10.0](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.10.0) - 2026-12-06
+
 ### Added
 
-- UT-01 usability test design, surveys, protocol, instrumentation, and quality requirement (QR-06).
-- Week 7 design review meeting script and report.
-- Private usability-data repository and recordings folder.
-- Add exersize folders
-- Add importing students via CSV
-- Add exporting student grades via CSV for a folder
+- Design the UT-01 usability study, surveys, protocol, instrumentation, and QR-06 requirement.
+- Add the Week 7 design-review meeting script and report.
+- Add the private usability-data repository and recordings folder.
+- Let teachers create exercise folders, add exercises, and assign a folder's exercises to groups.
+- Accept student roster CSVs to record pending email-to-group memberships for students who register later; importing does not create accounts.
+- Export folder results as CSV and provide an individual-exercise results CSV API endpoint.
 
 ### Changed
 
-- Record the Week 7 design review: UT-01 stays focused on the VS Code extension, private data is deleted by the assignment deadline, a VS Code onboarding step is added before the timed tasks, and Task 3 ends by selecting an exercise.
+- Record the Week 7 design-review decisions: keep UT-01 focused on the VS Code extension, delete private data by the assignment deadline, add a VS Code onboarding step before timed tasks, and end Task 3 by selecting an exercise.
 
 ## [0.7.0](https://github.com/Team8TemporaryName/Team8DebuggingGym/tree/v0.7.0) - 2026-12-03
 

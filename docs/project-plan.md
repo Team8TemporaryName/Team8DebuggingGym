@@ -130,11 +130,18 @@ The usability findings are addressed or documented for future work, the reposito
 
 ### SPRINT-10
 
-Provisional goal: The customer can take over the deployed product on a tagged release.
+The customer can inspect the published MVP, understand the limits of the delivered classroom workflow, and decide whether to accept the handoff.
 
 - **Due:** 2026-12-06
+- **Sprint Backlog:** [the issues scheduled into SPRINT-10](https://github.com/Team8TemporaryName/Team8DebuggingGym/milestone/8)
+- **Planned Velocity:** 18
+- **Actual Velocity:** 18. All 18 story points selected for Sprint 10 were completed; there is no later sprint, so unfinished work remains open in the unscheduled product backlog.
 
 #### REL-10
+
+- **Released:** [v0.10.0](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.10.0) on 2026-12-06.
+- **Checked QRs:** None
+- **Checked UATs:** None
 
 ## Quality Requirement Testing Plan
 
