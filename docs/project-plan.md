@@ -98,7 +98,7 @@ Expand exercise management to meet the customer's expectations, including suppor
 #### REL-07
 
 - **Released:** [v0.7.0](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.7.0) on 2026-12-03.
-- **Checked QRs:** None.
+- **Checked QRs:** [QR-02](quality-requirements/qr/QR-02.md) — [QRT-02](quality-requirements/qr/QR-02.md#qrt-02) passed in SPRINT-10. See the [Quality Requirement Testing Plan](#quality-requirement-testing-plan) for each test's result, last check, and evidence..
 
   See the [Quality Requirement Testing Plan](#quality-requirement-testing-plan) for each test's result, last check, and evidence.
 
@@ -148,7 +148,7 @@ The customer can inspect the published MVP, understand the limits of the deliver
 | QR | QRT | Status | Checked | Planned for sprint | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | [QR-01](quality-requirements/qr/QR-01.md) | [QR-01 QRT-01](quality-requirements/qr/QR-01.md#qrt-01) | Not verified | None | [SPRINT-06](#sprint-06) | None |
-| [QR-02](quality-requirements/qr/QR-02.md) | [QR-02 QRT-02](quality-requirements/qr/QR-02.md#qrt-02) | Passes | [SPRINT-06](#sprint-06) | [SPRINT-06](#sprint-06) | [QR-02 QRT-02 CI evidence](../reports/week-06/qr-02-qr-03-automated-qrt-evidence.md#qr-02-qrt-02--ci-testability) |
+| [QR-02](quality-requirements/qr/QR-02.md) | [QR-02 QRT-02](quality-requirements/qr/QR-02.md#qrt-02) | Passes | [SPRINT-10](#sprint-10) | [SPRINT-06](#sprint-06) | [SPRINT-10 Product Code CI run 47698258825](https://github.com/Team8TemporaryName/Team8DebuggingGym/actions/runs/47698258825); [SPRINT-06 evidence](../reports/week-06/qr-02-qr-03-automated-qrt-evidence.md#qr-02-qrt-02--ci-testability) |
 | [QR-03](quality-requirements/qr/QR-03.md) | [QR-03 QRT-03](quality-requirements/qr/QR-03.md#qrt-03) | Passes | [SPRINT-06](#sprint-06) | [SPRINT-06](#sprint-06) | [QR-03 QRT-03 CI evidence](../reports/week-06/qr-02-qr-03-automated-qrt-evidence.md#qr-03-qrt-03--local-verification-workspace-cleanup) |
 | [QR-03](quality-requirements/qr/QR-03.md) | [QR-03 QRT-04](quality-requirements/qr/QR-03.md#qrt-04) | Not verified | None | [SPRINT-06](#sprint-06) | None |
 | [QR-04](quality-requirements/qr/QR-04.md) | [QR-04 QRT-05](quality-requirements/qr/QR-04.md#qrt-05) | Not verified | None | [SPRINT-06](#sprint-06) | None |
