@@ -98,7 +98,7 @@ Expand exercise management to meet the customer's expectations, including suppor
 #### REL-07
 
 - **Released:** [v0.7.0](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.7.0) on 2026-12-03.
-- **Checked QRs:** [QR-02](quality-requirements/qr/QR-02.md) — [QRT-02](quality-requirements/qr/QR-02.md#qrt-02) passed in SPRINT-10. See the [Quality Requirement Testing Plan](#quality-requirement-testing-plan) for each test's result, last check, and evidence..
+- **Checked QRs:** None.
 
   See the [Quality Requirement Testing Plan](#quality-requirement-testing-plan) for each test's result, last check, and evidence.
 
