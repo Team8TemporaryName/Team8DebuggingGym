@@ -49,13 +49,13 @@ The customer ran the three journeys on the locally prepared build `e72cf6f`, whi
 
 | Test | Runner | Build | Result | Evidence and decision |
 | ---- | ------ | ----- | ------ | --------------------- |
-| [UAT-01](../../docs/user-acceptance-tests.md#uat-01) | Customer | `e72cf6f` | Pass | The teacher logged in after the team added the missing URL scheme. The customer accepted the journey and requested a default-URL correction. [DEC-043](../../docs/decisions.md#dec-038) |
+| [UAT-01](../../docs/user-acceptance-tests.md#uat-01) | Customer | `e72cf6f` | Pass | The teacher logged in after the team added the missing URL scheme. The customer accepted the journey and requested a default-URL correction. [DEC-043](../../docs/decisions.md#dec-undefined) |
 | [UAT-02](../../docs/user-acceptance-tests.md#uat-02) | Customer | `e72cf6f` | Pass | The teacher created and assigned an exercise; the student signed in and saw it in **Assigned**. [DEC-044](../../docs/decisions.md#dec-039) |
 | [UAT-03](../../docs/user-acceptance-tests.md#uat-03) | Customer | `e72cf6f` | Pass | The local harness failed, but remote server verification succeeded and the customer confirmed the solved marker in the web app. [DEC-045](../../docs/decisions.md#dec-040) |
 
 ## Decisions
 
-- [DEC-043](../../docs/decisions.md#dec-038): Accept UAT-01 as passing after the teacher signs in using the corrected server URL.
+- [DEC-043](../../docs/decisions.md#dec-undefined): Accept UAT-01 as passing after the teacher signs in using the corrected server URL.
 - [DEC-044](../../docs/decisions.md#dec-039): Accept UAT-02 as passing after the student signs in and sees the assigned exercise.
 - [DEC-045](../../docs/decisions.md#dec-040): Accept UAT-03 as passing after remote verification and the web-app completion marker are confirmed.
 - [DEC-046](../../docs/decisions.md#dec-041): The operator should provision student accounts from existing institutional data, while teachers assign exercises to selected students or groups.
