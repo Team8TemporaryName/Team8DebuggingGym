@@ -8,7 +8,7 @@ At the 2026-12-06 customer handoff, the customer accepted UAT-01, UAT-02, and UA
 
 The meeting clarified the target classroom workflow: teachers assign exercise folders to groups; a folder may contain one exercise; students may belong to multiple groups; folder results should be scoped to the group assigned to the complete folder; and the teacher-facing individual-exercise export should be removed. These are recorded as customer decisions, not described as changes already delivered in `v0.10.0`.
 
-[TOS-01–TOS-04](../../docs/threshold-of-success.md) remain Achieved. [TOS-05](../../docs/threshold-of-success.md#tos-05) remains Open because account provisioning, group-scoped export behavior, CSV validation, and learner update-conflict recovery were not all demonstrated. UT-01 usability testing was not conducted because Assignment 8 was skipped; [QR-06](../../docs/quality-requirements/qr/QR-06.md) remains Not verified. No QRT was checked during the handoff.
+[TOS-01–TOS-04](../../docs/threshold-of-success.md) are Achieved. [TOS-05](../../docs/threshold-of-success.md#tos-05) is Missed: the final measure was not met because account provisioning, verified group-scoped export, CSV validation, and update-conflict recovery were not all demonstrated. UT-01 was not run because Assignment 8 was skipped; [QR-06](../../docs/quality-requirements/qr/QR-06.md) remains Not verified. No new QRT procedure was executed during the handoff.
 
 ## Handoff results
 
@@ -16,9 +16,9 @@ The customer accepted the handoff on the condition that the team finalize and su
 
 The pre-meeting handoff package has been updated with direct links to the product documentation, release, quality evidence, customer guide, UAT records, and issue tracker. The root [`handoff.md`](../../handoff.md) is the customer-facing entry point. The [meeting report](meeting-report.md) records the UAT outcomes, customer decisions, action points, open questions, and disagreements. The [unchanged pre-meeting script](meeting-script.md) and [sanitized transcript](meeting-transcript.md) remain available.
 
-The customer-agreed workflow is not fully implemented or verified in the published tag. The customer observed results from students assigned to individual exercises even when the folder itself was not assigned; the source comments describe folder-level assignment filtering, so the discrepancy remains unresolved. The source also still contains an individual-exercise results route/helper, and the folder-assignment API accepts a student target even though the customer prefers group-only folder assignment. No Moodle or other external CSV validator was run. See the [classroom workflow status](customer-pack/classroom-workflow.md) and [CSV contract](customer-pack/csv-contract.md). TOS-05 therefore remains Open.
+The Week 10 review clarified the desired classroom workflow, but the release did not demonstrate every part of TOS-05's measure. The observed folder-export scope discrepancy, pending-registration behavior of roster import, requested removal of individual-exercise export, and the CSV validation boundary are documented in the [classroom workflow status](customer-pack/classroom-workflow.md) and [CSV contract](customer-pack/csv-contract.md). The threshold outcome is recorded as Missed; these details are kept in the supporting pages rather than repeated here.
 
-The customer did not require a VM data export. The VM shutdown and its actual date have not been confirmed in this public report; the date must be added to the private Moodle wrapper after the operator completes the shutdown. The customer also accepted the Assignment 8 explanation, but this does not change the UT-01 test status.
+The customer did not require a VM data export. The team will wait for university IT to carry out the VM shutdown/removal and will not initiate shutdown itself. No IT confirmation/date is available yet; record the actual date in the private Moodle wrapper when confirmed. The customer accepted the Assignment 8 explanation, but this does not change the UT-01 test status.
 
 ## Threshold of success results
 
@@ -28,9 +28,9 @@ The customer did not require a VM data export. The VM shutdown and its actual da
 | [TOS-02](../../docs/threshold-of-success.md#tos-02) | The customer previously accepted the defect/verification behavior after the intended fix passed the harness; no contradictory outcome was observed in the final UAT. | **Achieved** |
 | [TOS-03](../../docs/threshold-of-success.md#tos-03) | The customer accepted the minimum usable product candidate during the earlier review. | **Achieved** |
 | [TOS-04](../../docs/threshold-of-success.md#tos-04) | The customer previously confirmed that the published documentation site was reachable without cloning the repository. | **Achieved** |
-| [TOS-05](../../docs/threshold-of-success.md#tos-05) | The final review clarified assignment and export expectations, but did not demonstrate account provisioning, verified group-scoped CSV export, Moodle validation, update-conflict recovery, and the complete operator–teacher–learner workflow end to end. | **Open** |
+| [TOS-05](../../docs/threshold-of-success.md#tos-05) | The final review clarified the group/folder workflow, but the defined end-to-end measure was not met: account provisioning, verified group-scoped export, CSV validation, and update-conflict recovery remained incomplete or unverified. | **Missed** |
 
-The customer said the team had “probably” met the threshold overall. This general comment is not treated as an acceptance of TOS-05 or as a substitute for its specific measures. The maintained [threshold record](../../docs/threshold-of-success.md) retains the supported statuses.
+The customer said the team had “probably” met the threshold overall. This qualified project-level comment is recorded, but it did not explicitly settle the individual TOS-05 measure. Under the course's threshold rule, TOS-05 is Missed because its defined measure was not met by the end of the final sprint. See the maintained [threshold record](../../docs/threshold-of-success.md).
 
 ## Coverage
 
@@ -64,14 +64,14 @@ This table records the Week 10 work evidenced by the repository and meeting mate
 
 ## Deviations
 
-- The planned agenda was 60 minutes; the transcript runs from 00:00:00 to 00:59:03.
-- Assignment 10 required an in-person meeting with the customer and the whole team. The transcript records screen-sharing and lists the customer and three team members; it does not establish physical co-location, and it does not list @NikitaRUniverse as a participant. The public evidence therefore does not establish full compliance with the in-person/whole-team requirement.
+- The meeting took place on the hard-deadline day, 2026-12-06. The planned agenda was 60 minutes; the transcript runs from 00:00:00 to 00:59:03, and only about ten minutes remained for the handoff review. The post-meeting closeout therefore had a compressed schedule.
+- Assignment 10 required an in-person meeting with the customer and the whole team. The meeting was held remotely, not in person, because of time constraints. The transcript lists @Magel0n, @Tedor49, @Doosuur14, and the Customer; @NikitaRUniverse is not listed as a participant. The in-person and whole-team requirements were not met.
 - UAT-02 was accepted as Pass by the customer, but local verification was not checked in that journey. The result is retained as Pass with the caveat, not silently expanded to include a local test.
 - UT-01 was not run because Assignment 8 was skipped. No task outcomes, task times, SEQ, SUS, or participant findings are available. QR-06 remains Not verified.
-- No QRT procedure/result was reviewed or run at the Sprint 10 handoff; `REL-10 Checked QRs` remains `None`.
+- No QRT procedure/result was executed at the Sprint 10 handoff; `REL-10 Checked QRs` remains `None`. The quality plan retains three historical Pass results last checked in SPRINT-06 and four tests still Not verified. The UATs and feature demonstrations at the meeting are not substitutes for the individual QRT procedures.
 - The source repository contains no Week 8 customer meeting report. The Week 7 report was found and its action points are reconciled in the Week 10 meeting report.
 - The customer agreed the group/folder export direction, but no external CSV validator was run and the live folder-export observation was not reconciled with source behavior. The single-exercise export removal and group-only assignment policy were not included in the published `v0.10.0` release.
-- The final GitHub repository-state checks, dated private usability-data deletion confirmation, VM shutdown, and matching Moodle PDF/ZIP snapshots remain post-merge/manual operations; they are not reported as complete here.
+- The final GitHub repository-state checks, dated private usability-data deletion confirmation, IT-owned VM shutdown/removal, and matching Moodle PDF/ZIP snapshots remain post-merge/manual operations; they are not reported as complete here. The course requires VM shutdown before submission, so this remains pending until IT confirms the actual shutdown date.
 
 ## Privacy
 
@@ -79,4 +79,4 @@ The customer granted permission for recording, public publication of a sanitized
 
 UT-01 was not conducted, so this submission contains no participant-session measurements or usability findings. Public repository materials do not include credentials, private production addresses, live dashboard URLs, private recording links, or student personal data. Private access details belong in the Moodle wrapper.
 
-The required deletion check for any private usability repository/recording material is not confirmed by the public repository evidence. Do not treat the absence of UT-01 sessions as proof that the private repository or all materials have been deleted. Record the actual deletion outcome and date in the private Moodle wrapper before final submission. The VM's deployed data does not need to be exported before shutdown per [DEC-059](../../docs/decisions.md#dec-059); record the actual shutdown date in the same private wrapper after the operator completes it.
+The required deletion check for any private usability repository/recording material is not confirmed by the public repository evidence. Do not treat the absence of UT-01 sessions as proof that the private repository or all materials have been deleted. Record the actual deletion outcome and date in the private Moodle wrapper before final submission. The VM's deployed data does not need to be exported before shutdown per [DEC-059](../../docs/decisions.md#dec-059); the team will wait for IT to carry out shutdown/removal and record the actual date in the private wrapper once confirmed.
