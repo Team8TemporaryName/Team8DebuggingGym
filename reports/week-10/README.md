@@ -28,7 +28,7 @@ The customer did not require a VM data export. The team will wait for university
 | [TOS-02](../../docs/threshold-of-success.md#tos-02) | The customer previously accepted the defect/verification behavior after the intended fix passed the harness; no contradictory outcome was observed in the final UAT. | **Achieved** |
 | [TOS-03](../../docs/threshold-of-success.md#tos-03) | The customer accepted the minimum usable product candidate during the earlier review. | **Achieved** |
 | [TOS-04](../../docs/threshold-of-success.md#tos-04) | The customer previously confirmed that the published documentation site was reachable without cloning the repository. | **Achieved** |
-| [TOS-05](../../docs/threshold-of-success.md#tos-05) | The final review clarified the group/folder workflow, but the defined end-to-end measure was not met: account provisioning, verified group-scoped export, CSV validation, and update-conflict recovery remained incomplete or unverified. | **Missed** |
+| [TOS-05](../../docs/threshold-of-success.md#tos-05) | The final review clarified the group/folder workflow, but the defined end-to-end measure was not met: clean-checkout deployment and operator-side account provisioning were not demonstrated; group-scoped export was not verified after the folder assignment; CSV validation and update-conflict recovery remained incomplete or unverified. | **Missed** |
 
 The customer said the team had “probably” met the threshold overall. This qualified project-level comment is recorded, but it did not explicitly settle the individual TOS-05 measure. Under the course's threshold rule, TOS-05 is Missed because its defined measure was not met by the end of the final sprint. See the maintained [threshold record](../../docs/threshold-of-success.md).
 
