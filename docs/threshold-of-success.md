@@ -46,7 +46,6 @@ A product user can reach the product and its documentation without cloning the r
   - Added as a goal: the repository requirements call for a published documentation site in Week 3.
   - Replaced “learner” with “product user” to cover operators and other people who may use the setup documentation, per [DEC-037](decisions.md#dec-037).
 
-
 ## TOS-05
 
 The operator, teacher, and learner can each complete their part of the product's end-to-end classroom workflow.
