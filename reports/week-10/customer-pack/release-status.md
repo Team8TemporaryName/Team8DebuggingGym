@@ -16,9 +16,9 @@ The release includes the folder and CSV workflows at code level. Their current u
 
 Before the customer review, the operator must check the deployed version/commit using the team's deployment procedure and record the exact value. Run the three Sprint 10 UATs as tests of `v0.10.0` only if the deployed commit matches the tag. If it does not, do not reuse the Sprint 9 UAT results as Sprint 10 evidence; record the actual situation and follow the review-window/rescheduling rule.
 
-## Changelog gap
+## Changelog and project-plan record
 
-The current `CHANGELOG.md` still places the Sprint 10 additions under `Unreleased` and has no `[0.10.0]` release heading. The GitHub release description points to the `#0100---2026-12-06` anchor, which does not resolve against the current changelog. This is a release-record defect to correct during #158; until then, do not claim that the published release's changelog section is complete.
+The `v0.10.0` section is now recorded in `CHANGELOG.md`, linked to the published release, and uses the `#0100---2026-12-06` anchor referenced by the GitHub release description. The Sprint 10 plan records the release date and tag. Its Checked QRs and Checked UATs fields are `None` before the customer review; #158 must replace those values only with evidence from the actual review.
 
 ## Tag protection and project-plan record
 

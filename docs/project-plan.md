@@ -138,6 +138,10 @@ The customer can inspect the published MVP, understand the limits of the deliver
 
 #### REL-10
 
+- **Released:** [v0.10.0](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.10.0) on 2026-12-06.
+- **Checked QRs:** None
+- **Checked UATs:** None
+
 ## Quality Requirement Testing Plan
 
 | QR | QRT | Status | Checked | Planned for sprint | Evidence |
