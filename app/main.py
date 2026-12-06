@@ -643,6 +643,8 @@ async def register(request: Request) -> JSONResponse:
         raise HTTPException(status_code=400, detail="Password must be at least 4 characters.")
     if not store.create_user(username, password, role="student"):
         raise HTTPException(status_code=409, detail="That username is already taken.")
+    # If a teacher pre-imported this email, join the recorded groups now.
+    store.apply_pending_groups(username)
     token = _secrets.token_hex(16)
     _SESSIONS[token] = username
     return JSONResponse({"session": token, "role": "student", "username": username})
@@ -739,6 +741,148 @@ async def remove_group_member(request: Request, group_id: int, member: str) -> J
     return JSONResponse({"ok": True, "members": store.group_members(group_id)})
 
 
+@app.post("/api/students/import")
+async def import_students(request: Request) -> JSONResponse:
+    """Record group memberships in bulk from a CSV (teacher only).
+
+    The body ``csv`` is a comma-separated
+    ``email,first name,second name,group,course`` list (one student per line,
+    all five fields required). Only ``email`` and ``group`` are used: no
+    account is created here. The email -> group association is recorded so that
+    when the student later registers (with that email as their username) they
+    are automatically added to the group. Groups are created on demand.
+    """
+    username = _teacher_only(request)
+    body = await request.json()
+    raw = body.get("csv") or ""
+    recorded, skipped, errors = 0, 0, []
+    for line_number, line in enumerate(raw.splitlines(), start=1):
+        line = line.strip()
+        if not line:
+            continue
+        parts = [p.strip() for p in line.split(",")]
+        if len(parts) != 5:
+            errors.append(f"line {line_number}: expected 'email,first name,second name,group,course'")
+            continue
+        email, first_name, second_name, group_name, course = parts
+        # Skip a header row.
+        if email.lower() == "email":
+            continue
+        if not all([email, first_name, second_name, group_name, course]):
+            errors.append(f"line {line_number}: all five fields are required")
+            continue
+        group = store.get_group_by_name(group_name, username)
+        if group is None:
+            group = store.create_group(group_name, created_by=username)
+        store.add_pending_group_member(email, group["id"], username)
+        recorded += 1
+    return JSONResponse({"recorded": recorded, "skipped": skipped, "errors": errors})
+
+
+@app.post("/api/folders")
+async def create_folder(request: Request) -> JSONResponse:
+    """Create an exercise folder (teacher only)."""
+    username = _teacher_only(request)
+    body = await request.json()
+    name = (body.get("name") or "").strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="A folder name is required.")
+    return JSONResponse(store.create_exercise_folder(name, created_by=username))
+
+
+@app.get("/api/folders")
+async def list_folders(request: Request) -> JSONResponse:
+    """List the current teacher's exercise folders with their exercises."""
+    username = _teacher_only(request)
+    return JSONResponse(store.list_exercise_folders(created_by=username))
+
+
+@app.delete("/api/folders/{folder_id}")
+async def delete_folder(request: Request, folder_id: int) -> JSONResponse:
+    """Delete one of the current teacher's exercise folders."""
+    username = _teacher_only(request)
+    if not store.delete_exercise_folder(folder_id, created_by=username):
+        raise HTTPException(status_code=404, detail="Folder not found.")
+    return JSONResponse({"ok": True})
+
+
+@app.post("/api/folders/{folder_id}/exercises")
+async def add_folder_exercise(request: Request, folder_id: int) -> JSONResponse:
+    """Add an exercise to a folder (owner teacher only)."""
+    username = _teacher_only(request)
+    folder = store.get_exercise_folder(folder_id)
+    if folder is None or folder["created_by"] != username:
+        raise HTTPException(status_code=404, detail="Folder not found.")
+    body = await request.json()
+    exercise_id = (body.get("exercise_id") or "").strip()
+    if not exercise_id or store.get_exercise(exercise_id) is None:
+        raise HTTPException(status_code=404, detail="Exercise not found.")
+    store.add_exercise_to_folder(folder_id, exercise_id)
+    return JSONResponse({"ok": True, "exercises": store.exercise_folder_members(folder_id)})
+
+
+@app.get("/api/folders/{folder_id}/results")
+async def folder_results(request: Request, folder_id: int) -> _Response:
+    """Export a folder's combined results as ``username;task;score`` CSV (teacher only).
+
+    One row per (assigned student, member exercise): ``score`` is 1 if the
+    student completed the exercise and 0 otherwise.
+    """
+    username = _teacher_only(request)
+    folder = store.get_exercise_folder(folder_id)
+    if folder is None or folder["created_by"] != username:
+        raise HTTPException(status_code=404, detail="Folder not found.")
+    members = store.exercise_folder_members(folder_id)
+    # One column per exercise (``e1``, ``e2``, ...), one row per assigned student.
+    header = "email," + ",".join(f"e{i + 1}" for i in range(len(members)))
+    students = sorted(
+        {
+            student
+            for exercise_id in members
+            if store.get_exercise(exercise_id) is not None
+            for student in store.assigned_students_for_exercise(exercise_id)
+        }
+    )
+    lines = [header]
+    for student in students:
+        statuses = [
+            "1" if exercise_id in store.completed_ids(student) else "0" for exercise_id in members
+        ]
+        lines.append(f"{student}," + ",".join(statuses))
+    return _Response("\n".join(lines) + "\n", media_type="text/csv")
+
+
+@app.post("/api/folders/{folder_id}/assignments")
+async def assign_folder(request: Request, folder_id: int) -> JSONResponse:
+    """Assign every exercise in a folder to a group or a student (teacher only).
+
+    Assigning a folder automatically assigns all of its member exercises, so
+    students see them without any per-exercise assignment.
+    """
+    username = _teacher_only(request)
+    folder = store.get_exercise_folder(folder_id)
+    if folder is None or folder["created_by"] != username:
+        raise HTTPException(status_code=404, detail="Folder not found.")
+    body = await request.json()
+    target_type = body.get("target_type")
+    target = (body.get("target") or "").strip()
+    if target_type not in ("group", "student"):
+        raise HTTPException(status_code=400, detail="target_type must be 'group' or 'student'.")
+    if not target:
+        raise HTTPException(status_code=400, detail="A target is required.")
+    if target_type == "student" and not store.get_user(target):
+        raise HTTPException(status_code=404, detail=f"No account named '{target}'.")
+    if target_type == "group":
+        try:
+            group = store.get_group(int(target))
+        except ValueError:
+            group = None
+        if group is None:
+            raise HTTPException(status_code=404, detail="Group not found.")
+    count = store.assign_exercise_folder(folder_id, target_type, target)
+    return JSONResponse({"ok": True, "assigned": count})
+
+
 @app.get("/api/students")
 async def list_students(request: Request) -> JSONResponse:
     """List the existing student accounts (teacher only)."""
@@ -824,6 +968,23 @@ async def list_assignments(request: Request, exercise_id: str) -> JSONResponse:
     return JSONResponse(store.assignments_for_exercise(exercise_id))
 
 
+@app.get("/api/exercises/{exercise_id}/results")
+async def exercise_results(request: Request, exercise_id: str) -> _Response:
+    """Export an exercise's results as ``email,e1`` CSV (teacher only).
+
+    Only students the exercise is assigned to are included; the single column
+    ``e1`` is 1 if the student completed it and 0 otherwise.
+    """
+    _teacher_only(request)
+    if store.get_exercise(exercise_id) is None:
+        raise HTTPException(status_code=404, detail="Exercise not found.")
+    lines = ["email,e1"]
+    for student in store.assigned_students_for_exercise(exercise_id):
+        score = 1 if exercise_id in store.completed_ids(student) else 0
+        lines.append(f"{student},{score}")
+    return _Response("\n".join(lines) + "\n", media_type="text/csv")
+
+
 @app.get("/api/exercises")
 async def list_available_exercises(request: Request) -> JSONResponse:
     """The exercises a learner may see, with completion markers.
@@ -837,6 +998,9 @@ async def list_available_exercises(request: Request) -> JSONResponse:
     view = request.query_params.get("view", "assigned")
     exercises = store.list_visible_exercises(learner, assigned_view=(view != "public"))
     items = [{**store.to_public(ex), "completed": ex["id"] in completed} for ex in exercises]
+    for ex, item in zip(exercises, items):
+        # Folders the exercise belongs to, so the sidebar can group them.
+        item["folders"] = store.exercise_folders_for_exercise(ex["id"])
     if store.is_teacher(learner):
         # Teachers manage their own exercises, so expose the author so the
         # sidebar can separate "my exercises" from other teachers'.

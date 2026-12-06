@@ -12,7 +12,7 @@ import { DebuggingGymSidebar } from "./sidebar";
  */
 
 export function activate(context: vscode.ExtensionContext): void {
-  const provider = new DebuggingGymSidebar();
+  const provider = new DebuggingGymSidebar(context);
   context.subscriptions.push(
     vscode.window.registerWebviewViewProvider(
       DebuggingGymSidebar.viewType,

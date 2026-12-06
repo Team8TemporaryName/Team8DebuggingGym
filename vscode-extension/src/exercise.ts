@@ -59,12 +59,17 @@ export interface ExerciseFiles {
  * Create a per-exercise folder for ``exercise`` in the first workspace folder
  * and write its files. If the folder already exists it is left untouched (a
  * learner's in-progress work is never overwritten by default). Returns the URI.
+ *
+ * The folder is prefixed with the role so a teacher's copy of an exercise and a
+ * student's copy never collide on the same machine (item: separate folder
+ * names).
  */
 export async function createExerciseFolder(
   exercise: ExerciseFiles,
+  role: "teacher" | "student" = "teacher",
 ): Promise<vscode.Uri> {
   const root = workspaceRoot();
-  const dir = vscode.Uri.joinPath(root, exercise.id);
+  const dir = vscode.Uri.joinPath(root, `${role}-${exercise.id}`);
   if (!(await pathExists(dir))) {
     await writeExerciseFiles(dir, exercise);
     const gitPath = vscode.Uri.joinPath(root, ".git");
@@ -190,8 +195,13 @@ async function pathExists(path: vscode.Uri): Promise<boolean> {
 /** The folders of saved exercises under ``root``, as {name, uri} pairs. */
 export async function listExerciseFolders(root: vscode.Uri): Promise<{ name: string; uri: vscode.Uri }[]> {
   const entries = await vscode.workspace.fs.readDirectory(root);
+  // Exercise folders are named ``<role>-<exercise id>`` (e.g. ``teacher-ex-...``
+  // or ``student-exercise-<draft>``); the caller decides which are drafts.
   return entries
-    .filter(([name, type]) => type === vscode.FileType.Directory && name.startsWith("exercise-"))
+    .filter(
+      ([name, type]) =>
+        type === vscode.FileType.Directory && /^(teacher|student)-(ex-|exercise-)/.test(name),
+    )
     .sort((a, b) => a[0].localeCompare(b[0]))
     .map(([name]) => ({ name, uri: vscode.Uri.joinPath(root, name) }));
 }
@@ -252,6 +262,20 @@ export async function loadExerciseFolder(dir: vscode.Uri): Promise<SavedExercise
     files,
     solution: await read("solution.py"),
   };
+}
+
+/** Update the persisted server id in a folder's ``exercise.json`` (after a draft is uploaded). */
+export async function setExerciseFolderId(dir: vscode.Uri, id: string): Promise<void> {
+  const metaUri = vscode.Uri.joinPath(dir, "exercise.json");
+  let meta: Record<string, unknown> = {};
+  try {
+    const data = await vscode.workspace.fs.readFile(metaUri);
+    meta = JSON.parse(Buffer.from(data).toString("utf-8"));
+  } catch {
+    meta = {};
+  }
+  meta.id = id;
+  await vscode.workspace.fs.writeFile(metaUri, Buffer.from(JSON.stringify(meta, null, 2), "utf-8"));
 }
 
 /** Open the exercise folder's files for editing. */

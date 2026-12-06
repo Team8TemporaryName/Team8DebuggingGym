@@ -21,7 +21,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-DB_PATH = os.environ.get("DB_PATH", str(Path(__file__).resolve().parent / "gym.db"))
+_BASE_DIR = Path(__file__).resolve().parent
+_PROJECT_ROOT = _BASE_DIR.parent
+_db_env = os.environ.get("DEBUGGING_GYM_DB") or os.environ.get("DB_PATH")
+if _db_env:
+    _db_path = Path(_db_env).expanduser()
+    # Resolve relative paths against the project root so ``./app/gym.db`` (the
+    # documented default) works regardless of the current working directory.
+    DB_PATH = str(_db_path if _db_path.is_absolute() else (_PROJECT_ROOT / _db_path).resolve())
+else:
+    DB_PATH = str(_BASE_DIR / "gym.db")
 
 # The default teacher account, configured through the environment. It is seeded
 # on first start so a fresh checkout can demo the teacher interface; general
@@ -186,11 +195,30 @@ def init_db() -> None:
                 PRIMARY KEY (group_id, username)
             );
 
+            CREATE TABLE IF NOT EXISTS pending_group_members (
+                email TEXT NOT NULL,
+                group_id INTEGER NOT NULL,
+                created_by TEXT NOT NULL,
+                PRIMARY KEY (email, group_id)
+            );
+
             CREATE TABLE IF NOT EXISTS assignments (
                 exercise_id TEXT NOT NULL,
                 target_type TEXT NOT NULL,
                 target TEXT NOT NULL,
                 PRIMARY KEY (exercise_id, target_type, target)
+            );
+
+            CREATE TABLE IF NOT EXISTS exercise_folders (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                created_by TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS exercise_folder_members (
+                folder_id INTEGER NOT NULL,
+                exercise_id TEXT NOT NULL,
+                PRIMARY KEY (folder_id, exercise_id)
             );
             """
         )
@@ -447,6 +475,18 @@ def create_group(name: str, created_by: str) -> dict[str, Any]:
         conn.close()
 
 
+def get_group_by_name(name: str, created_by: str) -> dict[str, Any] | None:
+    """A group with the given name owned by ``created_by``, or None."""
+    conn = _connect()
+    try:
+        row = conn.execute(
+            "SELECT * FROM groups WHERE name = ? AND created_by = ?", (name, created_by)
+        ).fetchone()
+    finally:
+        conn.close()
+    return dict(row) if row else None
+
+
 def list_groups(created_by: str | None = None) -> list[dict[str, Any]]:
     conn = _connect()
     try:
@@ -504,6 +544,57 @@ def add_group_member(group_id: int, username: str) -> bool:
     return True
 
 
+def add_pending_group_member(email: str, group_id: int, created_by: str) -> None:
+    """Record that a not-yet-registered student (by email) belongs to a group.
+
+    Imported students are not given accounts; this row is applied the first
+    time the email registers, at which point the user joins the group.
+    """
+    conn = _connect()
+    try:
+        conn.execute(
+            "INSERT OR IGNORE INTO pending_group_members (email, group_id, created_by) VALUES (?, ?, ?)",
+            (email, group_id, created_by),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def apply_pending_groups(username: str) -> list[int]:
+    """Add a newly registered user to every group imported for that email, then clear them."""
+    conn = _connect()
+    try:
+        rows = conn.execute(
+            "SELECT group_id FROM pending_group_members WHERE email = ?", (username,)
+        ).fetchall()
+        group_ids = [r["group_id"] for r in rows]
+        for group_id in group_ids:
+            conn.execute(
+                "INSERT OR IGNORE INTO group_members (group_id, username) VALUES (?, ?)",
+                (group_id, username),
+            )
+        conn.execute("DELETE FROM pending_group_members WHERE email = ?", (username,))
+        conn.commit()
+        return group_ids
+    finally:
+        conn.close()
+
+
+def pending_group_memberships(created_by: str) -> list[dict[str, Any]]:
+    """Pending (email -> group) memberships imported by a teacher, for display."""
+    conn = _connect()
+    try:
+        rows = conn.execute(
+            "SELECT p.email, g.name AS group_name FROM pending_group_members p "
+            "JOIN groups g ON g.id = p.group_id WHERE p.created_by = ? ORDER BY p.email",
+            (created_by,),
+        ).fetchall()
+    finally:
+        conn.close()
+    return [dict(r) for r in rows]
+
+
 def remove_group_member(group_id: int, username: str) -> None:
     conn = _connect()
     try:
@@ -535,6 +626,111 @@ def groups_for_username(username: str) -> list[int]:
     finally:
         conn.close()
     return [r["group_id"] for r in rows]
+
+
+# --- Exercise folders: group exercises so a whole set can be assigned at once.
+
+
+def create_exercise_folder(name: str, created_by: str) -> dict[str, Any]:
+    conn = _connect()
+    try:
+        cur = conn.execute(
+            "INSERT INTO exercise_folders (name, created_by) VALUES (?, ?)",
+            (name, created_by),
+        )
+        conn.commit()
+        return {"id": cur.lastrowid, "name": name, "created_by": created_by}
+    finally:
+        conn.close()
+
+
+def list_exercise_folders(created_by: str) -> list[dict[str, Any]]:
+    """The teacher's exercise folders, each with its member exercise ids."""
+    conn = _connect()
+    try:
+        rows = conn.execute(
+            "SELECT * FROM exercise_folders WHERE created_by = ? ORDER BY name", (created_by,)
+        ).fetchall()
+    finally:
+        conn.close()
+    folders = [dict(r) for r in rows]
+    for folder in folders:
+        folder["exercises"] = exercise_folder_members(folder["id"])
+    return folders
+
+
+def get_exercise_folder(folder_id: int) -> dict[str, Any] | None:
+    conn = _connect()
+    try:
+        row = conn.execute("SELECT * FROM exercise_folders WHERE id = ?", (folder_id,)).fetchone()
+    finally:
+        conn.close()
+    return dict(row) if row else None
+
+
+def delete_exercise_folder(folder_id: int, created_by: str) -> bool:
+    conn = _connect()
+    try:
+        cur = conn.execute(
+            "DELETE FROM exercise_folders WHERE id = ? AND created_by = ?",
+            (folder_id, created_by),
+        )
+        if cur.rowcount:
+            conn.execute("DELETE FROM exercise_folder_members WHERE folder_id = ?", (folder_id,))
+        conn.commit()
+    finally:
+        conn.close()
+    return cur.rowcount > 0
+
+
+def add_exercise_to_folder(folder_id: int, exercise_id: str) -> None:
+    conn = _connect()
+    try:
+        conn.execute(
+            "INSERT OR IGNORE INTO exercise_folder_members (folder_id, exercise_id) VALUES (?, ?)",
+            (folder_id, exercise_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def exercise_folder_members(folder_id: int) -> list[str]:
+    conn = _connect()
+    try:
+        rows = conn.execute(
+            "SELECT exercise_id FROM exercise_folder_members WHERE folder_id = ? ORDER BY exercise_id",
+            (folder_id,),
+        ).fetchall()
+    finally:
+        conn.close()
+    return [r["exercise_id"] for r in rows]
+
+
+def exercise_folders_for_exercise(exercise_id: str) -> list[dict[str, Any]]:
+    """The folders that contain an exercise, as {id, name} pairs."""
+    conn = _connect()
+    try:
+        rows = conn.execute(
+            """
+            SELECT f.id, f.name FROM exercise_folder_members m
+            JOIN exercise_folders f ON f.id = m.folder_id
+            WHERE m.exercise_id = ?
+            ORDER BY f.name
+            """,
+            (exercise_id,),
+        ).fetchall()
+    finally:
+        conn.close()
+    return [dict(r) for r in rows]
+
+
+def assign_exercise_folder(folder_id: int, target_type: str, target: str) -> int:
+    """Assign every exercise in a folder to a target; returns the count assigned."""
+    members = exercise_folder_members(folder_id)
+    for exercise_id in members:
+        assign_exercise(exercise_id, target_type, target)
+    return len(members)
 
 
 def list_students() -> list[dict[str, Any]]:
@@ -585,6 +781,21 @@ def assignments_for_exercise(exercise_id: str) -> list[dict[str, Any]]:
     finally:
         conn.close()
     return [dict(r) for r in rows]
+
+
+def assigned_students_for_exercise(exercise_id: str) -> list[str]:
+    """The usernames of all students an exercise is assigned to, resolved from
+    direct student assignments and from members of any assigned group."""
+    students: set[str] = set()
+    for assignment in assignments_for_exercise(exercise_id):
+        if assignment["target_type"] == "student":
+            students.add(assignment["target"])
+        else:
+            try:
+                students.update(group_members(int(assignment["target"])))
+            except ValueError:
+                continue
+    return sorted(students)
 
 
 def assigned_exercise_ids(username: str) -> set[str]:
