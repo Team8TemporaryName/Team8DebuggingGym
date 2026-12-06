@@ -55,6 +55,7 @@ The operator, teacher, and learner can each complete their part of the product's
 - **Changed:**
   - Added after the customer described the extended operator–teacher–learner scenario and agreed to split it by role, per [DEC-028](decisions.md#dec-028).
   - Moved the deadline from the end of Week 9 to the end of Sprint 10 (2026-12-06), retaining the goal as open for the remaining sprint work, per [DEC-048](decisions.md#dec-048).
+  - Clarified that teachers assign folders to groups (including one-exercise folders), students may belong to multiple groups, and exports should be group-scoped; the individual-exercise export should be removed. The released behavior is not yet fully verified against these decisions, and the CSV has not been validated with Moodle, per [DEC-052](decisions.md#dec-052), [DEC-053](decisions.md#dec-053), [DEC-054](decisions.md#dec-054), and [DEC-055](decisions.md#dec-055).
 
 ## Failure And Success Statements
 
