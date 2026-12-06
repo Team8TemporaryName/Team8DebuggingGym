@@ -34,7 +34,3 @@ These decisions are recorded in [DEC-052–DEC-056](../../../docs/decisions.md#d
 ## What the customer actually checked
 
 The customer imported the roster, created a folder, added exercises, viewed the folder export, assigned the folder to group G1, and confirmed that the student saw the folder name with its exercises listed beneath it. The customer also observed two exercises marked as passed. The customer did not validate the CSV against Moodle or another external validator, nor did the meeting verify the import as account provisioning.
-
-## TOS-05
-
-TOS-05 is **Missed** at the end of Sprint 10. The measure includes deployment from a clean checkout, operator-side account provisioning, folder/group assignment, learner solving/submission and update-conflict reconciliation, and a results CSV accepted by Moodle or an agreed validation check. The meeting confirmed the production release identity and demonstrated the learner folder view, but did not demonstrate clean-checkout deployment or operator-created student accounts; group-scoped export was not re-tested after the folder was assigned to G1; the observed export scope discrepancy remains unresolved; the single-exercise export removal was requested but is not in `v0.10.0`; no Moodle/other validator was run; and update-conflict reconciliation was not tested. See the [Week 10 meeting report](../meeting-report.md#open-questions) and [threshold outcome](../../../docs/threshold-of-success.md#tos-05).
