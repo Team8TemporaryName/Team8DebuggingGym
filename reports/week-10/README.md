@@ -2,7 +2,7 @@
 
 ## Summary
 
-Sprint 10 completed the 18 story points selected for the final sprint. The team released [`v0.10.0`](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.10.0) on 2026-12-06, and the operator confirmed before the customer review that the university VM was running the exact release commit [`bf1aa872e1a396fd4dc4c900182c67e73cda6728`](https://github.com/Team8TemporaryName/Team8DebuggingGym/commit/bf1aa872e1a396fd4dc4c900182c67e73cda6728).
+Sprint 10 completed the 18 story points selected for the final sprint. The team released [`v0.10.0`](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.10.0) on 2026-12-06, and the operator confirmed before the customer review that the university VM was running the exact release commit [`bf1aa872e1a396fd4dc4c900182c67e73cda6728`](https://github.com/Team8TemporaryName/Team8DebuggingGym/commit/bf1aa872e1a396fd4dc4c900182c67e73cda6728). Product code remains frozen at that tag; this closeout PR changes documentation and course records only.
 
 At the 2026-12-06 customer handoff, the customer accepted UAT-01, UAT-02, and UAT-03 as passing on the deployed release. UAT-02 passed on the stated expected result that the student could open the assigned exercise, but the customer noted that a local check would also have been useful. UAT-03 included local testing, remote server verification, and the web application's completion marker. The customer accepted the handoff on the condition that the team complete and submit the promised materials.
 
@@ -37,7 +37,7 @@ The customer said the team had “probably” met the threshold overall. This qu
 | Deliverable | Evidence |
 | --- | --- |
 | Sprint 10 plan, velocity, and release | [SPRINT-10 / REL-10](../../docs/project-plan.md#sprint-10), [GitHub release `v0.10.0`](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.10.0), and [changelog](../../CHANGELOG.md#0100---2026-12-06) |
-| Customer handoff and meeting results | [Root handoff](../../handoff.md), [meeting report](meeting-report.md), [pre-meeting script](meeting-script.md), and [sanitized transcript](meeting-transcript.md) |
+| Customer handoff meeting results | [Meeting report](meeting-report.md), [pre-meeting script](meeting-script.md), and [sanitized transcript](meeting-transcript.md) |
 | UAT definitions and run history | [User acceptance tests](../../docs/user-acceptance-tests.md) and [Sprint 10 meeting results](meeting-report.md#user-acceptance-tests) |
 | Customer decisions | [DEC-049–DEC-059](../../docs/decisions.md#dec-049) |
 | Threshold results | [Threshold of success](../../docs/threshold-of-success.md) |
