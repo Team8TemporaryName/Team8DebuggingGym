@@ -1,6 +1,6 @@
 # Customer quick guide
 
-This guide describes the teacher and learner workflows in the published `v0.10.0` release. It distinguishes available controls from incomplete behavior; it is not evidence that the university VM has been deployed to this release.
+This guide describes the teacher and learner workflows in the published `v0.10.0` release. The operator confirmed on 2026-12-06 that the university VM is running the matching tagged commit. The guide still distinguishes available controls from incomplete behavior.
 
 ## Learners
 

@@ -4,11 +4,11 @@
 **Published release:** [v0.10.0](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.10.0)  
 **Tagged commit:** [`bf1aa872e1a396fd4dc4c900182c67e73cda6728`](https://github.com/Team8TemporaryName/Team8DebuggingGym/commit/bf1aa872e1a396fd4dc4c900182c67e73cda6728)
 
-This is the pre-meeting handoff inventory. The release and tag are present in GitHub, but this repository does not establish that the university VM is serving the tagged commit. The operator must verify the deployed SHA before the customer UATs. Complete the UAT results, customer decision, action points, and any changed status after the meeting in the Week 10 report.
+This is the pre-meeting handoff inventory. The operator confirmed on 2026-12-06 that the university production VM is running the exact tagged commit above. The team also confirmed that the tag is protected. Complete the UAT results, customer decision, action points, and any changed status after the meeting in the Week 10 report.
 
 | Item | Status | Where it lives |
 | --- | --- | --- |
-| MVP and `REL-10` | GitHub release `v0.10.0` is published and its tag points to the commit above. Production deployment and tag-protection status must be checked before calling this the handoff build. | [GitHub release](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.10.0), [tagged commit](https://github.com/Team8TemporaryName/Team8DebuggingGym/commit/bf1aa872e1a396fd4dc4c900182c67e73cda6728), and [release status](reports/week-10/customer-pack/release-status.md). |
+| MVP and `REL-10` | GitHub release `v0.10.0` is published, the tag points to the commit above and is protected, and the operator confirmed production is serving that exact commit on 2026-12-06. | [GitHub release](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.10.0), [tagged commit](https://github.com/Team8TemporaryName/Team8DebuggingGym/commit/bf1aa872e1a396fd4dc4c900182c67e73cda6728), and [release status](reports/week-10/customer-pack/release-status.md). |
 | Repository | Available. | [Team 8 product repository](https://github.com/Team8TemporaryName/Team8DebuggingGym). |
 | Deployment instructions | Public runbook is available; actual host addresses and credentials are private. | [Deployment runbook](docs/deployment.md); see `## For customer` in the Week 10 Moodle wrapper for private access details. |
 | Handoff UAT results | Sprint 10 rerun is pending. Sprint 9's three Pass results belong to reviewed build `e72cf6f`, not to `v0.10.0`. | [UAT definitions and run history](docs/user-acceptance-tests.md); Sprint 10 outcomes will be linked from the Week 10 meeting report after the review. |

@@ -12,9 +12,9 @@ The release includes the folder and CSV workflows at code level. Their current u
 
 ## Deployment status
 
-**Not verified from repository evidence.** The university VM deployment is manual, and the public repository does not record that the production instance is serving commit `bf1aa872e1a396fd4dc4c900182c67e73cda6728`.
+**Confirmed by the operator on 2026-12-06:** the university production VM is running commit `bf1aa872e1a396fd4dc4c900182c67e73cda6728`, matching the published `v0.10.0` tag. The team's deployment confirmation is the source for this status; it is not inferred from the public GitHub release alone.
 
-Before the customer review, the operator must check the deployed version/commit using the team's deployment procedure and record the exact value. Run the three Sprint 10 UATs as tests of `v0.10.0` only if the deployed commit matches the tag. If it does not, do not reuse the Sprint 9 UAT results as Sprint 10 evidence; record the actual situation and follow the review-window/rescheduling rule.
+The customer review can therefore run UAT-01, UAT-02, and UAT-03 against the deployed `v0.10.0` build. Record the actual runner, build, result, and evidence in the UAT history and Week 10 meeting report. The Sprint 9 results remain separate historical runs on `e72cf6f`.
 
 ## Changelog and project-plan record
 
@@ -22,6 +22,4 @@ The `v0.10.0` section is now recorded in `CHANGELOG.md`, linked to the published
 
 ## Tag protection and project-plan record
 
-The tag and release are visible, but tag-protection configuration was not verifiable through the available repository read. Confirm protection in GitHub before describing the tag as protected.
-
-The `REL-10` heading in [the project plan](../../../docs/project-plan.md#sprint-10) remains empty pending the post-meeting UAT and quality evidence. Complete its release block in #158, after the meeting, with the actual QRs/UATs checked and the links to the evidence.
+The team has confirmed that the `v0.10.0` tag is protected. The Sprint 10 plan records `REL-10` as released on 2026-12-06. Its Checked QRs and Checked UATs fields remain `None` until the customer review is complete; #158 must replace those values only with evidence from the actual review.

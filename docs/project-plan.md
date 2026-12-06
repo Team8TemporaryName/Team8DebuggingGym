@@ -134,7 +134,8 @@ The customer can inspect the published MVP, understand the limits of the deliver
 
 - **Due:** 2026-12-06
 - **Sprint Backlog:** [the issues scheduled into SPRINT-10](https://github.com/Team8TemporaryName/Team8DebuggingGym/milestone/8)
-- **Planned Velocity:** Pending confirmation of the Story Points currently assigned to the Sprint 10 user stories; enter their sum before merging this task.
+- **Planned Velocity:** 18
+- **Actual Velocity:** 18. All 18 story points selected for Sprint 10 were completed; there is no later sprint, so unfinished work remains open in the unscheduled product backlog.
 
 #### REL-10
 
