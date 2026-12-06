@@ -130,9 +130,11 @@ The usability findings are addressed or documented for future work, the reposito
 
 ### SPRINT-10
 
-Provisional goal: The customer can take over the deployed product on a tagged release.
+The customer can inspect the published MVP, understand the limits of the delivered classroom workflow, and decide whether to accept the handoff.
 
 - **Due:** 2026-12-06
+- **Sprint Backlog:** [the issues scheduled into SPRINT-10](https://github.com/Team8TemporaryName/Team8DebuggingGym/milestone/8)
+- **Planned Velocity:** Pending confirmation of the Story Points currently assigned to the Sprint 10 user stories; enter their sum before merging this task.
 
 #### REL-10
 
