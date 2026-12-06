@@ -56,4 +56,4 @@ The customer agreed the grouping and export direction, but did not agree a compl
 - removal of the single-exercise export option from the teacher-facing workflow;
 - the remaining account-provisioning workflow.
 
-These gaps keep [TOS-05](../../../docs/threshold-of-success.md#tos-05) **Open**.
+These unresolved parts mean [TOS-05](../../../docs/threshold-of-success.md#tos-05) was **Missed** at the end of Sprint 10.
