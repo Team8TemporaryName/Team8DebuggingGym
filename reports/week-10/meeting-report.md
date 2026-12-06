@@ -65,17 +65,17 @@ The operator had confirmed before the review that the university VM was running 
 
 ## Decisions
 
-- [DEC-049](../../docs/decisions.md#dec-049): Accept UAT-01 as passing after the customer installs the v0.10.0 extension and authenticates as a teacher.
-- [DEC-050](../../docs/decisions.md#dec-050): Accept UAT-02 as passing after the student opens the assigned exercise, while recording that local verification was not checked in this journey.
-- [DEC-051](../../docs/decisions.md#dec-051): Accept UAT-03 as passing after local checks, server-side verification, and the web-app completion marker all succeed.
-- [DEC-052](../../docs/decisions.md#dec-052): Assign exercise folders to groups, not directly to individual students, and allow a folder to contain a single exercise.
-- [DEC-053](../../docs/decisions.md#dec-053): Allow a student to belong to more than one group.
-- [DEC-054](../../docs/decisions.md#dec-054): Export folder results only for students in the group assigned to the complete folder.
-- [DEC-055](../../docs/decisions.md#dec-055): Remove the single-exercise results export option from the teacher-facing workflow and rely on group-based folder exports instead.
-- [DEC-056](../../docs/decisions.md#dec-056): Keep `e1`, `e2`, and subsequent exercise-column labels in the results CSV for now.
-- [DEC-057](../../docs/decisions.md#dec-057): Accept the handoff on the condition that the team finalizes and submits the promised materials by the submission deadline.
-- [DEC-058](../../docs/decisions.md#dec-058): Keep the product repository public for the course closeout.
-- [DEC-059](../../docs/decisions.md#dec-059): Do not export the university VM's deployed data before shutdown; shutdown and later IT removal are sufficient.
+- [DEC-049: Accept UAT-01 as passing after the customer installs the v0.10.0 extension and authenticates as a teacher.](../../docs/decisions.md#dec-049)
+- [DEC-050: Accept UAT-02 as passing after the student opens the assigned exercise, while recording that local verification was not checked in this journey.](../../docs/decisions.md#dec-050)
+- [DEC-051: Accept UAT-03 as passing after local checks, server-side verification, and the web-app completion marker all succeed.](../../docs/decisions.md#dec-051)
+- [DEC-052: Assign exercise folders to groups, not directly to individual students, and allow a folder to contain a single exercise.](../../docs/decisions.md#dec-052)
+- [DEC-053: Allow a student to belong to more than one group.](../../docs/decisions.md#dec-053)
+- [DEC-054: Export folder results only for students in the group assigned to the complete folder.](../../docs/decisions.md#dec-054)
+- [DEC-055: Remove the single-exercise results export option from the teacher-facing workflow and rely on group-based folder exports instead.](../../docs/decisions.md#dec-055)
+- [DEC-056: Keep `e1`, `e2`, and subsequent exercise-column labels in the results CSV for now.](../../docs/decisions.md#dec-056)
+- [DEC-057: Accept the handoff on the condition that the team finalizes and submits the promised materials by the submission deadline.](../../docs/decisions.md#dec-057)
+- [DEC-058: Keep the product repository public for the course closeout.](../../docs/decisions.md#dec-058)
+- [DEC-059: Do not export the university VM's deployed data before shutdown; shutdown and later IT removal are sufficient.](../../docs/decisions.md#dec-059)
 
 ## Action points
 
