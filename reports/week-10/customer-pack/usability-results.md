@@ -1,19 +1,7 @@
-# UT-01 usability results
+# UT-01 usability results — canonical record
 
-**Status:** Not run. No usability results are available.
+The canonical UT-01 result record is maintained at [`docs/usability-tests/ut-01/results.md`](../../../docs/usability-tests/ut-01/results.md). It records that UT-01 was **Not run** because Assignment 8 was skipped; no counted participants or usability measurements are reported, and QR-06 remains **Not verified**.
 
-Assignment 8 was not completed due to time constraints. No counted UT-01 participant sessions were run, so there are no participant measures, sanitized session notes, findings, or usability conclusion to report. Do not infer results from the test design or from the Sprint 9 customer UATs; they are different forms of evidence.
+The Week 10 customer handoff was a user-acceptance review, not a usability study. The customer confirmed that the Assignment 8 explanation in the handoff was sufficient, but that does not change the UT-01 result.
 
-## Impact on QR-06
-
-[QR-06](../../../docs/quality-requirements/qr/QR-06.md) measures whether representative participants can complete the core debugging workflow without assistance. Since UT-01 sessions were not run, QR-06 QRT-01 has no observed result and remains **Not verified** in the quality testing plan.
-
-The planned target values are not achieved results. There is no measured satisfaction value, participant count, or finding to report.
-
-## Missing Assignment 8 work
-
-Assignment 8 also required the configuration plan and goal-based configuration evaluation. Those artifacts were not completed. This pack does not claim that the configuration-management review was performed.
-
-## Privacy and deletion
-
-This public file contains no participant identities, raw notes, consent records, recordings, or participant-level telemetry. The team must still complete the course's private-data deletion/confirmation procedure and record the actual date in the Week 10 Moodle wrapper. Keep the sanitized status available for grading.
+No participant-identifying information or raw usability data is included in this public report. The separate course-required deletion confirmation and date for any private usability repository/recording material must be recorded in the private Moodle wrapper; that deletion is not claimed as complete here.
