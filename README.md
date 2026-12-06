@@ -39,4 +39,5 @@ Report a reproducible problem or request through the [GitHub issue tracker](http
 - **Project name:** Debugging Gym
 - **Team number:** 8
 - **Course:** Built for the Innopolis University ITPD course.
+- **Customer handoff:** [handoff.md](handoff.md)
 - **Week 10 report:** [Final release and customer handoff](reports/week-10/README.md)
