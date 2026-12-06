@@ -3,14 +3,14 @@
 ## Metadata
 
 - **Date:** 2026-12-06
-- **Duration:** 59 min 03 sec, measured from the first to last timestamp in the transcript; the pre-meeting script planned a 60-minute slot.
+- **Duration:** 59 min 03 sec, measured from the first to last timestamp in the transcript; the pre-meeting script planned a 60-minute slot. The meeting took place on the submission deadline day, leaving a compressed post-meeting closeout window.
 - **Participants:** @Magel0n, @Tedor49, @Doosuur14, Customer. @NikitaRUniverse is not listed as a participant in the transcript.
 - **Presented:** The deployed web application and VS Code extension; UAT-01, UAT-02, and UAT-03; student CSV import; groups and exercise folders; folder and single-exercise results export; the student folder view; release and handoff materials.
 - **Reviewed build:** [`v0.10.0`](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.10.0), commit [`bf1aa872e1a396fd4dc4c900182c67e73cda6728`](https://github.com/Team8TemporaryName/Team8DebuggingGym/commit/bf1aa872e1a396fd4dc4c900182c67e73cda6728). The operator had confirmed before the meeting that the production VM was running this exact tag commit; the transcript does not capture a spoken full-hash read-back.
 - **Recording permission:** Granted before recording began.
 - **Public sanitized-transcript permission:** Granted before recording began.
 - **Private instructor-sharing permission:** Granted before recording began; the transcript's permission note says the exchange itself is not included.
-- **Meeting format evidence:** The transcript records screen-sharing. It does not establish whether the participants were physically co-located.
+- **Meeting format:** Remote/online. The team did not meet in person because of time constraints; screen-sharing is recorded in the transcript.
 - **Transcript:** [meeting-transcript.md](meeting-transcript.md)
 - **Unchanged pre-meeting script:** [meeting-script.md](meeting-script.md)
 
@@ -51,7 +51,7 @@
 - The customer clarified the classroom workflow: group-assigned folders (including one-exercise folders), students may belong to multiple groups, and folder exports should be scoped to the group assigned to the complete folder.
 - The customer asked to remove the single-exercise export option, keep the short `e1`/`e2` result labels for now, and rely on group-based folder export. The release still contains the individual-exercise results route/helper, and the observed folder-export behavior did not match the source's stated scope.
 - The customer accepted the handoff subject to finalizing and submitting the promised links and artifacts; the repository should remain public, and no export of VM data is required before shutdown.
-- The customer said the Assignment 8 explanation in the handoff was sufficient; this does not change the test status. TOS-05 remains Open; UT-01 was Not run, QR-06 remains Not verified, and no QRTs were checked at the handoff.
+- The customer said the Assignment 8 explanation in the handoff was sufficient; this does not change the test status. In the closing discussion, the customer said the team had “probably” met its threshold of success overall. That qualified project-level comment is recorded, but the individual TOS-05 measure was not demonstrated as met; the final threshold record assesses it against its stated measure. UT-01 was Not run, QR-06 remains Not verified, and no QRT procedure was run at the handoff.
 
 ## User acceptance tests
 
@@ -83,7 +83,7 @@ The operator had confirmed before the review that the university VM was running 
 | ------ | ----- | --- |
 | Finalize the handoff links, meeting report, UAT/threshold records, and Submission 10 report, then submit the assignment. | @Magel0n | Week 10 |
 | Complete the required private usability-data/repository/recording deletion procedure and place the actual dated confirmation in the private Moodle wrapper. | @Magel0n | Week 10 |
-| After any final exam demonstration, coordinate VM shutdown and record the actual shutdown date in the private Moodle wrapper. No VM data export is required. | @Magel0n | Week 10 |
+| Await the university IT department's shutdown/removal of the VM; the team will not initiate shutdown. Record the actual IT confirmation/date in the private Moodle wrapper. No VM data export is required. | University IT / @Magel0n to record confirmation | Week 10 |
 | Preserve the group-only folder assignment and group-scoped export decisions, and describe unimplemented or unverified parts as limitations rather than claiming they are delivered. | @Magel0n | Week 10 |
 
 ## Open questions
