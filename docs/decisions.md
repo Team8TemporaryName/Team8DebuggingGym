@@ -510,6 +510,16 @@ Accept UAT-01 as passing after the teacher signs in using the corrected server U
 - **Source:** [the Sprint 9 customer review](../reports/week-09/meeting-report.md)
 - **Why:** The teacher reached the teacher interface after the missing `http://` scheme was added manually. The customer accepted the test as passed and asked the team to correct the extension's default server URL so that the manual change is not needed.
 
+## DEC-043
+
+Accept UAT-01 as passing after the teacher installs the extension from the deployed application and authenticates successfully.
+
+- **Status:** Active
+- **Date:** 2026-12-01
+- **Made by:** Customer
+- **Source:** [the Sprint 9 customer review](../reports/week-09/meeting-report.md)
+- **Why:** The customer signed in after the team corrected the extension's default server URL to include its scheme. The customer accepted the journey as passing and asked the team to correct the default so a manual URL change would not be required.
+
 ## DEC-044
 
 Accept UAT-02 as passing after the student signs in and sees the assigned exercise.
@@ -550,7 +560,7 @@ Teachers should explicitly choose which exercise files are shared with students,
 - **Source:** [the Sprint 9 customer review](../reports/week-09/meeting-report.md)
 - **Why:** A filename convention such as an underscore prefix can conflict with special filenames such as `__init__.py`. Explicit file-level selection gives teachers clearer control over which public tests and harness files reach students and keeps private tests separate.
 
-## DEC-043
+## DEC-048
 
 Move the deadlines for TOS-01 and TOS-05 to the end of Sprint 10.
 
