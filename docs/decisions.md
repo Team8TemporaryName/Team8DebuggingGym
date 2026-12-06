@@ -570,7 +570,6 @@ Move the deadlines for TOS-01 and TOS-05 to the end of Sprint 10.
 - **Source:** [the Sprint 9 customer review](../reports/week-09/meeting-report.md)
 - **Why:** The week-based targets no longer matched the team's progress because work had slipped across sprint boundaries. The customer agreed to use the remaining sprint as the revised deadline: the core learner flow could be counted as achieved with the later date, while TOS-05 still had almost a sprint remaining for the outstanding classroom-workflow capabilities. Both measures therefore move to 2026-12-06, the end of Sprint 10.
 
-
 ## DEC-049
 
 Accept UAT-01 as passing after the customer installs the v0.10.0 extension and authenticates as a teacher.
