@@ -46,6 +46,7 @@ The customer said the team had “probably” met the threshold overall. This ge
 | Usability study status | [Canonical UT-01 results](../../docs/usability-tests/ut-01/results.md), [UT-01 index](../../docs/usability-tests/README.md), and [QR-06](../../docs/quality-requirements/qr/QR-06.md) |
 | Team process and AI use | [Sprint 10 retrospective](sprint-retrospective.md), [project reflection](reflection.md), and [AI usage report](ai-usage.md) |
 | Product increment and pre-meeting handoff | [PR #159 — product increment](https://github.com/Team8TemporaryName/Team8DebuggingGym/pull/159) and [PR #160 — handoff preparation](https://github.com/Team8TemporaryName/Team8DebuggingGym/pull/160) |
+| Week 10 closeout documentation | [PR #161 — Submission 10 closeout](https://github.com/Team8TemporaryName/Team8DebuggingGym/pull/161) |
 | Course closeout tracking | [Issue #158](https://github.com/Team8TemporaryName/Team8DebuggingGym/issues/158) |
 
 The final repository-state actions and Moodle submission are post-merge closeout operations tracked in [issue #158](https://github.com/Team8TemporaryName/Team8DebuggingGym/issues/158). This report does not claim that the milestones have been closed, open issues/PRs reconciled, private usability materials deleted, or the university VM shut down.
