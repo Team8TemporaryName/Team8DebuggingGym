@@ -140,7 +140,8 @@ The customer can inspect the published MVP, understand the limits of the deliver
 #### REL-10
 
 - **Released:** [v0.10.0](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.10.0) on 2026-12-06.
-- **Checked QRs:** [QR-02](quality-requirements/qr/QR-02.md) — [QRT-02](quality-requirements/qr/QR-02.md#qrt-02) passed in SPRINT-10.
+- **Checked QRs:**
+  - [QR-02](quality-requirements/qr/QR-02.md) — [QRT-02](quality-requirements/qr/QR-02.md#qrt-02) passed in SPRINT-10.
 
   See the [Quality Requirement Testing Plan](#quality-requirement-testing-plan) for each test's result, last check, and evidence.
 - **Checked UATs:** [UAT-01](user-acceptance-tests.md#uat-01), [UAT-02](user-acceptance-tests.md#uat-02), and [UAT-03](user-acceptance-tests.md#uat-03), SPRINT-10. See the [Week 10 customer handoff report](../reports/week-10/meeting-report.md#user-acceptance-tests) for runners, caveats, and decisions.
