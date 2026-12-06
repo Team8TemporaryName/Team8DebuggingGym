@@ -63,8 +63,7 @@ The operator had confirmed before the review that the university VM was running 
 | [UAT-02](../../docs/user-acceptance-tests.md#uat-02) | Customer | `v0.10.0` (`bf1aa872e1a396fd4dc4c900182c67e73cda6728`) | Pass, with caveat | Initial generation/regeneration failed and a cached draft could not be opened; the customer created a new usable exercise, uploaded it, assigned it to a student, and confirmed the student could open it in **Assigned**. The customer said local verification would also have been useful, but explicitly called the test a pass. [DEC-050](../../docs/decisions.md#dec-050) |
 | [UAT-03](../../docs/user-acceptance-tests.md#uat-03) | Customer | `v0.10.0` (`bf1aa872e1a396fd4dc4c900182c67e73cda6728`) | Pass | Local harness tests passed, remote server verification passed all harness cases, and the web application showed the solved checkmark. [DEC-051](../../docs/decisions.md#dec-051) |
 
-
-**Sprint 10 product-story review**
+Sprint 10 product-story review:
 
 | Story | What the customer saw or said | Story verdict recorded at the meeting |
 | --- | --- | --- |
@@ -73,6 +72,7 @@ The operator had confirmed before the review that the university VM was running 
 | [US-39: Export student task results](https://github.com/Team8TemporaryName/Team8DebuggingGym/issues/155) | The customer requested group-scoped folder export, removal of individual-exercise export, and retention of short `e1`/`e2` labels. The group-scoped export was not re-run after the folder was assigned to G1. | No explicit accept/reject verdict was recorded for the complete story; the current behavior was not accepted as the final requested workflow. The story is reopened pending implementation/verification and a customer verdict. |
 
 The customer decisions [DEC-052](../../docs/decisions.md#dec-052)–[DEC-056](../../docs/decisions.md#dec-056) record the scope changes, not acceptance of the stories as implemented. PR #159 merged and closed the three issues without a separate customer-verdict comment. The issues have therefore been reopened rather than treating a code merge as customer acceptance. No acceptance or rejection DEC was fabricated.
+
 ## Decisions
 
 - [DEC-049: Accept UAT-01 as passing after the customer installs the v0.10.0 extension and authenticates as a teacher.](../../docs/decisions.md#dec-049)
