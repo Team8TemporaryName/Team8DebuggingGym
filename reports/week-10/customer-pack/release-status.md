@@ -21,7 +21,7 @@ The customer ran UAT-01, UAT-02, and UAT-03 against this deployed release during
 - **UAT-01:** Pass — the customer downloaded and installed the extension from the deployed app, signed in as a teacher, and confirmed the teacher functionality.
 - **UAT-02:** Pass — after an initial generator/cached-draft problem, the customer created and uploaded a usable exercise, assigned it, and confirmed that the student could open it from **Assigned**. The customer noted that a local check would also have been useful.
 - **UAT-03:** Pass — local harness tests passed, remote server verification passed, and the web application showed the completion marker.
-- **QRTs checked in Sprint 10:** None. The meeting transcript records the UATs and classroom-workflow review, not execution of the individual QRT procedures. See the [QRT evidence summary](quality-evidence.md) for historical results and the remaining unverified procedures.
+- **QRTs checked in Sprint 10:** [QR-02 QRT-02](../../../docs/quality-requirements/qr/QR-02.md#qrt-02) passed in Product Code CI run [47698258825](https://github.com/Team8TemporaryName/Team8DebuggingGym/actions/runs/47698258825), executed after the customer meeting. The meeting transcript itself records no QRT procedures or results. See the [QRT evidence summary](quality-evidence.md) for the other historical results and remaining unverified procedures.
 
 ## Changelog and project-plan record
 
