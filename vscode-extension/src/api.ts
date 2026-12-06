@@ -51,6 +51,8 @@ export interface LibraryItem {
   created_by?: string;
   /** Local-only draft (folder on disk, not yet uploaded to the server). */
   draft?: boolean;
+  /** The exercise folders this exercise belongs to (for grouping). */
+  folders?: { id: number; name: string }[];
 }
 
 /** A student group with its current members (teacher management). */
@@ -261,6 +263,89 @@ export async function addGroupMember(groupId: number, username: string): Promise
     headers: headers(),
     body: JSON.stringify({ username }),
   });
+}
+
+/** Record group memberships from ``email,first name,second name,group,course`` CSV text. */
+export async function importStudents(
+  csv: string,
+): Promise<{ recorded: number; skipped: number; errors: string[] }> {
+  return api("/api/students/import", {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ csv }),
+  });
+}
+
+/** A teacher's exercise folder: a named set of exercises assignable at once. */
+export interface ExerciseFolder {
+  id: number;
+  name: string;
+  created_by: string;
+  /** The member exercise ids in the folder. */
+  exercises: string[];
+}
+
+/** The current teacher's exercise folders, each with its member exercises. */
+export async function listFolders(): Promise<ExerciseFolder[]> {
+  return api<ExerciseFolder[]>("/api/folders", { headers: headers() });
+}
+
+/** Create an exercise folder. */
+export async function createFolder(name: string): Promise<ExerciseFolder> {
+  return api<ExerciseFolder>("/api/folders", {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ name }),
+  });
+}
+
+/** Add an exercise to a folder. */
+export async function addFolderExercise(
+  folderId: number,
+  exerciseId: string,
+): Promise<{ ok: boolean }> {
+  return api(`/api/folders/${folderId}/exercises`, {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ exercise_id: exerciseId }),
+  });
+}
+
+/** Assign every exercise in a folder to a group or student. */
+export async function assignFolder(
+  folderId: number,
+  targetType: "group" | "student",
+  target: string,
+): Promise<{ ok: boolean; assigned: number }> {
+  return api(`/api/folders/${folderId}/assignments`, {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ target_type: targetType, target }),
+  });
+}
+
+/** Export an exercise's results (``username;score`` CSV) as raw text. */
+export async function exportExerciseResults(exerciseId: string): Promise<string> {
+  const res = await fetch(`${baseUrl()}/api/exercises/${exerciseId}/results`, {
+    headers: headers(),
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new Error(`Debugging Gym API ${res.status}: ${body || res.statusText}`);
+  }
+  return res.text();
+}
+
+/** Export a folder's combined results (``username;task;score`` CSV) as raw text. */
+export async function exportFolderResultsCsv(folderId: number): Promise<string> {
+  const res = await fetch(`${baseUrl()}/api/folders/${folderId}/results`, {
+    headers: headers(),
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new Error(`Debugging Gym API ${res.status}: ${body || res.statusText}`);
+  }
+  return res.text();
 }
 
 /** List the existing student accounts. */

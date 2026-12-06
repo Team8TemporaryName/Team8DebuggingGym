@@ -11,6 +11,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - UT-01 usability test design, surveys, protocol, instrumentation, and quality requirement (QR-06).
 - Week 7 design review meeting script and report.
 - Private usability-data repository and recordings folder.
+- Add exersize folders
+- Add importing students via CSV
+- Add exporting student grades via CSV for a folder
 
 ### Changed
 

@@ -32,6 +32,45 @@ function pythonCommand(): string {
   return _pythonCommand;
 }
 
+const _uvEnvCache = new Map<string, string>();
+
+async function uvAvailable(): Promise<boolean> {
+  try {
+    await execAsync("uv --version", { windowsHide: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Ensure a workspace-local ``uv`` virtual environment with ``pytest`` installed
+ * and return its Python interpreter, or ``null`` when ``uv`` is unavailable.
+ * The environment is created once per workspace and reused across runs.
+ */
+export async function ensureUvPytestEnv(root: vscode.Uri): Promise<string | null> {
+  const key = root.fsPath;
+  if (_uvEnvCache.has(key)) return _uvEnvCache.get(key)!;
+  try {
+    if (!(await uvAvailable())) return null;
+    const venvDir = vscode.Uri.joinPath(root, ".venv");
+    const pythonRel = process.platform === "win32" ? "Scripts/python.exe" : "bin/python";
+    const pythonPath = vscode.Uri.joinPath(venvDir, pythonRel);
+    if (!(await pathExists(venvDir))) {
+      await execAsync(`uv venv "${venvDir.fsPath}"`, { windowsHide: true });
+    }
+    try {
+      await execAsync(`"${pythonPath.fsPath}" -c "import pytest"`, { windowsHide: true });
+    } catch {
+      await execAsync(`uv pip install --python "${pythonPath.fsPath}" pytest`, { windowsHide: true });
+    }
+    _uvEnvCache.set(key, pythonPath.fsPath);
+    return pythonPath.fsPath;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Per-exercise folder management (DEC-018).
  *
@@ -59,12 +98,17 @@ export interface ExerciseFiles {
  * Create a per-exercise folder for ``exercise`` in the first workspace folder
  * and write its files. If the folder already exists it is left untouched (a
  * learner's in-progress work is never overwritten by default). Returns the URI.
+ *
+ * The folder is prefixed with the role so a teacher's copy of an exercise and a
+ * student's copy never collide on the same machine (item: separate folder
+ * names).
  */
 export async function createExerciseFolder(
   exercise: ExerciseFiles,
+  role: "teacher" | "student" = "teacher",
 ): Promise<vscode.Uri> {
   const root = workspaceRoot();
-  const dir = vscode.Uri.joinPath(root, exercise.id);
+  const dir = vscode.Uri.joinPath(root, `${role}-${exercise.id}`);
   if (!(await pathExists(dir))) {
     await writeExerciseFiles(dir, exercise);
     const gitPath = vscode.Uri.joinPath(root, ".git");
@@ -190,8 +234,13 @@ async function pathExists(path: vscode.Uri): Promise<boolean> {
 /** The folders of saved exercises under ``root``, as {name, uri} pairs. */
 export async function listExerciseFolders(root: vscode.Uri): Promise<{ name: string; uri: vscode.Uri }[]> {
   const entries = await vscode.workspace.fs.readDirectory(root);
+  // Exercise folders are named ``<role>-<exercise id>`` (e.g. ``teacher-ex-...``
+  // or ``student-exercise-<draft>``); the caller decides which are drafts.
   return entries
-    .filter(([name, type]) => type === vscode.FileType.Directory && name.startsWith("exercise-"))
+    .filter(
+      ([name, type]) =>
+        type === vscode.FileType.Directory && /^(teacher|student)-(ex-|exercise-)/.test(name),
+    )
     .sort((a, b) => a[0].localeCompare(b[0]))
     .map(([name]) => ({ name, uri: vscode.Uri.joinPath(root, name) }));
 }
@@ -254,6 +303,20 @@ export async function loadExerciseFolder(dir: vscode.Uri): Promise<SavedExercise
   };
 }
 
+/** Update the persisted server id in a folder's ``exercise.json`` (after a draft is uploaded). */
+export async function setExerciseFolderId(dir: vscode.Uri, id: string): Promise<void> {
+  const metaUri = vscode.Uri.joinPath(dir, "exercise.json");
+  let meta: Record<string, unknown> = {};
+  try {
+    const data = await vscode.workspace.fs.readFile(metaUri);
+    meta = JSON.parse(Buffer.from(data).toString("utf-8"));
+  } catch {
+    meta = {};
+  }
+  meta.id = id;
+  await vscode.workspace.fs.writeFile(metaUri, Buffer.from(JSON.stringify(meta, null, 2), "utf-8"));
+}
+
 /** Open the exercise folder's files for editing. */
 export async function openExerciseFolder(dir: vscode.Uri): Promise<void> {
   const doc = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(dir, "exercise.py"));
@@ -304,10 +367,18 @@ export async function applyExerciseUpdate(
 export async function runLocalTests(
   dir: vscode.Uri,
 ): Promise<{ passed: boolean; output: string }> {
+  // Prefer a workspace-local uv environment with pytest installed; fall back to
+  // the system Python if uv is unavailable or there is no workspace folder.
+  let interpreter: string | null = null;
+  const root = vscode.workspace.workspaceFolders?.[0]?.uri;
+  if (root) interpreter = await ensureUvPytestEnv(root);
+  const cmd = interpreter
+    ? `"${interpreter}" -m pytest harness.py -q --color=yes`
+    : `${pythonCommand()} -m pytest harness.py -q --color=yes`;
   try {
     // ``cwd`` makes this cross-platform (no ``cd ... &&`` chain, which breaks
-    // on some Windows shells), and the interpreter is chosen per-OS.
-    const { stdout, stderr } = await execAsync(`${pythonCommand()} -m pytest harness.py -q --color=yes`, {
+    // on some Windows shells).
+    const { stdout, stderr } = await execAsync(cmd, {
       cwd: dir.fsPath,
       windowsHide: true,
     });
