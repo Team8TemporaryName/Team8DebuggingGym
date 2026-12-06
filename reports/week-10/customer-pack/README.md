@@ -1,6 +1,6 @@
 # Customer quick guide
 
-This guide describes the teacher and learner workflows in the published `v0.10.0` release and the decisions reached at the 2026-12-06 customer handoff. The operator confirmed that the university VM was running the matching tagged commit. See the [handoff report](../meeting-report.md), [release status](release-status.md), and [classroom workflow status](classroom-workflow.md).
+This guide describes the teacher and learner workflows in the published `v0.10.0` release and the decisions reached at the 2026-12-06 customer handoff. The operator confirmed that the university VM was running the matching tagged commit. See the [root handoff](../../../handoff.md), [Week 10 final report](../README.md), [meeting report](../meeting-report.md), [release status](release-status.md), and [classroom workflow status](classroom-workflow.md).
 
 ## Learners
 
