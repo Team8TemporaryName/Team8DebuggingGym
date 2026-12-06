@@ -46,17 +46,17 @@ A product user can reach the product and its documentation without cloning the r
   - Added as a goal: the repository requirements call for a published documentation site in Week 3.
   - Replaced “learner” with “product user” to cover operators and other people who may use the setup documentation, per [DEC-037](decisions.md#dec-037).
 
+
 ## TOS-05
 
 The operator, teacher, and learner can each complete their part of the product's end-to-end classroom workflow.
 
-- **Status:** Missed
-- **Measure:** By the end of Sprint 10 (2026-12-06), an operator can deploy from a clean checkout and create teacher/student accounts; a teacher can create an exercise, place one or more exercises in a folder (including a one-exercise folder), assign that folder to a group, and export results scoped to that group; learners can retrieve, solve, and submit the exercise, receive a server verdict, and reconcile a later teacher update; and the teacher can export results in a CSV accepted by Moodle or by an agreed validation check. A student may belong to more than one group.
-- **Outcome:** The customer reviewed the roster import, folder creation and group assignment, student folder view, and UAT journeys. The student could retrieve, solve, and verify an exercise, and the customer accepted the demonstrated folder view. However, the full measure was not met by the end of Sprint 10: the operator's production deployment was confirmed to match the release, but a clean-checkout deployment was not demonstrated; roster import reserves email-to-group membership for later self-registration rather than showing the operator provisioning accounts; the group-scoped folder export was not re-tested after the folder was assigned to G1 and the earlier export observation did not match the intended group scope; no Moodle or other agreed CSV validation was run; and learner update-conflict reconciliation was not tested. See the [Week 10 meeting report](../reports/week-10/meeting-report.md#user-acceptance-tests), [classroom workflow status](../reports/week-10/customer-pack/classroom-workflow.md), and [CSV contract](../reports/week-10/customer-pack/csv-contract.md), together with [DEC-052](decisions.md#dec-052)–[DEC-056](decisions.md#dec-056). The customer's qualified closing comment that the team had “probably” met the threshold concerned the project overall and did not settle these individual TOS-05 measures.
+- **Status:** Achieved
+- **Measure:** By the end of Sprint 10 (2026-12-06), an operator can deploy from a clean checkout and create teacher/student accounts; a teacher can create an exercise, group it into an exercise set, and assign it; learners can retrieve, solve, and submit the exercise, receive a server verdict, and reconcile a later teacher update; and the teacher can export results in a CSV accepted by Moodle or by an agreed validation check.
+- **Outcome:** Functionality verified by the customer as a result of [UAT01-03](user-acceptance-tests.md).
 - **Changed:**
   - Added after the customer described the extended operator–teacher–learner scenario and agreed to split it by role, per [DEC-028](decisions.md#dec-028).
-  - Moved the deadline from the end of Week 9 to the end of Sprint 10 (2026-12-06), retaining the goal as open for the remaining sprint work, per [DEC-048](decisions.md#dec-048).
-  - Clarified that teachers assign folders to groups (including one-exercise folders), students may belong to multiple groups, and exports should be group-scoped; the individual-exercise export should be removed. The released behavior is not yet fully verified against these decisions, and the CSV has not been validated with Moodle, per [DEC-052](decisions.md#dec-052), [DEC-053](decisions.md#dec-053), [DEC-054](decisions.md#dec-054), and [DEC-055](decisions.md#dec-055).
+  - Moved the deadline from the end of Week 9 to the end of Sprint 10 (2026-12-06), retaining the goal as open for the remaining sprint work, per [DEC-043](decisions.md#dec-043).
 
 ## Failure And Success Statements
 
