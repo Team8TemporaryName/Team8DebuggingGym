@@ -36,7 +36,7 @@ The customer said the team had “probably” met the threshold overall. This qu
 
 | Deliverable | Evidence |
 | --- | --- |
-| Sprint 10 plan, velocity, and release | [SPRINT-10 / REL-10](../../docs/project-plan.md#sprint-10), [GitHub release `v0.10.0`](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.10.0), and [changelog](../../CHANGELOG.md#0100---2026-12-06) |
+| Sprint 10 plan, velocity, and release | [SPRINT-10](../../docs/project-plan.md#sprint-10), [REL-10](../../docs/project-plan.md#rel-10), [GitHub release `v0.10.0`](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.10.0), and [changelog](../../CHANGELOG.md#0100---2026-12-06) |
 | Customer handoff meeting results | [Meeting report](meeting-report.md), [pre-meeting script](meeting-script.md), and [sanitized transcript](meeting-transcript.md) |
 | UAT definitions and run history | [User acceptance tests](../../docs/user-acceptance-tests.md) and [Sprint 10 meeting results](meeting-report.md#user-acceptance-tests) |
 | Customer decisions | [DEC-049–DEC-059](../../docs/decisions.md#dec-049) |
@@ -44,9 +44,12 @@ The customer said the team had “probably” met the threshold overall. This qu
 | Customer-facing product guidance | [Customer quick guide](customer-pack/README.md), [classroom workflow status](customer-pack/classroom-workflow.md), and [CSV contract](customer-pack/csv-contract.md) |
 | Release and quality evidence | [Release status](customer-pack/release-status.md), [quality evidence](customer-pack/quality-evidence.md), and [historical dashboard evidence](customer-pack/dashboard-evidence.md) |
 | Usability study status | [Canonical UT-01 results](../../docs/usability-tests/ut-01/results.md), [UT-01 index](../../docs/usability-tests/README.md), and [QR-06](../../docs/quality-requirements/qr/QR-06.md) |
+| User-facing README | [Root README](../../README.md) |
 | Team process and AI use | [Sprint 10 retrospective](sprint-retrospective.md), [project reflection](reflection.md), and [AI usage report](ai-usage.md) |
 | Product increment and pre-meeting handoff | [PR #159 — product increment](https://github.com/Team8TemporaryName/Team8DebuggingGym/pull/159) and [PR #160 — handoff preparation](https://github.com/Team8TemporaryName/Team8DebuggingGym/pull/160) |
 | Week 10 closeout documentation | [PR #161 — Submission 10 closeout](https://github.com/Team8TemporaryName/Team8DebuggingGym/pull/161) |
+| Final repository state | Pending: close SPRINT-09/10, clear assignments and milestones from open issues, resolve all other PRs, and verify final `main`; tracked in [issue #158](https://github.com/Team8TemporaryName/Team8DebuggingGym/issues/158). |
+| Repository and CI evidence | [PR #161 checks](https://github.com/Team8TemporaryName/Team8DebuggingGym/pull/161/checks); final `main` checks must be verified after merge in the [Actions list filtered to main](https://github.com/Team8TemporaryName/Team8DebuggingGym/actions?query=branch%3Amain). |
 | Course closeout tracking | [Issue #158](https://github.com/Team8TemporaryName/Team8DebuggingGym/issues/158) |
 
 The final repository-state actions and Moodle submission are post-merge closeout operations tracked in [issue #158](https://github.com/Team8TemporaryName/Team8DebuggingGym/issues/158). This report does not claim that the milestones have been closed, open issues/PRs reconciled, private usability materials deleted, or the university VM shut down.
