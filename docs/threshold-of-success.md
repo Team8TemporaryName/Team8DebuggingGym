@@ -54,7 +54,7 @@ The operator, teacher, and learner can each complete their part of the product's
 - **Measure:** By the end of Sprint 10 (2026-12-06), an operator can deploy from a clean checkout and create teacher/student accounts; a teacher can create an exercise, place one or more exercises in a folder (including a one-exercise folder), assign that folder to a group, and export results scoped to that group; learners can retrieve, solve, and submit the exercise, receive a server verdict, and reconcile a later teacher update; and the teacher can export results in a CSV accepted by Moodle or by an agreed validation check. A student may belong to more than one group.
 - **Changed:**
   - Added after the customer described the extended operator–teacher–learner scenario and agreed to split it by role, per [DEC-028](decisions.md#dec-028).
-  - Moved the deadline from the end of Week 9 to the end of Sprint 10 (2026-12-06), retaining the goal as open for the remaining sprint work, per [DEC-043](decisions.md#dec-043).
+  - Moved the deadline from the end of Week 9 to the end of Sprint 10 (2026-12-06), retaining the goal as open for the remaining sprint work, per [DEC-048](decisions.md#dec-048).
 
 ## Failure And Success Statements
 
