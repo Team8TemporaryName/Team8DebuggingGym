@@ -49,6 +49,7 @@
 | [Week 9 open question](../week-09/meeting-report.md#open-questions): “What survey questions, scale, sample, and satisfaction threshold should define the focus metric?” | Not answered; UT-01 was not run and no satisfaction data were collected. | None. |
 | [Week 9 open question](../week-09/meeting-report.md#open-questions): “What is the expected deletion policy for server-stored exercises?” | Not discussed at this review; deletion policy and permissions remain unresolved. | None. |
 | [Week 9 open question](../week-09/meeting-report.md#open-questions): “Which container/dependency model and refresh/restart behavior are needed for teacher-created exercises?” | The existing container research and verification path remain documented, but no per-exercise refresh/restart behavior was demonstrated or validated at the handoff. | None; see the [container-isolation research note](../../docs/research/container-isolation.md). |
+
 ## Summary
 
 - The customer accepted all three UAT journeys on the deployed `v0.10.0` build. UAT-02 passed after the team/customer replaced an unusable generated draft; local verification was not checked in that journey. UAT-03 passed local tests, remote server verification, and the web-app completion check.
