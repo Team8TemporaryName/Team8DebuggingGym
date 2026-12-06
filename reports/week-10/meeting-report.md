@@ -83,7 +83,7 @@ The operator had confirmed before the review that the university VM was running 
 | ------ | ----- | --- |
 | Finalize the handoff links, meeting report, UAT/threshold records, and Submission 10 report, then submit the assignment. | @Magel0n | Week 10 |
 | Complete the required private usability-data/repository/recording deletion procedure and place the actual dated confirmation in the private Moodle wrapper. | @Magel0n | Week 10 |
-| Await the university IT department's shutdown/removal of the VM; the team will not initiate shutdown. Record the actual IT confirmation/date in the private Moodle wrapper. No VM data export is required. | University IT / @Magel0n to record confirmation | Week 10 |
+| Await the university IT department's shutdown/removal of the VM; the team will not initiate shutdown. Record the actual IT confirmation/date in the private Moodle wrapper. No VM data export is required. | @Magel0n | Week 10 |
 | Preserve the group-only folder assignment and group-scoped export decisions, and describe unimplemented or unverified parts as limitations rather than claiming they are delivered. | @Magel0n | Week 10 |
 
 ## Open questions
