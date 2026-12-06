@@ -95,6 +95,14 @@ The customer decisions [DEC-052](../../docs/decisions.md#dec-052)–[DEC-056](..
 | Complete the required private usability-data/repository/recording deletion procedure and place the actual dated confirmation in the private Moodle wrapper. | @Magel0n | Week 10 |
 | Await the university IT department's shutdown/removal of the VM; the team will not initiate shutdown. Record the actual IT confirmation/date in the private Moodle wrapper. No VM data export is required. | @Magel0n | Week 10 |
 | Preserve the group-only folder assignment and group-scoped export decisions, and describe unimplemented or unverified parts as limitations rather than claiming they are delivered. | @Magel0n | Week 10 |
+| Conduct UT-01 usability sessions and record task outcomes, task times, SEQ/SUS, themes, and severity; retain the Not run status if the sessions cannot be completed. | @Doosuur14 | Week 10 |
+| Finalize the satisfaction survey instrument and numerical threshold once usability evidence exists; otherwise document the unresolved measure. | @Magel0n | Week 10 |
+| Complete or explicitly defer the container-isolation refresh/restart prototype and record its limitation. | @Doosuur14 | Week 10 |
+| Define and implement the operator-side teacher/student account-provisioning boundary; the current roster import only reserves email-to-group membership for later registration. | @Tedor49 | Week 10 |
+| Verify the learner's update/reconciliation flow when a teacher update conflicts with local work, or retain it as an unverified limitation. | @Tedor49 | Week 10 |
+| Agree the results CSV identifier and complete an external Moodle or other agreed validation check; keep compatibility unclaimed without this evidence. | @Magel0n | Week 10 |
+| Define and verify explicit file-level sharing for public tests, private tests, and harness files, or retain the limitation. | @Tedor49 | Week 10 |
+| Implement and verify folder-results filtering by the group assigned to the whole folder, and remove the single-exercise export option as requested. | @Tedor49 | Week 10 |
 
 ## Open questions
 
