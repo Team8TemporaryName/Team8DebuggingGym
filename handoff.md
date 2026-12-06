@@ -20,4 +20,3 @@ This is the pre-meeting handoff inventory. The release and tag are present in Gi
 | Open issues | The live tracker remains the source of truth; issues are not copied into this handoff. | [Product issue tracker](https://github.com/Team8TemporaryName/Team8DebuggingGym/issues). |
 | Private usability-data deletion | Confirmation and actual deletion date are pending. Complete the course deletion procedure and put the date in the Moodle wrapper; retain only the sanitized public record. | [Sanitized usability status](reports/week-10/customer-pack/usability-results.md); private repository, recordings, and deletion evidence are handled outside this public repository. |
 | Usability results | No UT-01 sessions were run because Assignment 8 was not completed; there are no participant scores or findings to report. QR-06 remains Not verified. | [UT-01 results status](reports/week-10/customer-pack/usability-results.md) and [QR-06](docs/quality-requirements/qr/QR-06.md). |
-

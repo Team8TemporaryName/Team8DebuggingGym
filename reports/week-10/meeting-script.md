@@ -1,3 +1,5 @@
+<!-- markdownlint-disable MD041 -->
+
 ## Context
 
 Teachers need a reliable workflow to prepare debugging exercises and follow learner progress; the core learner journeys passed on the Sprint 9 review build, while the published Sprint 10 release adds folder and CSV workflows whose full classroom behavior still needs customer review.
