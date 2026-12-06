@@ -4,11 +4,13 @@
 
 | Test                | Journey                                                   | Status | SPRINT-09 | SPRINT-10   |
 | ------------------- | --------------------------------------------------------- | ------ | --------- | ----------- |
-| [UAT-01](#uat-01)   | Install the VS Code extension from the web app and log in | Active | Pass      | Not yet run |
-| [UAT-02](#uat-02)   | Create an exercise that a student can start solving       | Active | Pass      | Not yet run |
-| [UAT-03](#uat-03)   | Solve an exercise as a student                            | Active | Pass      | Not yet run |
+| [UAT-01](#uat-01)   | Install the VS Code extension from the web app and log in | Active | Pass      | Pass        |
+| [UAT-02](#uat-02)   | Create an exercise that a student can start solving       | Active | Pass      | Pass        |
+| [UAT-03](#uat-03)   | Solve an exercise as a student                            | Active | Pass      | Pass        |
 
 **SPRINT-09 build:** `e72cf6f` — the locally prepared build supplied directly to the university VM for the customer review.
+
+**SPRINT-10 build:** [`v0.10.0`](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.10.0), commit [`bf1aa872e1a396fd4dc4c900182c67e73cda6728`](https://github.com/Team8TemporaryName/Team8DebuggingGym/commit/bf1aa872e1a396fd4dc4c900182c67e73cda6728). The operator had confirmed before the meeting that the production VM was serving this exact tagged commit.
 
 ## UAT-01
 
