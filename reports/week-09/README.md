@@ -4,7 +4,7 @@
 
 Sprint 9 completed fifteen user stories, US-22–US-36, with **73 story points** recorded across the Sprint 9 milestone. The product increment was presented to the customer on 2026-12-01. The [meeting report](meeting-report.md#user-acceptance-tests) records all three user acceptance journeys as passing on reviewed build `e72cf6f`: UAT-01 (teacher installs the extension and logs in), UAT-02 (teacher creates and assigns an exercise), and UAT-03 (student solves an exercise). UAT-01 needed the server URL scheme to be added manually; UAT-03 encountered a local harness failure, while remote server verification succeeded and the web app displayed the completion marker. The build identifier is retained: the code was supplied to the university VM before the review and the corresponding commit was pushed to GitHub later because of deployment and repository timing complications.
 
-The review settled [DEC-038–DEC-040](../../docs/decisions.md#dec-038) for the three UAT outcomes, [DEC-041](../../docs/decisions.md#dec-041) for the operator/teacher account responsibilities, [DEC-042](../../docs/decisions.md#dec-042) for explicit file-level sharing, and [DEC-043](../../docs/decisions.md#dec-043) for moving the TOS-01 and TOS-05 deadlines to the end of Sprint 10. [TOS-01](../../docs/threshold-of-success.md#tos-01) is Achieved; [TOS-05](../../docs/threshold-of-success.md#tos-05) remains Open.
+The review settled [DEC-043–DEC-045](../../docs/decisions.md#dec-038) for the three UAT outcomes, [DEC-046](../../docs/decisions.md#dec-041) for the operator/teacher account responsibilities, [DEC-047](../../docs/decisions.md#dec-042) for explicit file-level sharing, and [DEC-048](../../docs/decisions.md#dec-043) for moving the TOS-01 and TOS-05 deadlines to the end of Sprint 10. [TOS-01](../../docs/threshold-of-success.md#tos-01) is Achieved; [TOS-05](../../docs/threshold-of-success.md#tos-05) remains Open.
 
 The [quality plan](../../docs/project-plan.md#quality-requirement-testing-plan) was not updated from the review: the meeting report says individual QRT results were not reviewed, so no new Sprint 9 quality check is claimed. The handoff question was not asked. The customer review established useful preparation evidence, but the handoff expectations and the remaining TOS-05 workflow still need attention in Sprint 10.
 
@@ -32,8 +32,8 @@ These are the goals that were Open when the Sprint 9 customer review began.
 
 | Goal | Observed result | Status after review |
 | --- | --- | --- |
-| [TOS-01](../../docs/threshold-of-success.md#tos-01) | The customer observed the learner retrieve the assigned exercise, fix the intended defect, receive a successful remote-verification verdict, and see the completion marker. [UAT-03](../../docs/user-acceptance-tests.md#uat-03), [DEC-040](../../docs/decisions.md#dec-040). | Achieved |
-| [TOS-05](../../docs/threshold-of-success.md#tos-05) | The full operator–teacher–learner workflow, including account provisioning, exercise-set handling, update reconciliation, and validated CSV export, was not demonstrated end to end. The customer agreed to move its deadline to the end of Sprint 10. [DEC-043](../../docs/decisions.md#dec-043). | Open |
+| [TOS-01](../../docs/threshold-of-success.md#tos-01) | The customer observed the learner retrieve the assigned exercise, fix the intended defect, receive a successful remote-verification verdict, and see the completion marker. [UAT-03](../../docs/user-acceptance-tests.md#uat-03), [DEC-045](../../docs/decisions.md#dec-040). | Achieved |
+| [TOS-05](../../docs/threshold-of-success.md#tos-05) | The full operator–teacher–learner workflow, including account provisioning, exercise-set handling, update reconciliation, and validated CSV export, was not demonstrated end to end. The customer agreed to move its deadline to the end of Sprint 10. [DEC-048](../../docs/decisions.md#dec-043). | Open |
 
 ## Handoff preparation
 
