@@ -51,7 +51,7 @@
 - The customer clarified the classroom workflow: group-assigned folders (including one-exercise folders), students may belong to multiple groups, and folder exports should be scoped to the group assigned to the complete folder.
 - The customer asked to remove the single-exercise export option, keep the short `e1`/`e2` result labels for now, and rely on group-based folder export. The release still contains the individual-exercise results route/helper, and the observed folder-export behavior did not match the source's stated scope.
 - The customer accepted the handoff subject to finalizing and submitting the promised links and artifacts; the repository should remain public, and no export of VM data is required before shutdown.
-- TOS-05 remains Open; UT-01 was Not run, QR-06 remains Not verified, and no QRTs were checked at the handoff.
+- The customer said the Assignment 8 explanation in the handoff was sufficient; this does not change the test status. TOS-05 remains Open; UT-01 was Not run, QR-06 remains Not verified, and no QRTs were checked at the handoff.
 
 ## User acceptance tests
 
