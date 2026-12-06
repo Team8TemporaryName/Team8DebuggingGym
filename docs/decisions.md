@@ -510,7 +510,17 @@ Accept UAT-01 as passing after the teacher signs in using the corrected server U
 - **Source:** [the Sprint 9 customer review](../reports/week-09/meeting-report.md)
 - **Why:** The teacher reached the teacher interface after the missing `http://` scheme was added manually. The customer accepted the test as passed and asked the team to correct the extension's default server URL so that the manual change is not needed.
 
-## DEC-039
+## DEC-043
+
+Accept UAT-01 as passing after the teacher installs the extension from the deployed application and authenticates successfully.
+
+- **Status:** Active
+- **Date:** 2026-12-01
+- **Made by:** Customer
+- **Source:** [the Sprint 9 customer review](../reports/week-09/meeting-report.md)
+- **Why:** The customer signed in after the team corrected the extension's default server URL to include its scheme. The customer accepted the journey as passing and asked the team to correct the default so a manual URL change would not be required.
+
+## DEC-044
 
 Accept UAT-02 as passing after the student signs in and sees the assigned exercise.
 
@@ -520,7 +530,7 @@ Accept UAT-02 as passing after the student signs in and sees the assigned exerci
 - **Source:** [the Sprint 9 customer review](../reports/week-09/meeting-report.md)
 - **Why:** The customer confirmed that the newly created student account could sign in and find the assigned exercise in the **Assigned** section.
 
-## DEC-040
+## DEC-045
 
 Accept UAT-03 as passing after remote verification and the web-app completion marker are confirmed.
 
@@ -530,7 +540,7 @@ Accept UAT-03 as passing after remote verification and the web-app completion ma
 - **Source:** [the Sprint 9 customer review](../reports/week-09/meeting-report.md)
 - **Why:** The local harness run failed, but the learner's corrected exercise passed remote server verification and the customer confirmed the solved marker in the web application's assigned-task view.
 
-## DEC-041
+## DEC-046
 
 The operator should provision student accounts from existing institutional data, while teachers assign exercises to selected students or groups.
 
@@ -540,7 +550,7 @@ The operator should provision student accounts from existing institutional data,
 - **Source:** [the Sprint 9 customer review](../reports/week-09/meeting-report.md)
 - **Why:** Creating student accounts one at a time would be tedious for teachers. The operator is better placed to import student data from Moodle or another existing institutional source; teachers should then select students or groups when assigning exercises.
 
-## DEC-042
+## DEC-047
 
 Teachers should explicitly choose which exercise files are shared with students, while private tests remain unshared.
 
@@ -550,7 +560,7 @@ Teachers should explicitly choose which exercise files are shared with students,
 - **Source:** [the Sprint 9 customer review](../reports/week-09/meeting-report.md)
 - **Why:** A filename convention such as an underscore prefix can conflict with special filenames such as `__init__.py`. Explicit file-level selection gives teachers clearer control over which public tests and harness files reach students and keeps private tests separate.
 
-## DEC-043
+## DEC-048
 
 Move the deadlines for TOS-01 and TOS-05 to the end of Sprint 10.
 
@@ -559,3 +569,113 @@ Move the deadlines for TOS-01 and TOS-05 to the end of Sprint 10.
 - **Made by:** Customer
 - **Source:** [the Sprint 9 customer review](../reports/week-09/meeting-report.md)
 - **Why:** The week-based targets no longer matched the team's progress because work had slipped across sprint boundaries. The customer agreed to use the remaining sprint as the revised deadline: the core learner flow could be counted as achieved with the later date, while TOS-05 still had almost a sprint remaining for the outstanding classroom-workflow capabilities. Both measures therefore move to 2026-12-06, the end of Sprint 10.
+
+## DEC-049
+
+Accept UAT-01 as passing after the customer installs the v0.10.0 extension and authenticates as a teacher.
+
+- **Status:** Active
+- **Date:** 2026-12-06
+- **Made by:** Customer
+- **Source:** [the Sprint 10 customer handoff](../reports/week-10/meeting-report.md)
+- **Why:** The customer downloaded the extension from the deployed application, installed the VSIX, signed in with the teacher account, and confirmed that the teacher functionality was available.
+
+## DEC-050
+
+Accept UAT-02 as passing after the student opens the assigned exercise, while recording that local verification was not checked in this journey.
+
+- **Status:** Active
+- **Date:** 2026-12-06
+- **Made by:** Customer
+- **Source:** [the Sprint 10 customer handoff](../reports/week-10/meeting-report.md)
+- **Why:** After an initial generation and cached-draft problem, the customer created and uploaded a usable exercise, assigned it to a student, and confirmed that the student could open it from **Assigned**. The customer called the test a pass, while noting that a local check would also have been useful.
+
+## DEC-051
+
+Accept UAT-03 as passing after local checks, server-side verification, and the web-app completion marker all succeed.
+
+- **Status:** Active
+- **Date:** 2026-12-06
+- **Made by:** Customer
+- **Source:** [the Sprint 10 customer handoff](../reports/week-10/meeting-report.md)
+- **Why:** The customer ran the local harness, received a pass from remote verification, and then confirmed the solved marker in the web application's assigned-task view.
+
+## DEC-052
+
+Assign exercise folders to groups, not directly to individual students, and allow a folder to contain a single exercise.
+
+- **Status:** Active
+- **Date:** 2026-12-06
+- **Made by:** Customer
+- **Source:** [the Sprint 10 customer handoff](../reports/week-10/meeting-report.md)
+- **Why:** The customer preferred consistent group assignment for every exercise set, including a one-exercise lab, rather than a separate individual-student assignment path.
+
+## DEC-053
+
+Allow a student to belong to more than one group.
+
+- **Status:** Active
+- **Date:** 2026-12-06
+- **Made by:** Customer
+- **Source:** [the Sprint 10 customer handoff](../reports/week-10/meeting-report.md)
+- **Why:** The customer explicitly confirmed that a student may be a member of several groups, which is needed when common exercises and group-specific exercises are combined.
+
+## DEC-054
+
+Export folder results only for students in the group assigned to the complete folder.
+
+- **Status:** Active
+- **Date:** 2026-12-06
+- **Made by:** Customer
+- **Source:** [the Sprint 10 customer handoff](../reports/week-10/meeting-report.md)
+- **Why:** The customer accepted group-scoped folder export so that a teacher can export one group's results even when some exercises are shared across several groups.
+
+## DEC-055
+
+Remove the single-exercise results export option from the teacher-facing workflow and rely on group-based folder exports instead.
+
+- **Status:** Active
+- **Date:** 2026-12-06
+- **Made by:** Customer
+- **Source:** [the Sprint 10 customer handoff](../reports/week-10/meeting-report.md)
+- **Why:** The customer concluded that a single-exercise export does not identify the group context needed for interpreting results and preferred a group-scoped export of an exercise folder.
+
+## DEC-056
+
+Keep `e1`, `e2`, and subsequent exercise-column labels in the results CSV for now.
+
+- **Status:** Active
+- **Date:** 2026-12-06
+- **Made by:** Customer
+- **Source:** [the Sprint 10 customer handoff](../reports/week-10/meeting-report.md)
+- **Why:** The customer considered exercise titles as possible column labels but preferred to keep the current short labels until a concrete use case justifies changing them.
+
+## DEC-057
+
+Accept the handoff on the condition that the team finalizes and submits the promised materials by the submission deadline.
+
+- **Status:** Active
+- **Date:** 2026-12-06
+- **Made by:** Customer
+- **Source:** [the Sprint 10 customer handoff](../reports/week-10/meeting-report.md)
+- **Why:** The customer accepted the handoff knowing the team would complete the handoff links and final course artifacts, and said the handoff was accepted as it would stand at submission time. This is not an acceptance of every unresolved product capability.
+
+## DEC-058
+
+Keep the product repository public for the course closeout.
+
+- **Status:** Active
+- **Date:** 2026-12-06
+- **Made by:** Customer
+- **Source:** [the Sprint 10 customer handoff](../reports/week-10/meeting-report.md)
+- **Why:** When asked whether the repository should become private, the customer preferred to keep it public.
+
+## DEC-059
+
+Do not export the university VM's deployed data before shutdown; shutdown and later IT removal are sufficient.
+
+- **Status:** Active
+- **Date:** 2026-12-06
+- **Made by:** Customer
+- **Source:** [the Sprint 10 customer handoff](../reports/week-10/meeting-report.md)
+- **Why:** The customer said the deployed data had no value requiring export, that shutdown was sufficient, and that university IT would later remove the VM. The shutdown itself remains a separate operational action and is not recorded as completed here.

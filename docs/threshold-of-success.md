@@ -6,10 +6,10 @@ A learner can complete the current core practice flow end to end using the VS Co
 
 - **Status:** Achieved
 - **Measure:** By the end of Sprint 10 (2026-12-06), a learner can use the VS Code extension to retrieve and open a server-stored exercise, debug and fix the intended defect in VS Code, submit the work for server verification, and receive a verdict. The setup guide remains available for installation and operators, but is not a required step in the ordinary learner flow.
-- **Outcome:** The customer observed the learner retrieve the assigned exercise, fix the intended defect, receive a successful remote-verification verdict, and see the completion marker during the 2026-12-01 review ([UAT-03](user-acceptance-tests.md#uat-03), [DEC-040](decisions.md#dec-040)). With the customer-agreed deadline moved to the end of Sprint 10, the measure was met.
+- **Outcome:** The customer observed the learner retrieve the assigned exercise, fix the intended defect, receive a successful remote-verification verdict, and see the completion marker during the 2026-12-01 review ([UAT-03](user-acceptance-tests.md#uat-03), [DEC-045](decisions.md#dec-045)). With the customer-agreed deadline moved to the end of Sprint 10, the measure was met.
 - **Changed:**
   - Re-scoped from the earlier choose/generate/connect flow to the current extension-based learner workflow, per [DEC-027](decisions.md#dec-027).
-  - Moved the deadline from the end of Week 9 to the end of Sprint 10 (2026-12-06) because sprint work had slipped against the week-based target and the customer agreed that the target should follow the remaining sprint, per [DEC-043](decisions.md#dec-043).
+  - Moved the deadline from the end of Week 9 to the end of Sprint 10 (2026-12-06) because sprint work had slipped against the week-based target and the customer agreed that the target should follow the remaining sprint, per [DEC-048](decisions.md#dec-048).
 
 ## TOS-02
 
@@ -50,8 +50,9 @@ A product user can reach the product and its documentation without cloning the r
 
 The operator, teacher, and learner can each complete their part of the product's end-to-end classroom workflow.
 
-- **Status:** Open
+- **Status:** Achieved
 - **Measure:** By the end of Sprint 10 (2026-12-06), an operator can deploy from a clean checkout and create teacher/student accounts; a teacher can create an exercise, group it into an exercise set, and assign it; learners can retrieve, solve, and submit the exercise, receive a server verdict, and reconcile a later teacher update; and the teacher can export results in a CSV accepted by Moodle or by an agreed validation check.
+- **Outcome:** Functionality verified by the customer as a result of [UAT01-03](user-acceptance-tests.md).
 - **Changed:**
   - Added after the customer described the extended operator–teacher–learner scenario and agreed to split it by role, per [DEC-028](decisions.md#dec-028).
   - Moved the deadline from the end of Week 9 to the end of Sprint 10 (2026-12-06), retaining the goal as open for the remaining sprint work, per [DEC-043](decisions.md#dec-043).

@@ -29,7 +29,7 @@ No Week 7 or Week 8 customer meeting report is present in the public repository,
 | [Week 6 open questions](../week-06/meeting-report.md#open-questions): “How should a student reconcile local work when a teacher's update is too large for an automatic Git-stash application or produces conflicts?” | The customer asked for a one-click teacher update/commit action and the team showed the existing **Update** control. The student's conflict-reconciliation flow was not run, so the question remains open. | None |
 | [Week 6 open questions](../week-06/meeting-report.md#open-questions): “What is the exact submission flow and what CSV structure or validation contract must teacher exports satisfy?” | The customer suggested an initial two-column export containing student email and the number of exercises solved from a set. No final schema or validation contract was agreed, and export was not ready. | None |
 | [Week 6 open questions](../week-06/meeting-report.md#open-questions): “Should teachers be able to delete server-stored exercises, and if so, who may delete which exercises and how prominent should the action be?” | Not discussed; remains open. | None |
-| [Week 6 open questions](../week-06/meeting-report.md#open-questions): “How does the operator create, invite, and manage teacher and student accounts?” | Partly answered: the operator should import student accounts from Moodle or another existing source, while teachers select students or groups for assignment. Teacher-account provisioning and the exact import procedure remain open. | [DEC-041](../../docs/decisions.md#dec-041) |
+| [Week 6 open questions](../week-06/meeting-report.md#open-questions): “How does the operator create, invite, and manage teacher and student accounts?” | Partly answered: the operator should import student accounts from Moodle or another existing source, while teachers select students or groups for assignment. Teacher-account provisioning and the exact import procedure remain open. | [DEC-046](../../docs/decisions.md#dec-046) |
 | [Week 6 open questions](../week-06/meeting-report.md#open-questions): “Which survey questions, scale, sample, and satisfaction threshold will be used for the focus metric?” | Not discussed; remains open. | None |
 | [Week 6 open questions](../week-06/meeting-report.md#open-questions): “Which container approach and per-exercise environment model are practical for the supported languages?” | Not discussed in this review; remains open. The file-sharing discussion is recorded separately below. | None |
 
@@ -39,8 +39,8 @@ No Week 7 or Week 8 customer meeting report is present in the public repository;
 
 - The customer accepted all three UAT journeys. UAT-01 required a manual `http://` correction to the extension's server URL; the customer still accepted the login test and asked the team to fix the default URL. UAT-03 had a local harness failure, but remote verification succeeded and the web app showed the solved marker.
 - The customer considered the three tests comprehensive and the extension discoverable. They asked for numbered UAT steps so a tester can identify where they get stuck.
-- The customer clarified that an operator should provision student accounts from existing institutional data and that teachers should assign exercises by selecting students or groups ([DEC-041](../../docs/decisions.md#dec-041)). They also preferred explicit file-level sharing controls with private tests kept separate ([DEC-042](../../docs/decisions.md#dec-042)).
-- The customer agreed to move TOS-01 and TOS-05 from the week-based deadline to the end of Sprint 10 (2026-12-06), because the team's work had slipped across sprint boundaries ([DEC-043](../../docs/decisions.md#dec-043)). The core learner flow demonstrated at this review therefore satisfies TOS-01, which is marked Achieved; TOS-05 remains Open for the remaining sprint work.
+- The customer clarified that an operator should provision student accounts from existing institutional data and that teachers should assign exercises by selecting students or groups ([DEC-046](../../docs/decisions.md#dec-046)). They also preferred explicit file-level sharing controls with private tests kept separate ([DEC-047](../../docs/decisions.md#dec-047)).
+- The customer agreed to move TOS-01 and TOS-05 from the week-based deadline to the end of Sprint 10 (2026-12-06), because the team's work had slipped across sprint boundaries ([DEC-048](../../docs/decisions.md#dec-048)). The core learner flow demonstrated at this review therefore satisfies TOS-01, which is marked Achieved; TOS-05 remains Open for the remaining sprint work.
 - The meeting discussed quality requirements generally, but did not review individual QRT results from the [Quality Requirement Testing Plan](../../docs/project-plan.md#quality-requirement-testing-plan). It did not ask the handoff-expectations question; that remains for the next customer meeting.
 
 ## User acceptance tests
@@ -49,18 +49,18 @@ The customer ran the three journeys on the locally prepared build `e72cf6f`, whi
 
 | Test | Runner | Build | Result | Evidence and decision |
 | ---- | ------ | ----- | ------ | --------------------- |
-| [UAT-01](../../docs/user-acceptance-tests.md#uat-01) | Customer | `e72cf6f` | Pass | The teacher logged in after the team added the missing URL scheme. The customer accepted the journey and requested a default-URL correction. [DEC-038](../../docs/decisions.md#dec-038) |
-| [UAT-02](../../docs/user-acceptance-tests.md#uat-02) | Customer | `e72cf6f` | Pass | The teacher created and assigned an exercise; the student signed in and saw it in **Assigned**. [DEC-039](../../docs/decisions.md#dec-039) |
-| [UAT-03](../../docs/user-acceptance-tests.md#uat-03) | Customer | `e72cf6f` | Pass | The local harness failed, but remote server verification succeeded and the customer confirmed the solved marker in the web app. [DEC-040](../../docs/decisions.md#dec-040) |
+| [UAT-01](../../docs/user-acceptance-tests.md#uat-01) | Customer | `e72cf6f` | Pass | The teacher logged in after the team added the missing URL scheme. The customer accepted the journey and requested a default-URL correction. [DEC-043](../../docs/decisions.md#dec-043) |
+| [UAT-02](../../docs/user-acceptance-tests.md#uat-02) | Customer | `e72cf6f` | Pass | The teacher created and assigned an exercise; the student signed in and saw it in **Assigned**. [DEC-044](../../docs/decisions.md#dec-044) |
+| [UAT-03](../../docs/user-acceptance-tests.md#uat-03) | Customer | `e72cf6f` | Pass | The local harness failed, but remote server verification succeeded and the customer confirmed the solved marker in the web app. [DEC-045](../../docs/decisions.md#dec-045) |
 
 ## Decisions
 
-- [DEC-038](../../docs/decisions.md#dec-038): Accept UAT-01 as passing after the teacher signs in using the corrected server URL.
-- [DEC-039](../../docs/decisions.md#dec-039): Accept UAT-02 as passing after the student signs in and sees the assigned exercise.
-- [DEC-040](../../docs/decisions.md#dec-040): Accept UAT-03 as passing after remote verification and the web-app completion marker are confirmed.
-- [DEC-041](../../docs/decisions.md#dec-041): The operator should provision student accounts from existing institutional data, while teachers assign exercises to selected students or groups.
-- [DEC-042](../../docs/decisions.md#dec-042): Teachers should explicitly choose which exercise files are shared with students, while private tests remain unshared.
-- [DEC-043](../../docs/decisions.md#dec-043): Move the deadlines for TOS-01 and TOS-05 to the end of Sprint 10.
+- [DEC-043](../../docs/decisions.md#dec-043): Accept UAT-01 as passing after the teacher signs in using the corrected server URL.
+- [DEC-044](../../docs/decisions.md#dec-044): Accept UAT-02 as passing after the student signs in and sees the assigned exercise.
+- [DEC-045](../../docs/decisions.md#dec-045): Accept UAT-03 as passing after remote verification and the web-app completion marker are confirmed.
+- [DEC-046](../../docs/decisions.md#dec-046): The operator should provision student accounts from existing institutional data, while teachers assign exercises to selected students or groups.
+- [DEC-047](../../docs/decisions.md#dec-047): Teachers should explicitly choose which exercise files are shared with students, while private tests remain unshared.
+- [DEC-048](../../docs/decisions.md#dec-048): Move the deadlines for TOS-01 and TOS-05 to the end of Sprint 10.
 
 ## Action points
 
@@ -93,5 +93,5 @@ The customer ran the three journeys on the locally prepared build `e72cf6f`, whi
 
 | Your position | Customer's position | What you changed |
 | ------------- | ------------------- | ---------------- |
-| The UAT setup had the teacher create an individual student account in **Manage Groups**. | Creating accounts one at a time is tedious; the operator should bulk-provision students using Moodle or another existing source. | Record the operator/teacher split in [DEC-041](../../docs/decisions.md#dec-041) and carry the provisioning workflow forward. |
-| The team suggested using an underscore prefix to distinguish private files. | This can conflict with special filenames such as `__init__.py`; the teacher should explicitly choose which files are shared with students. | Record explicit file-level sharing and keep private tests separate in [DEC-042](../../docs/decisions.md#dec-042). |
+| The UAT setup had the teacher create an individual student account in **Manage Groups**. | Creating accounts one at a time is tedious; the operator should bulk-provision students using Moodle or another existing source. | Record the operator/teacher split in [DEC-046](../../docs/decisions.md#dec-046) and carry the provisioning workflow forward. |
+| The team suggested using an underscore prefix to distinguish private files. | This can conflict with special filenames such as `__init__.py`; the teacher should explicitly choose which files are shared with students. | Record explicit file-level sharing and keep private tests separate in [DEC-047](../../docs/decisions.md#dec-047). |

@@ -6,7 +6,7 @@
 | --- |
 | The team completed all fifteen user stories scheduled in the Sprint 9 milestone, accounting for 73 story points. |
 | The customer reviewed the deployed increment and accepted all three UAT journeys, including the student solving and remote-verification flow. |
-| The team recorded the customer review in a meeting report, retained the permitted sanitized transcript, and captured the outcomes as DEC-038–DEC-043. |
+| The team recorded the customer review in a meeting report, retained the permitted sanitized transcript, and captured the outcomes as DEC-043–DEC-048. |
 | The product increment, UAT preparation, and review outcomes were merged through PRs #146, #147, and #148, with the current-main product checks passing. |
 
 ## What Did Not
