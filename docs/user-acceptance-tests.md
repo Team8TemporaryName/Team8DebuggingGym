@@ -30,11 +30,10 @@ Install the VS Code extension from the web app and log in.
 
 **Expected result:** The extension successfully authenticates the teacher and exposes the teacher functionality needed to create exercises.
 
-| Sprint    | Date       | Runner   | Build        | Result | Evidence                                                                      | DEC-nnn                         |
-| --------- | ---------- | -------- | ------------ | ------ | ----------------------------------------------------------------------------- | ------------------------------- |
-| SPRINT-09 | 2026-12-01 | Customer | `e72cf6f`    | Pass   | [Sprint 9 review](../reports/week-09/meeting-report.md#user-acceptance-tests) | [DEC-043](decisions.md#dec-043) |
-| SPRINT-10 | 2026-12-06 | Customer | [`v0.10.0`](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.10.0) | Pass | [Sprint 10 review](../reports/week-10/meeting-report.md#user-acceptance-tests) — installed VSIX from the web app and authenticated as teacher | [DEC-049](decisions.md#dec-049) |
-
+| Sprint    | Date       | Runner   | Build   | Result | Evidence                                                                       | DEC-nnn                         |
+| --------- | ---------- | -------- | ------- | ------ | ------------------------------------------------------------------------------ | ------------------------------- |
+| SPRINT-09 | 2026-12-01 | Customer | e72cf6f | Pass   | [Sprint 9 review](../reports/week-09/meeting-report.md#user-acceptance-tests)  | [DEC-043](decisions.md#dec-043) |
+| SPRINT-10 | 2026-12-06 | Customer | v0.10.0 | Pass   | [Sprint 10 review](../reports/week-10/meeting-report.md#user-acceptance-tests) | [DEC-049](decisions.md#dec-049) |
 ## UAT-02
 
 Create an exercise that a student can start solving.
@@ -54,11 +53,10 @@ Create an exercise that a student can start solving.
 
 **Expected result:** The student can log in and sees `uat-exercise` in the **Assigned** section.
 
-| Sprint    | Date       | Runner   | Build        | Result | Evidence                                                                      | DEC-nnn                         |
-| --------- | ---------- | -------- | ------------ | ------ | ----------------------------------------------------------------------------- | ------------------------------- |
-| SPRINT-09 | 2026-12-01 | Customer | `e72cf6f`    | Pass   | [Sprint 9 review](../reports/week-09/meeting-report.md#user-acceptance-tests) | [DEC-044](decisions.md#dec-044) |
-| SPRINT-10 | 2026-12-06 | Customer | [`v0.10.0`](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.10.0) | Pass | [Sprint 10 review](../reports/week-10/meeting-report.md#user-acceptance-tests) — after recovering from an unusable draft, student opened the uploaded assignment; local verification not checked in this journey | [DEC-050](decisions.md#dec-050) |
-
+| Sprint    | Date       | Runner   | Build   | Result | Evidence                                                                       | DEC-nnn                         |
+| --------- | ---------- | -------- | ------- | ------ | ------------------------------------------------------------------------------ | ------------------------------- |
+| SPRINT-09 | 2026-12-01 | Customer | e72cf6f | Pass   | [Sprint 9 review](../reports/week-09/meeting-report.md#user-acceptance-tests)  | [DEC-044](decisions.md#dec-044) |
+| SPRINT-10 | 2026-12-06 | Customer | v0.10.0 | Pass   | [Sprint 10 review](../reports/week-10/meeting-report.md#user-acceptance-tests) | [DEC-050](decisions.md#dec-050) |
 ## UAT-03
 
 Solve an exercise as a student.
@@ -78,7 +76,7 @@ Solve an exercise as a student.
 
 **Expected result:** Server-side verification accepts the corrected solution, and the web application shows the exercise as solved with a checkmark.
 
-| Sprint    | Date       | Runner   | Build        | Result | Evidence                                                                      | DEC-nnn                         |
-| --------- | ---------- | -------- | ------------ | ------ | ----------------------------------------------------------------------------- | ------------------------------- |
-| SPRINT-09 | 2026-12-01 | Customer | `e72cf6f`    | Pass   | [Sprint 9 review](../reports/week-09/meeting-report.md#user-acceptance-tests) | [DEC-045](decisions.md#dec-045) |
-| SPRINT-10 | 2026-12-06 | Customer | [`v0.10.0`](https://github.com/Team8TemporaryName/Team8DebuggingGym/releases/tag/v0.10.0) | Pass | [Sprint 10 review](../reports/week-10/meeting-report.md#user-acceptance-tests) — local harness, remote server verification, and web-app completion marker all passed | [DEC-051](decisions.md#dec-051) |
+| Sprint    | Date       | Runner   | Build   | Result | Evidence                                                                       | DEC-nnn                         |
+| --------- | ---------- | -------- | ------- | ------ | ------------------------------------------------------------------------------ | ------------------------------- |
+| SPRINT-09 | 2026-12-01 | Customer | e72cf6f | Pass   | [Sprint 9 review](../reports/week-09/meeting-report.md#user-acceptance-tests)  | [DEC-045](decisions.md#dec-045) |
+| SPRINT-10 | 2026-12-06 | Customer | v0.10.0 | Pass   | [Sprint 10 review](../reports/week-10/meeting-report.md#user-acceptance-tests) | [DEC-051](decisions.md#dec-051) |
