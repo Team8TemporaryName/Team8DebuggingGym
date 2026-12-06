@@ -32,6 +32,45 @@ function pythonCommand(): string {
   return _pythonCommand;
 }
 
+const _uvEnvCache = new Map<string, string>();
+
+async function uvAvailable(): Promise<boolean> {
+  try {
+    await execAsync("uv --version", { windowsHide: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Ensure a workspace-local ``uv`` virtual environment with ``pytest`` installed
+ * and return its Python interpreter, or ``null`` when ``uv`` is unavailable.
+ * The environment is created once per workspace and reused across runs.
+ */
+export async function ensureUvPytestEnv(root: vscode.Uri): Promise<string | null> {
+  const key = root.fsPath;
+  if (_uvEnvCache.has(key)) return _uvEnvCache.get(key)!;
+  try {
+    if (!(await uvAvailable())) return null;
+    const venvDir = vscode.Uri.joinPath(root, ".venv");
+    const pythonRel = process.platform === "win32" ? "Scripts/python.exe" : "bin/python";
+    const pythonPath = vscode.Uri.joinPath(venvDir, pythonRel);
+    if (!(await pathExists(venvDir))) {
+      await execAsync(`uv venv "${venvDir.fsPath}"`, { windowsHide: true });
+    }
+    try {
+      await execAsync(`"${pythonPath.fsPath}" -c "import pytest"`, { windowsHide: true });
+    } catch {
+      await execAsync(`uv pip install --python "${pythonPath.fsPath}" pytest`, { windowsHide: true });
+    }
+    _uvEnvCache.set(key, pythonPath.fsPath);
+    return pythonPath.fsPath;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Per-exercise folder management (DEC-018).
  *
@@ -328,10 +367,18 @@ export async function applyExerciseUpdate(
 export async function runLocalTests(
   dir: vscode.Uri,
 ): Promise<{ passed: boolean; output: string }> {
+  // Prefer a workspace-local uv environment with pytest installed; fall back to
+  // the system Python if uv is unavailable or there is no workspace folder.
+  let interpreter: string | null = null;
+  const root = vscode.workspace.workspaceFolders?.[0]?.uri;
+  if (root) interpreter = await ensureUvPytestEnv(root);
+  const cmd = interpreter
+    ? `"${interpreter}" -m pytest harness.py -q --color=yes`
+    : `${pythonCommand()} -m pytest harness.py -q --color=yes`;
   try {
     // ``cwd`` makes this cross-platform (no ``cd ... &&`` chain, which breaks
-    // on some Windows shells), and the interpreter is chosen per-OS.
-    const { stdout, stderr } = await execAsync(`${pythonCommand()} -m pytest harness.py -q --color=yes`, {
+    // on some Windows shells).
+    const { stdout, stderr } = await execAsync(cmd, {
       cwd: dir.fsPath,
       windowsHide: true,
     });

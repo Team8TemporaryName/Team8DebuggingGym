@@ -10,7 +10,6 @@ import {
   addFolderExercise,
   assignFolder,
   createFolder,
-  exportExerciseResults,
   exportFolderResultsCsv,
   generateExercise,
   getExercise,
@@ -279,7 +278,6 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
   .row button { flex: 1; }
   #ex-manage button { width: 100%; }
   #ex-gitclone { margin-top: 0.5rem; }
-  #ex-export { margin-top: 0.5rem; }
   .hrow { display: flex; align-items: center; gap: 0.3rem; }
   .hrow h3 { margin: 0; flex: 1; }
   .hrow .refresh { padding: 0.1rem 0.45rem; }
@@ -408,21 +406,9 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     </div>
 
     <div id="mng-assign" class="manage-panel hidden">
-      <h3>Assign exercise</h3>
-      <div class="row">
-        <select id="asnKind">
-          <option value="exercise">Exercise</option>
-          <option value="folder">Folder</option>
-        </select>
-        <select id="asnItem"></select>
-      </div>
-      <div class="row">
-        <select id="asnType">
-          <option value="group">Group</option>
-          <option value="student">Student</option>
-        </select>
-        <select id="asnTarget"></select>
-      </div>
+      <h3>Assign folder to group</h3>
+      <select id="asnFolderAssign"></select>
+      <select id="asnGroupAssign"></select>
       <button id="asnGo" class="secondary">Assign</button>
       <div id="asnList"></div>
     </div>
@@ -454,7 +440,6 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
         <button id="ex-copy" class="secondary hidden">Create copy</button>
       </div>
       <button id="ex-gitclone" class="secondary hidden">Copy git clone URL</button>
-      <button id="ex-export" class="secondary hidden">Export results CSV</button>
     </div>
     <div id="ex-desc" class="muted"></div>
     <div id="ex-task" class="task"></div>
@@ -569,32 +554,40 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
         document.getElementById('ex-upload').classList.toggle('hidden', msg.data.action !== 'upload');
         document.getElementById('ex-copy').classList.toggle('hidden', msg.data.action !== 'copy');
         document.getElementById('ex-gitclone').classList.toggle('hidden', !(msg.data.isOwner && msg.data.hasCloneUrl));
-        document.getElementById('ex-export').classList.toggle('hidden', !(msg.data.isOwner && !msg.data.isDraft));
       } else if (msg.command === 'manage') {
         manageData = msg;
         const opts = (items, fn) => items.map(fn).join('');
-        const stuGroup = document.getElementById('stuGroup');
-        stuGroup.innerHTML = '<option value="">No group</option>' +
-          opts(msg.groups, g => '<option value="' + g.id + '">' + g.name + '</option>');
-        const folderSel = document.getElementById('folderSel');
-        folderSel.innerHTML = '<option value="">Select folder</option>' +
-          opts(msg.folders, f => '<option value="' + f.id + '">' + f.name + '</option>');
-        const folderExportSel = document.getElementById('folderExportSel');
-        folderExportSel.innerHTML = '<option value="">Select folder</option>' +
-          opts(msg.folders, f => '<option value="' + f.id + '">' + f.name + '</option>');
-        const folderExercise = document.getElementById('folderExercise');
-        folderExercise.innerHTML = '<option value="">Select exercise</option>' +
-          opts(msg.exercises, e => '<option value="' + e.id + '">' + e.name + '</option>');
-        const enrolGroup = document.getElementById('enrolGroup');
-        enrolGroup.innerHTML = '<option value="">Select group</option>' +
-          opts(msg.groups, g => '<option value="' + g.id + '">' + g.name + '</option>');
-        const enrolStudent = document.getElementById('enrolStudent');
-        enrolStudent.innerHTML = '<option value="">Select student</option>' +
-          opts(msg.students, s => '<option value="' + s + '">' + s + '</option>');
-        fillAsnTarget();
-        renderAsnItem();
+        // Preserve the teacher's current dropdown selections across a reload.
+        const prev = {};
+        for (const id of ['stuGroup','folderSel','folderExportSel','folderExercise','enrolGroup','enrolStudent','asnFolderAssign','asnGroupAssign']) {
+          prev[id] = document.getElementById(id).value;
+        }
+        const setSel = (id, html) => {
+          const el = document.getElementById(id);
+          el.innerHTML = html;
+          if (prev[id] && Array.from(el.options).some((o) => o.value === prev[id])) {
+            el.value = prev[id];
+          }
+        };
+        setSel('stuGroup', '<option value="">No group</option>' +
+          opts(msg.groups, g => '<option value="' + g.id + '">' + g.name + '</option>'));
+        setSel('folderSel', '<option value="">Select folder</option>' +
+          opts(msg.folders, f => '<option value="' + f.id + '">' + f.name + '</option>'));
+        setSel('folderExportSel', '<option value="">Select folder</option>' +
+          opts(msg.folders, f => '<option value="' + f.id + '">' + f.name + '</option>'));
+        setSel('folderExercise', '<option value="">Select exercise</option>' +
+          opts(msg.exercises, e => '<option value="' + e.id + '">' + e.name + '</option>'));
+        setSel('enrolGroup', '<option value="">Select group</option>' +
+          opts(msg.groups, g => '<option value="' + g.id + '">' + g.name + '</option>'));
+        setSel('enrolStudent', '<option value="">Select student</option>' +
+          opts(msg.students, s => '<option value="' + s + '">' + s + '</option>'));
+        setSel('asnFolderAssign', '<option value="">Select folder</option>' +
+          opts(msg.folders, f => '<option value="' + f.id + '">' + f.name + '</option>'));
+        setSel('asnGroupAssign', '<option value="">Select group</option>' +
+          opts(msg.groups, g => '<option value="' + g.id + '">' + g.name + '</option>'));
         renderGroupList();
         renderFolderList();
+        reloadAsnPreview();
       } else if (msg.command === 'assignList') {
         const list = document.getElementById('asnList');
         if (msg.text !== undefined) {
@@ -620,17 +613,6 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     });
 
     // --- manage helpers ---
-    function renderAsnItem() {
-      const sel = document.getElementById('asnItem');
-      if (!manageData) return;
-      const folderMode = document.getElementById('asnKind').value === 'folder';
-      const items = folderMode ? manageData.folders : manageData.exercises;
-      const html = folderMode
-        ? items.map(f => '<option value="' + f.id + '">' + f.name + '</option>').join('')
-        : items.map(e => '<option value="' + e.id + '">' + e.name + '</option>').join('');
-      sel.innerHTML = html || '<option value="">None</option>';
-    }
-
     function renderGroupList() {
       const box = document.getElementById('grpList');
       if (!manageData) return;
@@ -669,15 +651,11 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       }
     }
 
-    // Ask the extension to refresh the assignment preview for the currently
-    // selected exercise or folder.
+    // Ask the extension to refresh the assignment preview for the selected folder.
     function reloadAsnPreview() {
-      const kind = document.getElementById('asnKind').value;
-      const id = document.getElementById('asnItem').value;
+      const id = document.getElementById('asnFolderAssign').value;
       if (!id) return;
-      vscode.postMessage({ command: 'loadAssignments',
-        exerciseId: kind === 'exercise' ? id : '',
-        folderId: kind === 'folder' ? id : '' });
+      vscode.postMessage({ command: 'loadAssignments', exerciseId: '', folderId: id });
     }
 
     function makeItem(item) {
@@ -727,13 +705,6 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
     }
 
     // --- static tab + auth wiring ---
-    function fillAsnTarget() {
-      if (!manageData) return;
-      const groups = manageData.groups.map(g => '<option value="' + g.id + '">' + g.name + '</option>');
-      const students = manageData.students.map(s => '<option value="' + s + '">' + s + '</option>');
-      document.getElementById('asnTarget').innerHTML =
-        (document.getElementById('asnType').value === 'group' ? groups : students).join('') || '<option value="">None</option>';
-    }
     try {
       document.querySelectorAll('.refresh').forEach(b => b.onclick = () => vscode.postMessage({ command: 'refresh' }));
       document.getElementById('loginGo').onclick = () => vscode.postMessage({ command: 'login',
@@ -760,7 +731,6 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       document.getElementById('ex-redownload').onclick = () => action('redownload');
       document.getElementById('ex-delete').onclick = () => action('delete');
       document.getElementById('ex-gitclone').onclick = () => action('gitClone');
-      document.getElementById('ex-export').onclick = () => action('exportResults');
 
       // --- manage sub-tabs ---
       document.querySelectorAll('.manage-tab').forEach(btn => btn.onclick = () => {
@@ -779,14 +749,14 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
         username: document.getElementById('stuName').value, password: document.getElementById('stuPass').value,
         groupId: document.getElementById('stuGroup').value });
       document.getElementById('asnGo').onclick = () => {
-        const kind = document.getElementById('asnKind').value;
-        const item = document.getElementById('asnItem').value;
-        if (!item) return;
+        const folderId = document.getElementById('asnFolderAssign').value;
+        const target = document.getElementById('asnGroupAssign').value;
+        if (!folderId || !target) return;
         vscode.postMessage({ command: 'manageAssign',
-          exerciseId: kind === 'exercise' ? item : '',
-          folderId: kind === 'folder' ? item : '',
-          targetType: document.getElementById('asnType').value,
-          target: document.getElementById('asnTarget').value });
+          exerciseId: '',
+          folderId,
+          targetType: 'group',
+          target });
       };
       document.getElementById('folderCreate').onclick = () => vscode.postMessage({ command: 'manageCreateFolder',
         name: document.getElementById('folderName').value });
@@ -804,9 +774,7 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       };
       document.getElementById('csvImport').onclick = () => vscode.postMessage({ command: 'manageImportStudents',
         csv: document.getElementById('csvInput').value });
-      document.getElementById('asnType').onchange = fillAsnTarget;
-      document.getElementById('asnKind').onchange = () => { renderAsnItem(); reloadAsnPreview(); };
-      document.getElementById('asnItem').onchange = reloadAsnPreview;
+      document.getElementById('asnFolderAssign').onchange = reloadAsnPreview;
       document.getElementById('enrolGroup').onchange = renderGroupList;
       document.getElementById('folderSel').onchange = renderFolderList;
     } catch (err) {
@@ -1402,28 +1370,10 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       case "gitClone":
         await this.copyGitClone(open);
         break;
-      case "exportResults":
-        await this.exportResults(open);
-        break;
     }
   }
 
-  /** Export an exercise's results CSV and write it next to the exercise folder. */
-  private async exportResults(open: OpenExercise): Promise<void> {
-    if (this.role !== "teacher") return;
-    try {
-      const csv = await exportExerciseResults(open.exercise.id);
-      const target = vscode.Uri.joinPath(open.folder, `${open.exercise.id}-results.csv`);
-      await vscode.workspace.fs.writeFile(target, Buffer.from(csv, "utf-8"));
-      vscode.window.showInformationMessage(`Results saved to ${target.fsPath}`);
-      const doc = await vscode.workspace.openTextDocument(target);
-      await vscode.window.showTextDocument(doc, { preview: true });
-    } catch (e) {
-      this.notifyError(e);
-    }
-  }
-
-  /** Export a folder's combined results CSV (``username;task;score``). */
+  /** Export a folder's combined results CSV (``email,e1..eN``). */
   private async exportFolderResults(folderIdStr: string): Promise<void> {
     if (this.role !== "teacher") return;
     const folderId = Number(folderIdStr);
@@ -1590,7 +1540,6 @@ export class DebuggingGymSidebar implements vscode.WebviewViewProvider {
       this.groups = groups;
       this.students = students.map((s) => s.username);
       this.post({ command: "manage", groups, students: this.students, exercises, folders });
-      if (exercises.length) await this.loadAsn(exercises[0].id);
     } catch (e) {
       if (this.handleAuthError(e)) return;
       this.notifyError(`Cannot load management data: ${this.errorDetail(e)}`);

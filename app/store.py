@@ -220,6 +220,13 @@ def init_db() -> None:
                 exercise_id TEXT NOT NULL,
                 PRIMARY KEY (folder_id, exercise_id)
             );
+
+            CREATE TABLE IF NOT EXISTS folder_assignments (
+                folder_id INTEGER NOT NULL,
+                target_type TEXT NOT NULL,
+                target TEXT NOT NULL,
+                PRIMARY KEY (folder_id, target_type, target)
+            );
             """
         )
         # Migrate tables created by older schemas that lack the `created_by`,
@@ -731,6 +738,41 @@ def assign_exercise_folder(folder_id: int, target_type: str, target: str) -> int
     for exercise_id in members:
         assign_exercise(exercise_id, target_type, target)
     return len(members)
+
+
+def set_folder_assignment(folder_id: int, target_type: str, target: str) -> None:
+    """Record where a folder itself is assigned (used for results export)."""
+    conn = _connect()
+    try:
+        conn.execute("DELETE FROM folder_assignments WHERE folder_id = ?", (folder_id,))
+        conn.execute(
+            "INSERT INTO folder_assignments (folder_id, target_type, target) VALUES (?, ?, ?)",
+            (folder_id, target_type, target),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def folder_assignment_students(folder_id: int) -> list[str]:
+    """The students a folder is assigned to, resolved from its group/student targets."""
+    conn = _connect()
+    try:
+        rows = conn.execute(
+            "SELECT target_type, target FROM folder_assignments WHERE folder_id = ?", (folder_id,)
+        ).fetchall()
+    finally:
+        conn.close()
+    students: set[str] = set()
+    for row in rows:
+        if row["target_type"] == "student":
+            students.add(row["target"])
+        else:
+            try:
+                students.update(group_members(int(row["target"])))
+            except ValueError:
+                continue
+    return sorted(students)
 
 
 def list_students() -> list[dict[str, Any]]:

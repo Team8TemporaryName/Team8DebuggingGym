@@ -169,12 +169,18 @@ def test_folder_results_export_matrix(tmp_path):
 
     alice = _student(client, "alice@example.com")
     bob = _student(client, "bob@example.com")
+    group = client.post("/api/groups", headers=teacher, json={"name": "G"}).json()
     for student in (alice, bob):
         client.post(
-            f"/api/folders/{folder['id']}/assignments",
+            f"/api/groups/{group['id']}/members",
             headers=teacher,
-            json={"target_type": "student", "target": student["username"]},
+            json={"username": student["username"]},
         )
+    client.post(
+        f"/api/folders/{folder['id']}/assignments",
+        headers=teacher,
+        json={"target_type": "group", "target": str(group["id"])},
+    )
 
     # Alice solved the first exercise only.
     store.mark_completed(ex1["id"], alice["username"])

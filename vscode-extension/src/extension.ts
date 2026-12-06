@@ -2,6 +2,7 @@
 
 import * as vscode from "vscode";
 import { DebuggingGymSidebar } from "./sidebar";
+import { ensureUvPytestEnv } from "./exercise";
 
 /**
  * The Debugging Gym VS Code extension.
@@ -13,6 +14,10 @@ import { DebuggingGymSidebar } from "./sidebar";
 
 export function activate(context: vscode.ExtensionContext): void {
   const provider = new DebuggingGymSidebar(context);
+  // Set up the workspace-local uv test environment (non-blocking) so "Run
+  // tests locally" has pytest ready in the workspace's own venv.
+  const root = vscode.workspace.workspaceFolders?.[0]?.uri;
+  if (root) void ensureUvPytestEnv(root);
   context.subscriptions.push(
     vscode.window.registerWebviewViewProvider(
       DebuggingGymSidebar.viewType,

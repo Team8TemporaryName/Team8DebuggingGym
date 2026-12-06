@@ -202,17 +202,21 @@ def _git_user_from_basic(request: Request) -> str | None:
     """The app username authenticated via HTTP Basic git credentials, or None."""
     auth = request.headers.get("authorization", "")
     if not auth.startswith("Basic "):
+        print("[git-auth] rejecting: no Basic Authorization header", flush=True)
         return None
     try:
         decoded = base64.b64decode(auth[6:]).decode("utf-8")
     except Exception:  # noqa: BLE001
+        print("[git-auth] rejecting: could not decode Basic credentials", flush=True)
         return None
     git_username, _, password = decoded.partition(":")
     username = store.user_for_git_username(git_username)
     if username is None:
+        print(f"[git-auth] rejecting: no git account for username {git_username!r}", flush=True)
         return None
     creds = store.get_git_credentials(username)
     if creds is None or not _secrets.compare_digest(creds["password"], password):
+        print(f"[git-auth] rejecting: password mismatch for {username!r}", flush=True)
         return None
     return username
 
@@ -762,7 +766,9 @@ async def import_students(request: Request) -> JSONResponse:
             continue
         parts = [p.strip() for p in line.split(",")]
         if len(parts) != 5:
-            errors.append(f"line {line_number}: expected 'email,first name,second name,group,course'")
+            errors.append(
+                f"line {line_number}: expected 'email,first name,second name,group,course'"
+            )
             continue
         email, first_name, second_name, group_name, course = parts
         # Skip a header row.
@@ -833,16 +839,10 @@ async def folder_results(request: Request, folder_id: int) -> _Response:
     if folder is None or folder["created_by"] != username:
         raise HTTPException(status_code=404, detail="Folder not found.")
     members = store.exercise_folder_members(folder_id)
-    # One column per exercise (``e1``, ``e2``, ...), one row per assigned student.
+    # One column per exercise (``e1``, ``e2``, ...), one row per student the
+    # folder itself is assigned to (not students assigned to individual members).
     header = "email," + ",".join(f"e{i + 1}" for i in range(len(members)))
-    students = sorted(
-        {
-            student
-            for exercise_id in members
-            if store.get_exercise(exercise_id) is not None
-            for student in store.assigned_students_for_exercise(exercise_id)
-        }
-    )
+    students = store.folder_assignment_students(folder_id)
     lines = [header]
     for student in students:
         statuses = [
@@ -879,6 +879,7 @@ async def assign_folder(request: Request, folder_id: int) -> JSONResponse:
             group = None
         if group is None:
             raise HTTPException(status_code=404, detail="Group not found.")
+    store.set_folder_assignment(folder_id, target_type, target)
     count = store.assign_exercise_folder(folder_id, target_type, target)
     return JSONResponse({"ok": True, "assigned": count})
 
